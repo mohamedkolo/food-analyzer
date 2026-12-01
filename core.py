@@ -327,6 +327,11 @@ try:
 except Exception as _e:
     print(f"meal_extra apply error: {_e}")
 
+# ‏الأسماء العامة في المكتبة بأسماء جدول الأكل، وأرقام الوجبة من أكلها
+# (meal_canon.py). بعد meal_extra عشان الوجبات الإضافية تتكتب هي كمان.
+import meal_canon
+meal_canon.apply()
+
 # ═══════════════════════════════════════════════
 # INGREDIENTS DATABASE (Food Analyzer)
 # ═══════════════════════════════════════════════

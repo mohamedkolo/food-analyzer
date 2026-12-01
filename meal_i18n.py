@@ -26,6 +26,24 @@ import re
 
 # ── multi-word terms, checked before single words ──────────────────────────
 PHRASES = {
+    # ‏أسماء جدول الأكل اللي meal_canon بيكتب بيها وجبات المكتبة (١ ديسمبر)
+    "سلمون أطلسي مستزرع مطبوخ بالحرارة الجافة": "cooked farmed Atlantic salmon",
+    "سمك بلطى مشوى او بالفرن": "grilled or oven-baked tilapia",
+    "صدر دجاج بدون جلد مطبوخ أو مشوى": "skinless cooked chicken breast",
+    "بطاطس مخبوزة أو مهروسة": "baked or mashed potato",
+    "تونة معلبة بالماء": "tuna canned in water",
+    "حليب اللوز غير محلى": "unsweetened almond milk",
+    "فراخ مشوية (ربع فرخة)": "grilled chicken (quarter)",
+    "خضار مشكل مجمد": "frozen mixed vegetables",
+    "زيت عباد الشمس": "sunflower oil",
+    "واي بروتين (سكوب)": "whey protein",
+    "لحم بقرى مشوى": "grilled beef",
+    "خبز الرقاق": "thin flatbread",
+    "زبدة اللوز": "almond butter",
+    "شوفان خام": "dry oats",
+    "زعتر ناشف": "dried thyme",
+    "تمر جاف": "dried dates",
+    "عسل نحل": "honey",
     # ‏برامج التغذية الـ12 (diet_programs) — المفردات اللي دخلت معاها.
     # ‏مركّبة قبل المفردة الواحدة عشان تطلع إنجليزي سليم: "كورن فليكس"
     # مش "corn flakes" كلمتين متفرّقين، و"بذر كتان" مش "seed flax".
@@ -266,6 +284,7 @@ PHRASES = {
 # ── single words ───────────────────────────────────────────────────────────
 WORDS = {
     # ‏مفردات برامج التغذية الـ12
+    "مشروم": "mushrooms",
     "تفو": "tofu", "عنب": "grapes", "بلح": "dates", "رومي": "turkey",
     "خوخ": "peaches", "شمام": "melon",
     "مسقعة": "moussaka", "كشك": "kishk", "كالماري": "calamari",
