@@ -1069,7 +1069,7 @@ def test_every_condition_has_enough_safe_meals_in_every_slot():
     أكل أو تكرار بيرجّعنا لنفس المشكلة.
     """
     import plan_engine  # noqa: F401  -- بيحمّل meal_extra
-    from meal_database import get_meal_pool, _contains_unsafe, _meal_text
+    from meal_database import get_meal_pool, _contains_unsafe, _meal_text, _swap_ingredient
 
     conds = _all_conditions()
     assert conds, "‏مافيش حالات مرضية أصلاً -- الاختبار مش بيقيس حاجة"
@@ -1079,9 +1079,12 @@ def test_every_condition_has_enough_safe_meals_in_every_slot():
             for culture in ("مصري", "خليجي", "شامي", "مغربي", "عالمي"):
                 for slot in ("breakfast", "lunch", "dinner"):
                     pool = get_meal_pool(goal, culture).get(slot, [])
+                    # ‏وجبة بصنف جانبي اتبدّل (رز أبيض -> بني للسكري، ١ ديسمبر)
+                    # بتتعدّ: هي اللي المريض بياخدها، وأمانها بيتفحص بعد التبديل
                     safe = [m for m in pool
                             if not any(_contains_unsafe(_meal_text(m), k)
-                                       for k in keys)]
+                                       for k in keys)
+                            or _swap_ingredient(m, list(keys)) is not None]
                     if len(safe) < _MIN_SAFE_BREAKFASTS:
                         short.append("%s / %s / %s / %s: %d"
                                      % (ar, goal, culture, slot, len(safe)))

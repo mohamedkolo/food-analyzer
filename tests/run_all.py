@@ -108,6 +108,17 @@ SUITES = [
     "test_landing_speed.py",
     "test_pdf_sample_routes.py",
     "test_meal_canon.py",
+    "test_diabetes_rice.py",
+    "test_calc_repair.py",
+    "test_composite_own_name.py",
+    "test_computed_scaling.py",
+    "test_food_suggest.py",
+    "test_hide_ref.py",
+    "test_no_duplicate_components.py",
+    "test_option_adoption.py",
+    "test_representative_day.py",
+    "test_surfaces.py",
+    "test_variant_foods.py",
 ]
 
 

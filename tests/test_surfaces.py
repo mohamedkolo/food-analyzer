@@ -105,8 +105,10 @@ def test_the_client_plan_history_page_shows_the_same_macros_and_no_adoption_butt
     with c.session_transaction() as s:
         ident = s.get(draft_store.KEY)
     day = json.loads(core.db_row("SELECT * FROM plan_drafts WHERE id=?", (ident,))["plan_json"])[0]
-    core.db_run("INSERT INTO users (name,email,password,role,active,onboarded_at) VALUES (?,?,?,?,1,?)",
-                ("Hist", "hist@t.test", generate_password_hash("pw123456"), "client", datetime.now()))
+    # ‏مرة واحدة: القاعدة ممكن تكون فيها العميل ده من تشغيلة قبل كده (UNIQUE email)
+    if not core.db_row("SELECT id FROM users WHERE email=?", ("hist@t.test",)):
+        core.db_run("INSERT INTO users (name,email,password,role,active,onboarded_at) VALUES (?,?,?,?,1,?)",
+                    ("Hist", "hist@t.test", generate_password_hash("pw123456"), "client", datetime.now()))
     uid = core.db_row("SELECT id FROM users WHERE email=?", ("hist@t.test",))["id"]
     core.db_run("INSERT INTO plan_requests (client_id, client_name, status, request_data, plan_data) VALUES (?,?,?,?,?)",
                 (uid, "Hist", "done", "{}", json.dumps({"data": {}, "plan": [day]}, ensure_ascii=False)))

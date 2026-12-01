@@ -88,8 +88,16 @@ console.log("ok");
 
 
 if __name__ == "__main__":
-    n = 0
-    for k, v in list(globals().items()):
-        if k.startswith("test_"):
-            v(); n += 1; print("ok", k)
-    print(n, "passed")
+    # ‏نفس شكل باقي الطقم: "PASS test_x" لكل اختبار، عشان tests/run_all.py
+    # يعدّه. الملف كان برّه القايمة ومحدش كان بيشغّله (١ ديسمبر).
+    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
+    failed = 0
+    for name, fn in tests:
+        try:
+            fn()
+            print("PASS", name)
+        except Exception as e:  # noqa: BLE001
+            failed += 1
+            print("FAIL", name, "--", repr(e)[:300])
+    print("\n%d passed, %d failed" % (len(tests) - failed, failed))
+    sys.exit(1 if failed else 0)
