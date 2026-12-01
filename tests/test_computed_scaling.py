@@ -133,9 +133,16 @@ def test_pinned_variety_profile_never_repeats_a_main_over_three_times():
         assert plan_engine._variety_max(w) <= 3, seed
 
 if __name__ == "__main__":
-    n = f = 0
-    for k, v in sorted(globals().items()):
-        if k.startswith("test_"):
-            try: v(); n += 1
-            except AssertionError as e: f += 1; print("FAIL", k, e)
-    print(n, "passed,", f, "failed")
+    # ‏نفس شكل باقي الطقم: "PASS test_x" لكل اختبار، عشان tests/run_all.py
+    # يعدّه. الملف كان برّه القايمة ومحدش كان بيشغّله (١ ديسمبر).
+    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
+    failed = 0
+    for name, fn in tests:
+        try:
+            fn()
+            print("PASS", name)
+        except Exception as e:  # noqa: BLE001
+            failed += 1
+            print("FAIL", name, "--", repr(e)[:300])
+    print("\n%d passed, %d failed" % (len(tests) - failed, failed))
+    sys.exit(1 if failed else 0)

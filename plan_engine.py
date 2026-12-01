@@ -1454,9 +1454,12 @@ def day_calc(day_plan, plan_info=None):
     if basis == "items" and tgt:
         # The scaler stops at 3% of the target and counted items (whole eggs) or
         # 5 g steps leave a residual, so 5% is the line between "met" and "unmet".
-        out_gap = round((cal - float(tgt)) / float(tgt) * 100, 1)
+        _raw_gap = (cal - float(tgt)) / float(tgt) * 100
+        out_gap = round(_raw_gap, 1)
+    # ‏الحكم على الفرق قبل التقريب: يوم بعيد ٥.٠٤٥٪ كان بيتقرّب لـ٥.٠ ويتقال
+    # "اتحقق" -- اتمسك أول ما الأيام بقت بتتحسب من أكلها (meal_canon).
     return {"target_gap_pct": out_gap,
-            "target_met": (abs(out_gap) <= 5.0) if out_gap is not None else None,
+            "target_met": (abs(_raw_gap) <= 5.0) if out_gap is not None else None,
             "basis": basis,
             "computed_cal": int(round(cal)), "computed_p": int(round(p)),
             "computed_c": int(round(c)), "computed_f": int(round(f)),

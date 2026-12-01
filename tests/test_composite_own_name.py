@@ -24,6 +24,16 @@ def test_no_offered_variant_is_withheld_as_composite():
 
 
 if __name__ == "__main__":
-    for k, v in list(globals().items()):
-        if k.startswith("test_"):
-            v(); print("ok", k)
+    # ‏نفس شكل باقي الطقم: "PASS test_x" لكل اختبار، عشان tests/run_all.py
+    # يعدّه. الملف كان برّه القايمة ومحدش كان بيشغّله (١ ديسمبر).
+    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
+    failed = 0
+    for name, fn in tests:
+        try:
+            fn()
+            print("PASS", name)
+        except Exception as e:  # noqa: BLE001
+            failed += 1
+            print("FAIL", name, "--", repr(e)[:300])
+    print("\n%d passed, %d failed" % (len(tests) - failed, failed))
+    sys.exit(1 if failed else 0)

@@ -57,7 +57,10 @@ def test_every_suggestion_has_an_arabic_preparation_line():
 
 def test_a_word_must_start_with_what_is_typed():
     got = _names("بيض")
-    assert "بيض مسلوق صلب (USDA 173424)" in got and len(got) == 8, got
+    # ‏كان len == 8؛ من ٢٨ نوفمبر (ce6ac0c) البيض النيّء مابيتعرضش -- الأوزان
+    # بعد الطبخ بس، بقرار صاحب المشروع. فالعدد اتغيّر بالقصد، والاختبار ماتحدّثش.
+    assert "بيض مسلوق صلب (USDA 173424)" in got and got, got
+    assert not any("نيّء" in n or "نيء" in n for n in got), got
     assert not any(n.startswith("أبيض") or " أبيض" in n for n in got), got    # not 'أبيض'
 
 
@@ -66,10 +69,15 @@ def test_the_endpoint_is_staff_only_and_changes_nothing():
     r = anon.get("/api/food_suggest", query_string={"q": "دجاج"})
     assert r.status_code in (302, 401, 403), r.status_code
     c = H._staff()
-    before = c.get("/preview").get_data(as_text=True)
+    import re
+    # ‏كود الـCSRF فيه ختم وقت بالثانية: لو التحميلتين وقعوا في ثانيتين مختلفتين
+    # كان الاختبار بيقع مرة من ست (١ ديسمبر)، والصفحة نفسها ماتغيّرتش
+    def page():
+        return re.sub(r'(csrf[-_]token"? (?:content|value)=")[^"]+', r"\1", c.get("/preview").get_data(as_text=True))
+    before = page()
     j = c.get("/api/food_suggest", query_string={"q": "150 جم دجاج"}).get_json()
     assert j["ok"] and j["q"] == "دجاج" and len(j["items"]) >= 2
-    assert c.get("/preview").get_data(as_text=True) == before, "asking for suggestions changed the draft"
+    assert page() == before, "asking for suggestions changed the draft"
 
 
 def test_editing_starts_from_the_stored_text_not_the_translated_display():

@@ -1,3 +1,4 @@
+import re
 """
 NutraX - Mega Meal Database
 ==============================
@@ -2167,8 +2168,66 @@ def _is_negated(haystack, idx):
     return False
 
 
+# ‏منع بنمط مش بكلمة: لما الكلمة لوحدها مش كفاية.
+#
+# ‏السكري: "ارز ابيض" كانت في القايمة، بس وجبات المكتبة مكتوب فيها "ارز
+# ١٠٠جم" من غير نوع -- وهي رز أبيض (جدول الأكل بيحسبها "أرز أبيض مطبوخ").
+# المطابقة النصية ماكانتش بتمسكها، فكانت بتوصل لمريض السكر. اتلقت في
+# مراجعة الحسابات (meal_canon، ١ ديسمبر)، وصاحب المشروع قرر تتقفل. الرز
+# البني بيفضل مسموح ("ارز بني"، "أرز بنى مطهى").
+UNSAFE_PATTERNS = {
+    "سكري": [re.compile(r"(?<![\u0600-\u06FF])(?:[وبلف])?(?:ال)?ا?رز(?![\u0600-\u06FF])"
+                        r"(?!\s*(?:بني|اسمر))")],
+}
+
+
+# ‏تبديل صنف بدل ما الوجبة كلها تتشال: بس لما الصنف الممنوع **طبق جانبي
+# لوحده بكمية** ("🍚 ارز 100جم")، مش جوه طبق ("ملوخية بالأرز"). قفل الرز
+# لوحده على السكري شال وجبات غدا كتير (غدا مصري للمحافظة بقى ٧) والأسبوع
+# بقى دجاج ٦ مرات؛ الرز البني بنفس الوزن بيسيب الوجبة والتنويع.
+INGREDIENT_SWAPS = {
+    "سكري": [(re.compile(r"^(\W*)(?:[أا]?رز)(?:\s+(?:أبيض|ابيض|بسمتي|ياسمين|مطبوخ|قليل))*"
+                         r"(\s+\d+(?:\.\d+)?\s*(?:جم|جرام))\s*$"),
+              r"\1أرز بني مطبوخ\2")],
+}
+
+
+def _swap_ingredient(meal, active_conditions):
+    """‏نسخة من الوجبة بالصنف البديل، لو التبديل بيخليها آمنة لكل حالات
+    العميل -- وإلا None والوجبة بتتشال زي الأول."""
+    text = _meal_text(meal)
+    parts = text.split(" + ")
+    changed = False
+    for key in active_conditions:
+        for rx, repl in INGREDIENT_SWAPS.get(key, []):
+            for i, seg in enumerate(parts):
+                new = rx.sub(repl, seg)
+                if new != seg:
+                    parts[i], changed = new, True
+    if not changed:
+        return None
+    new_text = " + ".join(parts)
+    if any(_contains_unsafe(new_text, k) for k in active_conditions):
+        return None
+    if isinstance(meal, dict):
+        out = dict(meal, meal=new_text, swapped_from=text)
+        try:
+            import meal_macros
+            r = meal_macros.macros(new_text)
+            if r["exact"]:
+                out["cal"], out["p"] = int(round(r["cal"])), int(round(r["p"]))
+        except Exception:
+            pass
+        return out
+    return new_text
+
+
 def _contains_unsafe(meal_text, condition_key):
     haystack = normalize_ar(meal_text)
+    for rx in UNSAFE_PATTERNS.get(condition_key, []):
+        for m in rx.finditer(haystack):
+            if not _is_negated(haystack, m.start()):
+                return True
     for unsafe in UNSAFE_FOODS.get(condition_key, []):
         token = normalize_ar(unsafe)
         if not token:
@@ -2355,6 +2414,10 @@ def filter_by_conditions(meals, conditions, slot=None):
                 unsafe_for = cond_key
                 break
         if unsafe_for:
+            swapped = _swap_ingredient(meal, active_conditions)
+            if swapped is not None:
+                result.append(swapped)
+                continue
             # Drop it. The pool does not have to keep its length: every caller
             # walks it with i % len(pool), so seven days come out of whatever
             # survives.
