@@ -109,6 +109,7 @@ SUITES = [
     "test_pdf_sample_routes.py",
     "test_meal_canon.py",
     "test_diabetes_rice.py",
+    "test_celiac_gluten.py",
     "test_calc_repair.py",
     "test_composite_own_name.py",
     "test_computed_scaling.py",
