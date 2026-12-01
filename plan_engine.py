@@ -814,6 +814,19 @@ def _generate_week(data, seed=None, _shifts=None):
     # ‏آخر خطوة قبل الاختيار: مايتكرّرش نفس المكوّن أكتر من ٣ أيام في الفطار.
     # لازم تبقى بعد الترتيب بالبروتين والحالة، عشان متغيّرش أولوياتهم -- هي
     # بتوزّع اللي هما رتّبوه.
+    # ‏الوجبات اللي بتتحسب من أكلها الأول (meal_canon.computable_first):
+    # بعد الأمان والترتيب الطبي -- اللي بيتشال هنا كان آمن، بس رقمه مكتوب
+    # بالإيد وكان بيرجّع اليوم كله لرقم مش رقم أكله.
+    # ‏التحويل بحالات العميل ده بالذات: "ارز" -> "أرز أبيض مطبوخ" بيغيّر حكم
+    # السكري، فلمريض السكر الاسم بيفضل زي ما هو، ولغيره بيتحسب.
+    from meal_database import unsafe_keys_for as _uk
+    _canon_keys = tuple(sorted(_uk(symptoms)))
+    if not _child_pool:
+        import meal_canon
+        breakfasts = meal_canon.computable_first(breakfasts, _canon_keys)
+        lunches = meal_canon.computable_first(lunches, _canon_keys)
+        dinners = meal_canon.computable_first(dinners, _canon_keys)
+        snacks = meal_canon.computable_first(snacks, _canon_keys)
     breakfasts = _spread_by_base(breakfasts, take=7, cap=3)
     # ‏والغدا والعشا بمصدر البروتين: سبع أيام دجاج مش خطة، وده كان بيحصل
     # لأن الترتيب بالبروتين بيطلّع الدجاج فوق.
@@ -1015,6 +1028,16 @@ def _generate_week(data, seed=None, _shifts=None):
         # ‏تمريرتين: التقريب لأقرب ٥ أو ١٠ جرام بيسيب باقي، والتمريرة
         # التانية بتاكل أغلبه. أكتر من كده مابيقرّبش حاجة وبيخلي الأرقام
         # غريبة، فبنوقف عند ٣٪.
+        # ‏الأسماء العامة بأسماء جدول الأكل (meal_canon) لكل خانة، مهما كان
+        # مصدرها (سناك، نظام خاص، وجبة حالة): المكتبة اتكتبت وقت التحميل،
+        # بس الأيام كانت لسه بتاخد سناكس وأنظمة مكتوبة بالأسامي العامة، فـ٧
+        # أيام بس من ٢١٠ كانت بتتحسب من أكلها. وجبات الأطفال لأ: ماكروزها
+        # متخزنة بنص الوجبة نفسه (child_meals.MACROS).
+        if not _child_pool:
+            import meal_canon
+            for _k in plan_info["meal_labels"]:
+                if day_plan.get(_k):
+                    day_plan[_k] = meal_canon.canon_meal(day_plan[_k], _canon_keys)
         _day_target = zz_days[i]["kcal"] if i < len(zz_days) else _base_target
         _cur_cals = dict(_slot_cals)
         _cur_ps = dict(_slot_ps)

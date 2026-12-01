@@ -109,11 +109,12 @@ def test_the_dinner_scaling_halves_an_explicit_calculable_dinner():
 
 
 def test_days_that_are_not_fully_calculable_are_counted_not_tested_for_dinner_share():
-    """Separate on purpose: the generated week still has incomplete days (library meals with no stated
-    preparation). They are labelled as estimates and are NOT claimed to pass the dinner-share rule."""
+    """Separate on purpose: a day that is not fully calculable (a library meal with no stated
+    preparation) is labelled as an estimate and is NOT claimed to pass the dinner-share rule.
+    Since meal_canon (1 Dec) the default week usually has none; this used to assert that some
+    existed, which was a description of the old gap, not a requirement."""
     days, ok = _calc_days()
     incomplete = [d for d in days if d not in [x for x, _ in ok]]
-    assert incomplete, "expected incomplete days under the default rule"
     for d in incomplete[:20]:
         assert (d.get("calc") or {}).get("basis") == "label", d.get("calc")
     print("        calculable %d of %d generated days; incomplete %d" % (len(ok), len(days), len(incomplete)))
