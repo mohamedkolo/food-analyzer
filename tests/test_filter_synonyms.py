@@ -73,6 +73,15 @@ def test_what_is_not_in_the_group_is_not_caught():
 
 
 
+def test_honey_is_sugar_wherever_sugar_is_banned():
+    """‏صاحب المشروع (٤ ديسمبر): العسل يتقفل على كل حالة بتمنع السكر. منظمة
+    الصحة العالمية (إرشادات السكر ٢٠١٥) بتعدّ العسل "سكر حر" زي المضاف."""
+    for key, banned in M.UNSAFE_FOODS.items():
+        if "سكر" in banned:
+            assert M._contains_unsafe("🍯 عسل 1 ملعقة", key), key
+            assert not M._contains_unsafe("🥣 زبادي 150جم بدون عسل", key) or "زبادي" in banned, key
+
+
 def test_a_plain_red_meat_side_becomes_chicken():
     """‏غدا التكيس للتضخيم نزل لـ٧ وجبات آمنة بعد ما اللحمة الحمرا اتقفلت."""
     meals = [{"meal": "🥩 لحم بقرى مشوى 200جم + 🍠 بطاطا حلوة 150جم + 🥗 سلطة خضراء 150جم", "cal": 600, "p": 50},
