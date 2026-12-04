@@ -1065,7 +1065,18 @@ def _generate_week(data, seed=None, _shifts=None):
         # ونرد الباقي على اللي بيتحرك. وبنقفل على الوجبة اللي طلبنا منها
         # تتحرك ومااتحركتش، عشان مانلفّش عليها تاني.
         _stuck = set()
+        _seeded_real = bool(COMPUTED_SCALING and _real_all and all(_real_all.values()))
         for _pass in range(5):
+            if _seeded_real and _pass:
+                # ‏السعرات بعد التكبير من الأكل نفسه، مش من نسبة الجرامات:
+                # scale_meal بيرجّع معامل الجرامات، والبيض بالعدد والزيت
+                # بالملعقة مابيكبروش بنفس النسبة -- فالتقدير كان بيبعد عن
+                # الطبق. ماكانش باين والأيام بتتحسب بالأرقام المكتوبة؛ أول ما
+                # بقت بتتحسب من أكلها (meal_canon) طلع يوم رياضي ناقص ٧٪.
+                for _k in list(_cur_cals):
+                    _r = computed_meal(day_plan.get(_k))
+                    if _r:
+                        _cur_cals[_k], _cur_ps[_k] = _r["cal"], _r["p"]
             _now = sum(_cur_cals.values())
             if not (_day_target and _now > 0):
                 break

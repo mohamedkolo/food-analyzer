@@ -1,0 +1,105 @@
+# -*- coding: utf-8 -*-
+"""‏الفلترة الطبية: الأكل الممنوع بيتمنع بأي اسم.
+
+‏مراجعة منظمة (٤ ديسمبر): كل صنف في كل وجبة اتربط بصنفه في جدول الأكل،
+واتقارن بمجموعة الممنوع لكل حالة. القوايم بتمنع **مجموعة** ("مكسرات"،
+"بقوليات"، "لحم احمر") والوجبات بتكتب **الصنف** ("لوز"، "فول"، "لحم
+٢٠٠جم") -- والمطابقة نصية، فالصنف كان بيعدّي:
+
+  ‏- اللحمة الحمرا (تكيس، روماتويد، صدفية، كوليسترول، نقرس): ~٤٠ وجبة لكل
+    حالة فيها "لحم ٢٠٠جم" أو "لحم بقري مشوي".
+  ‏- القولون التقرحي: لوز (٣١ وجبة)، فول، حمص، عدس، زبدة فول سوداني، بذر شيا.
+  ‏- الكلى: لوز (٣٢ وجبة)، عين جمل، كاجو -- والقايمة بتمنع "مكسرات".
+  ‏- الإسهال: الطعمية والفلافل (فول وحمص) -- والقايمة بتمنع الفول والحمص.
+  ‏- G6PD: "عين جمل" هو الجوز الممنوع. اللاكتوز: "يوغورت". الصدفية وبعد
+    المرارة: "لبن كامل" هو "حليب كامل".
+
+Run with:  python3 tests/test_filter_synonyms.py
+"""
+
+import contextlib
+import io
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+os.environ.setdefault("SECRET_KEY", "test-key")
+os.environ.setdefault("ADMIN_PASSWORD", "pw123456")
+os.environ["NUTRAX_DB"] = "/tmp/nutrax_filter_synonyms_test.db"
+
+with contextlib.redirect_stdout(io.StringIO()):
+    import app as A  # noqa: E402,F401
+import meal_database as M  # noqa: E402
+
+BANNED = {
+    # ‏لحمة حمرا باسمها
+    "تكيس": ["🥩 لحم 200جم", "🍖 لحم مشوي 120جم", "🥩 لحم بقرى مشوى 150جم", "🥩 ستيك 200جم", "🍖 لحم ضأن 150جم"],
+    "روماتويد": ["🥩 لحم 200جم", "🥩 لحم بقري قليل الدهن 150جم", "🍢 كفتة 150جم"],
+    "صدفية": ["🥩 لحم 200جم", "🥛 لبن كامل 200مل", "🥛 لبن 200مل"],
+    "كوليسترول": ["🥩 لحم 200جم"],
+    "نقرس": ["🥩 لحم 200جم"],
+    # ‏مكسرات وبقوليات وبذور بأسمائها
+    "تقرحي": ["🌰 لوز 15جم", "🌰 عين جمل 15جم", "🌰 كاجو 20جم", "🥘 فول مدمس 150جم", "🧆 حمص 100جم",
+              "🍲 عدس 150جم", "🥜 زبدة فول سوداني 15جم", "🌰 بذر شيا 10جم", "🌰 بذور كتان 10جم", "🫓 فلافل 3"],
+    "كلوي": ["🌰 لوز 15جم", "🌰 عين جمل 15جم", "🌰 كاجو 20جم", "🌰 فستق 20جم", "🥜 زبدة لوز 15جم"],
+    "اسهال": ["🧆 طعمية مشوية 50جم", "🫓 فلافل 3", "🫘 فاصوليا سوداء 100جم"],
+    "g6pd": ["🌰 عين جمل 15جم"],
+    "لاكتوز": ["🥣 يوغورت 150جم", "🥛 لبن 200مل"],
+    "بعد المرارة": ["🥛 لبن كامل 200مل"],
+}
+
+ALLOWED = {
+    # ‏الطيور والسمك مش لحمة حمرا، ولسان العصفور مكرونة
+    # (‏"كفتة دجاج" لأ: قايمة التكيس نفسها بتمنع "كفتة" بالاسم)
+    "تكيس": ["🍗 صدر دجاج 150جم", "🦃 لحم ديك رومي 100جم", "🐟 سمك 150جم",
+             "🍲 شوربة لسان عصفور بالخضار 250مل"],
+    "روماتويد": ["🍗 كفتة دجاج 150جم", "🍗 دجاج 150جم بدون لحم"],
+    # ‏حليب اللوز مش مكسرات ولا ألبان، والطحينة مش مكسرات
+    "كلوي": ["🥛 لبن لوز 200مل", "🥛 حليب لوز غير محلى 200مل"],
+    "صدفية": ["🥛 لبن لوز 200مل", "🧀 لبنة 50جم"],
+    "تقرحي": ["🥣 طحينة 10جم", "🫒 زيت زيتون 5جم"],
+}
+
+
+def test_a_banned_group_is_banned_by_each_of_its_foods():
+    missed = [(k, t) for k, texts in BANNED.items() for t in texts if not M._contains_unsafe(t, k)]
+    assert not missed, missed
+
+
+def test_what_is_not_in_the_group_is_not_caught():
+    caught = [(k, t) for k, texts in ALLOWED.items() for t in texts if M._contains_unsafe(t, k)]
+    assert not caught, caught
+
+
+
+def test_honey_is_sugar_wherever_sugar_is_banned():
+    """‏صاحب المشروع (٤ ديسمبر): العسل يتقفل على كل حالة بتمنع السكر. منظمة
+    الصحة العالمية (إرشادات السكر ٢٠١٥) بتعدّ العسل "سكر حر" زي المضاف."""
+    for key, banned in M.UNSAFE_FOODS.items():
+        if "سكر" in banned:
+            assert M._contains_unsafe("🍯 عسل 1 ملعقة", key), key
+            assert not M._contains_unsafe("🥣 زبادي 150جم بدون عسل", key) or "زبادي" in banned, key
+
+
+def test_a_plain_red_meat_side_becomes_chicken():
+    """‏غدا التكيس للتضخيم نزل لـ٧ وجبات آمنة بعد ما اللحمة الحمرا اتقفلت."""
+    meals = [{"meal": "🥩 لحم بقرى مشوى 200جم + 🍠 بطاطا حلوة 150جم + 🥗 سلطة خضراء 150جم", "cal": 600, "p": 50},
+             {"meal": "🥬 ملوخية بلحم 150جم + 🍚 أرز بني 100جم", "cal": 400, "p": 20}]
+    out = [m["meal"] for m in M.filter_by_conditions(meals, ["تكيس المبايض"])]
+    assert "🍗 صدر دجاج بدون جلد مطبوخ أو مشوى 200جم + 🍠 بطاطا حلوة 150جم + 🥗 سلطة خضراء 150جم" in out, out
+    assert not any("ملوخية" in t for t in out), out     # ‏اللحمة جوه الطبق: بيتشال
+
+
+if __name__ == "__main__":
+    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
+    failed = 0
+    for name, fn in tests:
+        try:
+            fn()
+            print("PASS", name)
+        except Exception as e:  # noqa: BLE001
+            failed += 1
+            print("FAIL", name, "--", repr(e)[:600])
+    print("\n%d passed, %d failed" % (len(tests) - failed, failed))
+    sys.exit(1 if failed else 0)
