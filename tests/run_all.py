@@ -111,6 +111,7 @@ SUITES = [
     "test_diabetes_rice.py",
     "test_celiac_gluten.py",
     "test_filter_synonyms.py",
+    "test_no_emoji_on_sheet.py",
     "test_calc_repair.py",
     "test_composite_own_name.py",
     "test_computed_scaling.py",

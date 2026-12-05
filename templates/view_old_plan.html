@@ -298,13 +298,12 @@
 
         {% set meal_keys = plan_info.get('meals') or ['breakfast', 'lunch', 'dinner', 'snack'] %}
         {% set meal_labels = (plan_info.get('meal_labels') if is_ar else (plan_info.get('meal_labels_en') or plan_info.get('meal_labels'))) or {'breakfast':t('الفطار','Breakfast'), 'lunch':t('الغداء','Lunch'), 'dinner':t('العشاء','Dinner'), 'snack':t('سناك','Snack')} %}
-        {% set meal_emojis = plan_info.get('meal_emojis') or {'breakfast':'🌅', 'lunch':'☀️', 'dinner':'🌙', 'snack':'🍎'} %}
 
         {% for mk in meal_keys %}
         {% if day.get(mk) %}
         <div class="meal-row">
           <div class="meal-label">
-            <span>{{ meal_emojis.get(mk, '🍽️') }}</span>
+            {# ‏من غير إيموجي (صاحب المشروع، ٥ ديسمبر) #}
             {{ meal_labels.get(mk, mk) }}
           </div>
           <div><div class="meal-text" data-swap="{{ day.get(mk) }}">{{ day.get(mk) | meal_sheet }}</div></div>
