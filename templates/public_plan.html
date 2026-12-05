@@ -31,10 +31,9 @@
   .day-h b{font-size:16px;font-weight:900;color:var(--nx-ink)}
   .kcal{background:var(--nx-tint);color:var(--nx-ink);border-radius:99px;
         padding:4px 12px;font-size:12.5px;font-weight:800;white-space:nowrap}
-  .meal{display:flex;gap:11px;padding:9px 0;border-bottom:1px dashed var(--nx-line)}
+  .meal{padding:10px 0;border-bottom:1px dashed var(--nx-line)}
   .meal:last-child{border-bottom:0}
-  .meal .em{font-size:19px;flex-shrink:0;line-height:1.5}
-  .meal .lbl{font-size:11px;color:#FF7A59;font-weight:800;letter-spacing:.4px}
+  .meal .lbl{font-size:11.5px;color:#FF7A59;font-weight:800;letter-spacing:.4px;margin-bottom:2px}
   .meal .txt{font-size:14.5px;font-weight:600;line-height:1.85}
   .box{background:var(--nx-surface);border:1px solid var(--nx-line);border-radius:15px;
        padding:16px 18px;margin-bottom:12px}
@@ -97,14 +96,15 @@
   </div>
   {% endif %}
 
+  {# ‏من غير إيموجي جنب اسم الوجبة (صاحب المشروع، ٥ ديسمبر): اللون والخط بيفرّقوا الخانات #}
   {% set LABELS = {
-    'breakfast': ('🌅', 'الفطار', 'Breakfast'), 'lunch': ('☀️', 'الغداء', 'Lunch'),
-    'dinner': ('🌙', 'العشاء', 'Dinner'), 'snack': ('🍎', 'سناك', 'Snack'),
-    'snack1': ('☕', 'سناك صباحي', 'Morning snack'), 'snack2': ('🍎', 'سناك عصر', 'Afternoon snack'),
-    'meal1': ('🕛', 'الوجبة الأولى', 'First meal'), 'meal2': ('🕖', 'الوجبة الثانية', 'Second meal'),
-    'iftar': ('🌙', 'الفطار', 'Iftar'), 'suhoor': ('🌄', 'السحور', 'Suhoor'),
-    'pre_workout': ('💪', 'قبل التمرين', 'Pre-workout'),
-    'post_workout': ('🏋️', 'بعد التمرين', 'Post-workout'),
+    'breakfast': ('الفطار', 'Breakfast'), 'lunch': ('الغداء', 'Lunch'),
+    'dinner': ('العشاء', 'Dinner'), 'snack': ('سناك', 'Snack'),
+    'snack1': ('سناك صباحي', 'Morning snack'), 'snack2': ('سناك عصر', 'Afternoon snack'),
+    'meal1': ('الوجبة الأولى', 'First meal'), 'meal2': ('الوجبة الثانية', 'Second meal'),
+    'iftar': ('الفطار', 'Iftar'), 'suhoor': ('السحور', 'Suhoor'),
+    'pre_workout': ('قبل التمرين', 'Pre-workout'),
+    'post_workout': ('بعد التمرين', 'Post-workout'),
   } %}
 
   {% for day in plan %}
@@ -121,11 +121,8 @@
     {% for key, meta in LABELS.items() %}
       {% if day[key] %}
       <div class="meal">
-        <div class="em">{{ meta[0] }}</div>
-        <div>
-          <div class="lbl">{{ meta[1] if _ar else meta[2] }}</div>
-          <div class="txt">{{ day[key] | meal_sheet }}</div>
-        </div>
+        <div class="lbl">{{ meta[0] if _ar else meta[1] }}</div>
+        <div class="txt">{{ day[key] | meal_sheet }}</div>
       </div>
       {% endif %}
     {% endfor %}
@@ -133,14 +130,14 @@
   {% endfor %}
 
   <div class="note">
-    ⚠️ {{ 'الجدول ده متعمل لك إنت بالذات على حالتك وتحاليلك. متبعتوش لحد تاني — اللي مناسب ليك ممكن ما يناسبش غيرك.'
+    {{ 'الجدول ده متعمل لك إنت بالذات على حالتك وتحاليلك. متبعتوش لحد تاني — اللي مناسب ليك ممكن ما يناسبش غيرك.'
           if _ar else
           'This plan was built for you, from your own condition and labs. Do not pass it on — what suits you may not suit someone else.' }}
   </div>
 
   <div class="cta">
     {# ‏ورقة العيّنة ليها رابط PDF تاني، فاللينك بيتبعت من الراوت #}
-    <a href="{{ pdf_url or ('/p/' ~ token ~ '/pdf') }}">⬇️ {{ 'حمّل الجدول PDF' if _ar else 'Download the plan as PDF' }}</a>
+    <a href="{{ pdf_url or ('/p/' ~ token ~ '/pdf') }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> {{ 'حمّل الجدول PDF' if _ar else 'Download the plan as PDF' }}</a>
   </div>
 
   <div class="foot">

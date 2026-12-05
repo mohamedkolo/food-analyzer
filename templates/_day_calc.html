@@ -36,7 +36,7 @@
     {% if _ent and _doctor %}
     <ul data-unresolved-entries="1" style="font-weight:600;font-size:12px;margin:6px 0 0;padding-inline-start:18px;color:#6b7280">
       {% for _slot, _e in _ent[:8] %}
-      <li><bdi>{{ _e.text }}</bdi> &mdash;
+      <li><bdi>{{ _e.text | no_emoji }}</bdi> &mdash;
         {% if _e.code == 'noquantity' %}{{ 'الكمية مش مكتوبة' if _ar else 'no amount written' }}
         {% elif _e.code == 'generic' %}{{ ('الاسم عام. أقرب صنف في الجدول: ' + _e.detail + ' (اكتب اسمه بالظبط)') if _ar else ('generic name. Closest table food: ' + _e.detail + ' (write its exact name)') }}
         {% elif _e.code == 'basis' %}{{ 'مفيش مصدر مطبوخ مؤكد للصنف ده' if _ar else 'table value may be a raw-weight value; the weight is meant after cooking' }}

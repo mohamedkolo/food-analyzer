@@ -111,6 +111,7 @@ SUITES = [
     "test_diabetes_rice.py",
     "test_celiac_gluten.py",
     "test_filter_synonyms.py",
+    "test_no_emoji_on_sheet.py",
     "test_calc_repair.py",
     "test_composite_own_name.py",
     "test_computed_scaling.py",
@@ -191,7 +192,14 @@ def main():
         declared = sum(1 for line in
                        open(os.path.join(HERE, suite), encoding="utf-8")
                        if line.startswith("def test_"))
+        # ‏سطر الملخص بتاع الملف نفسه ("8 passed, 0 failed") بيتحسب من نفس قايمة
+        # الاختبارات، فبيكشف نفس المشكلة اللي فوق. ومحتاجينه: رسالة "[notif] SMTP
+        # not configured" من الـthread بتاع الإيميل اتكتبت مرة جوه كلمة PASS نفسها
+        # (٥ ديسمبر، test_login_afo)، فالعدّاد شاف ٧ من ٨ والطقم قال "crashed".
         ran = len(results)
+        summary = re.search(r"(\d+) passed, (\d+) failed", r.stdout or "")
+        if summary:
+            ran = max(ran, int(summary.group(1)) + int(summary.group(2)))
         if declared != ran:
             broken.append(f"{suite} ({declared} معرّفة، {ran} اشتغلت)")
             print(f"  ⚠️  {declared} اختبار معرّف في الملف و{ran} بس اشتغل"

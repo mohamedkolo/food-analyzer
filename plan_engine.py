@@ -1650,12 +1650,8 @@ def get_allowed_forbidden(symptoms, goal="weight_loss", age=None, deficit=0):
 
     return allowed[:8], forbidden[:8]
 
-# ‏نطاقات الإيموجي اللي بتظهر في نصوص الوجبات: الأكل والرموز والأسهم
-# والعلامات. بنشيلها من الورقة المطبوعة بس -- الشاشة بتفضل زي ما هي.
-_EMOJI_RX = re.compile(
-    "[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U00002B00-\U00002BFF"
-    "\U0001F000-\U0001F2FF\U0000FE00-\U0000FE0F\U00002190-\U000021FF"
-    "\U00002700-\U000027BF\U0000200D]+")
+# ‏نطاقات الإيموجي: نفس اللي بيتشال من الشاشة (food_suggest.no_emoji).
+from food_suggest import EMOJI_RX as _EMOJI_RX  # noqa: E402
 
 
 def _protein_target(data, weight, per_kg):

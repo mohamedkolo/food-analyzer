@@ -763,13 +763,13 @@ def meal_en(text):
     Arabic for the safety filtering to work. Translation happens here, on the
     way to the page.
     """
-    from food_suggest import hide_ref
+    from food_suggest import hide_ref, no_emoji
     try:
         if session.get("lang", "ar") == "ar":
-            return hide_ref(text)
-        return hide_ref(translate_meal(text))
+            return no_emoji(hide_ref(text))
+        return no_emoji(hide_ref(translate_meal(text)))
     except Exception:
-        return hide_ref(text)
+        return no_emoji(hide_ref(text))
 
 
 _UNIT_EN = {"جم": "g", "جرام": "g", "مل": "ml", "ملعقة": "tbsp", "ملاعق": "tbsp",
@@ -851,10 +851,16 @@ def meal_sheet(text):
         return meal_en(text)
     try:
         from measures import annotate
-        from food_suggest import hide_ref
-        return hide_ref(annotate(text or ""))
+        from food_suggest import hide_ref, no_emoji
+        return no_emoji(hide_ref(annotate(text or "")))
     except Exception:
         return text
+
+
+@app.template_filter('no_emoji')
+def no_emoji_filter(s):
+    from food_suggest import no_emoji
+    return no_emoji(s)
 
 
 @app.template_filter('measures')

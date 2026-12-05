@@ -76,6 +76,23 @@ def _ref_names():
     return _FULLS
 
 
+# ‏نطاقات الإيموجي اللي بتظهر في نصوص الوجبات: الأكل والرموز والأسهم والعلامات.
+# الورقة المطبوعة كانت بتشيلها من الأول (plan_engine)، والشاشة لأ؛ صاحب المشروع
+# (٥ ديسمبر): "شيل الصور الصغيره جنب الاكل، بحسها مش موقع برفشنل". العرض بس:
+# النص المتخزّن بيفضل بإيموجي، والتبديلات الطبية (INGREDIENT_SWAPS) مكتوبة عليه.
+EMOJI_RX = re.compile(
+    "[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U00002B00-\U00002BFF"
+    "\U0001F000-\U0001F2FF\U0000FE00-\U0000FE0F\U00002190-\U000021FF"
+    "\U00002700-\U000027BF\U0000200D]+")
+
+
+def no_emoji(text):
+    """DISPLAY ONLY: the meal without its emoji ("🍞 توست 4 + 🍌 موز" -> "توست 4 + موز")."""
+    if not text:
+        return text
+    return re.sub(r"[ \t]{2,}", " ", EMOJI_RX.sub("", str(text))).strip()
+
+
 def hide_ref(text):
     """DISPLAY ONLY: show a known food's name without its "(USDA 175123)" key. The stored text keeps the key (it picks the exact
     USDA row for the calculation). Only a key written right after the exact name it belongs to is hidden; an unknown or
