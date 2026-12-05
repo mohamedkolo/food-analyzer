@@ -92,6 +92,19 @@ def test_kidney_bans_seeds_and_tahini_like_nuts():
     assert not M._contains_unsafe("🍗 صدر دجاج 150جم + 🥗 سلطة خضراء 150جم", "كلوي")
 
 
+def test_rice_without_a_type_is_white_rice_for_pcos_and_constipation():
+    """‏صاحب المشروع (٥ ديسمبر): زي السكري (١ ديسمبر). القوايم بتمنع "ارز ابيض"،
+    والوجبات بتكتب "ارز ١٠٠جم" -- وهو رز أبيض (الجسر بيحسبه "أرز أبيض مطبوخ")."""
+    for key in ("تكيس", "امساك"):
+        for text in ("🍚 ارز 100جم", "🍚 أرز 150جم", "🍚 رز 120جم", "🍗 دجاج 150جم + 🍚 ارز 100جم"):
+            assert M._contains_unsafe(text, key), (key, text)
+        for text in ("🍚 ارز بني 100جم", "🍚 أرز بني مطبوخ 150جم", "🥗 سلطة 150جم بدون ارز"):
+            assert not M._contains_unsafe(text, key), (key, text)
+    meals = [{"meal": "🍗 صدر دجاج 150جم + 🍚 ارز 100جم + 🥗 سلطة 150جم", "cal": 450, "p": 45}]
+    out = [m["meal"] for m in M.filter_by_conditions(meals, ["امساك مزمن"])]
+    assert out == ["🍗 صدر دجاج 150جم + 🍚 أرز بني مطبوخ 100جم + 🥗 سلطة 150جم"], out
+
+
 def test_a_plain_red_meat_side_becomes_chicken():
     """‏غدا التكيس للتضخيم نزل لـ٧ وجبات آمنة بعد ما اللحمة الحمرا اتقفلت."""
     meals = [{"meal": "🥩 لحم بقرى مشوى 200جم + 🍠 بطاطا حلوة 150جم + 🥗 سلطة خضراء 150جم", "cal": 600, "p": 50},
