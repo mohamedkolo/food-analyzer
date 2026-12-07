@@ -127,6 +127,40 @@ def test_early_stage_sheet_does_not_warn_about_potassium():
     assert "البوتاسيوم العالي" not in html
 
 
+def test_kidney_meals_compute_from_their_food_and_are_low_in_protein():
+    """‏وجبات الكلى (٧ ديسمبر): أقل وجبات المطابخ كثافة كانت ~٠٫٠٥ جم/سعرة والهدف
+    ٠٫٠٣٢، فالأسبوع فضل ٧٢-٩٨ جم وهدفه ٦٤."""
+    import kidney_meals as K
+    import meal_macros as MM
+    for slot in ("breakfast", "lunch", "dinner"):
+        meals = K.KIDNEY_MEALS[slot]
+        assert len(meals) >= 8, (slot, len(meals))
+        for m in meals:
+            r = MM.macros(m["meal"])
+            assert r["exact"], (m["meal"], r["unresolved"])
+            assert (m["cal"], m["p"]) == (r["cal"], r["p"]), m
+            assert m["p"] / float(m["cal"]) <= 0.04, (m["meal"], m["p"], m["cal"])
+            assert not M._contains_unsafe(m["meal"], "كلوي"), m["meal"]
+
+
+def test_a_pre_dialysis_week_comes_close_to_0_8():
+    _d, plan = _week(LATE)
+    days = [day["total_p"] for day in plan]
+    assert sum(days) / 7.0 <= 64 * 1.15, days                 # ‏متوسط الأسبوع
+    assert max(days) <= 1.1 * 80, days
+    for day in plan:
+        assert abs(day["total_cal"] - day["target_cal"]) <= 0.10 * day["target_cal"], (
+            day["day"], day["total_cal"], day["target_cal"])
+
+
+def test_only_kidney_clients_get_kidney_meals():
+    import kidney_meals as K
+    ours = {m["meal"] for s in K.KIDNEY_MEALS.values() for m in s}
+    _d, plan = _week("ضغط الدم المرتفع")
+    used = {day.get(k) for day in plan for k in ("breakfast", "lunch", "dinner")}
+    assert not (ours & used), ours & used
+
+
 def test_the_forms_offer_the_three_stages():
     for name in ("generate", "new_patient", "register", "request_plan", "admin_user_profile"):
         src = open(os.path.join(HERE, "templates", name + ".html"), encoding="utf-8").read()
@@ -138,8 +172,17 @@ def test_the_forms_offer_the_three_stages():
         assert cond in core.ENGLISH_CONDITIONS, cond
 
 
+def test_white_rice_is_not_counted_as_egg():
+    """‏"أبيض" جواها "بيض": عشا الكلى طلع ٦ بيض من ٨ وهو فيه بيضتين بس."""
+    import plan_engine
+    assert plan_engine._main_base("🍚 أرز أبيض مطبوخ 150جم + 🍗 صدر دجاج مشوي 30جم") == "دجاج"
+    assert plan_engine._main_base("🍝 مكرونة 200جم + 🍞 خبز أبيض 60جم") != "بيض"
+    assert plan_engine._bf_base("🍞 توست أبيض 60جم + 🧀 جبن قريش 30جم") != "بيض"
+    assert plan_engine._main_base("🍞 توست أبيض 60جم + 🥚 بيضة كاملة 1") == "بيض"
+
+
 if __name__ == "__main__":
-    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
+    tests =[(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0
     for name, fn in tests:
         try:
