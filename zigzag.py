@@ -409,6 +409,18 @@ def training_pattern(data):
     return [round((up if t else -down) / target * 100.0, 2) for t in flags]
 
 
+def _protein_rate(data):
+    """‏الجرام/كجم بنفس دالة المحرك والورقة (protein_need.rate_with_meds). من غيرها
+    التدوير كان بياخد رقم الفورم الخام: عميل كلى قبل الغسيل خد هدف يومي ١٢٨ جم
+    (١٫٦) والورقة بتقول ٠٫٨ (٧ ديسمبر)."""
+    raw = data.get("protein_per_kg", 1.6)
+    try:
+        import protein_need
+        return protein_need.rate_with_meds(raw, data.get("symptoms") or [], data.get("age"))[0] or raw
+    except Exception:
+        return raw
+
+
 def zigzag_from_data(data):
     """يبني التدوير من ديكشنري الفورم اللي الخطة بتتولد منه."""
     mode = (data.get("zigzag_mode") or "off").strip()
@@ -436,7 +448,7 @@ def zigzag_from_data(data):
         mode=mode,
         gender=data.get("gender", "ذكر"),
         weight=data.get("weight"),
-        protein_per_kg=data.get("protein_per_kg", 1.6),
+        protein_per_kg=_protein_rate(data),
         fat_pct=data.get("fat_pct_cal", 30),
         tdee=data.get("tdee"),
         custom=custom,

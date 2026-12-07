@@ -584,7 +584,7 @@ const MSG = {
           <div class="info-lbl" style="margin-bottom: 8px;">⚕️ {{ t('الحالات الطبية','Medical conditions') }}</div>
           <div class="chips-edit" id="editConditions">
             {# data-val is the stored value and stays Arabic; only the label is localized #}
-            {% set cond_options = [('قولون عصبي','IBS'), ('سكري النوع الثاني','Type 2 diabetes'), ('ضغط الدم المرتفع','Hypertension'), ('أمراض القلب','Heart disease'), ('الفشل الكلوي المزمن','Chronic kidney failure'), ('ثلاسيميا','Thalassemia'), ('نقص G6PD','G6PD deficiency'), ('الحمل','Pregnancy'), ('الرضاعة الطبيعية','Breastfeeding')] %}
+            {% set cond_options = [('قولون عصبي','IBS'), ('سكري النوع الثاني','Type 2 diabetes'), ('ضغط الدم المرتفع','Hypertension'), ('أمراض القلب','Heart disease'), ('مرض الكلى المزمن - مرحلة 1-2','CKD stage 1-2'), ('مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)','CKD stage 3-5 (pre-dialysis)'), ('غسيل كلوي','On dialysis'), ('ثلاسيميا','Thalassemia'), ('نقص G6PD','G6PD deficiency'), ('الحمل','Pregnancy'), ('الرضاعة الطبيعية','Breastfeeding')] %}
             {% for c, c_en in cond_options %}
             <span class="chip-e {% if c in conditions %}selected{% endif %}" data-val="{{ c }}">{{ c if is_ar else c_en }}</span>
             {% endfor %}

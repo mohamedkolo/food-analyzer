@@ -782,8 +782,11 @@ def _generate_week(data, seed=None, _shifts=None):
     # من كثافة احتياجه، مش على أعلى بروتين. والقاعدة فيها الأطباق دي
     # فعلاً: يوم الجمعة في نفس الأسبوع طلع ٧٦ جم من غير أي تدخّل.
     _child = protein_need.is_child(data.get("age"))
+    # ‏ومريض الكلى زيه (٧ ديسمبر): هدفه ٠٫٨ جم/كجم، وأسبوع عميل ٨٠ كجم طلع
+    # أيام بـ٢٠٧ جم بروتين وهدفه ٦٤ -- نفس سبب الطفل بالظبط.
+    _kidney = protein_need.kidney_rate(1.0, symptoms, data.get("age")) is not None
     _want_density = 0.0
-    if _child and _target_p > 0 and _base_target > 0:
+    if (_child or _kidney) and _target_p > 0 and _base_target > 0:
         _want_density = _target_p / _base_target
     if _want_density > 0:
         def _density_gap(meal):
@@ -1220,6 +1223,9 @@ def _generate_week(data, seed=None, _shifts=None):
             day_plan["target_f"] = zd["fat_g"]
         if _base_target:
             day_plan["goal_cal_day"] = int(round(float(_base_target)))
+        if _kidney:
+            protein_fix.trim_for_kidney(day_plan, day_plan.get("target_p") or _target_p,
+                                        is_safe=_pf_safe)
         refresh_day_totals(day_plan, plan_info, data if _child else None,
                            data.get("weight"))
         plan.append(day_plan)
@@ -1542,9 +1548,10 @@ def get_allowed_forbidden(symptoms, goal="weight_loss", age=None, deficit=0):
         allowed = ["لحوم حمراء + كبدة","سبانخ + عدس"] + allowed
 
     # ── حالات إضافية ──
+    from meal_database import substring_symptoms
     has_diabetes = _has(symptoms, ["سكري","سكر","diabet"])
-    has_hyper = _has(symptoms, ["ضغط","hypertension"])
-    has_kidney = _has(symptoms, ["كلى","كلي","كلوي","kidney"])
+    has_hyper = _has(substring_symptoms(symptoms), ["ضغط","hypertension"])
+    has_kidney = _has(substring_symptoms(symptoms), ["كلى","كلي","كلوي","kidney"])
     has_heart = _has(symptoms, ["قلب","heart","شريان"])
     has_preg = _has(symptoms, ["حمل","رضاع","حامل","pregnan"])
     has_obesity = _has(symptoms, ["سمنة","obes"])
@@ -2344,6 +2351,16 @@ td.dcell { white-space:normal !important; word-wrap:normal !important;
             _bn = None
         if _bn:
             _note("info", _bn.replace("**", ""))
+
+    # ‏سطر الكلى: الجرام/كجم اتحسب على المرحلة مش على الفورم، والدكتور لازم يعرف ليه.
+    try:
+        import protein_need as _pn_kid
+        _kn = _pn_kid.kidney_note(data.get("protein_per_kg") or PROTEIN_FACTORS.get(_act, 1.6),
+                                  symptoms, data.get("age"), _w, is_ar=_pdf_ar)
+    except Exception:
+        _kn = None
+    if _kn:
+        _note("info", _kn)
 
     # ‏سطر الإبرة: الجرام/كجم اترفع، والدكتور لازم يعرف ليه.
     if _ppk_raised:

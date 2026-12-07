@@ -372,6 +372,56 @@ def on_glp1(symptoms):
         return any(n.lower() in joined for n in names)
 
 
+# ‏مراحل الكلى (صاحب المشروع، ٧ ديسمبر). قبل كده الحالة ماكانتش بتلمس البروتين:
+# عميل كلى ٨٠ كجم خد ١٢٨ جم (١٫٦ من الفورم) والأيام طلعت ١٣٨-٢٢٣.
+#   ‏قبل الغسيل (كل المراحل): ٠٫٨ جم/كجم كحد أعلى -- KDIGO 2024، الفصل ٣. لو الدكتور
+#   كاتب أقل (نظام قليل البروتين تحت إشراف، KDOQI 2020: ٠٫٥٥-٠٫٦) بيفضل.
+#   ‏على الغسيل: ١٫٠-١٫٢ -- KDOQI 2020؛ الغسيل نفسه بيسحب بروتين.
+#   ‏الأطفال لأ: مابيتنزلوش تحت احتياج النمو، ده قرار أخصائي أطفال.
+KIDNEY_PRE_DIALYSIS_MAX = 0.8
+KIDNEY_DIALYSIS_RANGE = (1.0, 1.2)
+_KIDNEY_PRE_DIALYSIS = ("مرض الكلى المزمن - مرحلة 1-2", "مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)",
+                        "الفشل الكلوي المزمن")
+
+
+def kidney_rate(rate, symptoms, age=None):
+    """‏الجرام/كجم لمريض الكلى، أو None لو مش كلى (أو طفل)."""
+    symptoms = symptoms or []
+    try:
+        if 0 < float(age) < 18:
+            return None
+    except (TypeError, ValueError):
+        pass
+    if "غسيل كلوي" in symptoms:
+        low, high = KIDNEY_DIALYSIS_RANGE
+        return min(max(rate, low), high)
+    if any(c in symptoms for c in _KIDNEY_PRE_DIALYSIS):
+        return min(rate, KIDNEY_PRE_DIALYSIS_MAX)
+    return None
+
+
+def kidney_note(per_kg, symptoms, age=None, weight=None, is_ar=True):
+    """‏سطر على الورقة: البروتين اتحسب على مرحلة الكلى، وإلا None."""
+    try:
+        rate = kidney_rate(float(per_kg or 0), symptoms, age)
+    except (TypeError, ValueError):
+        rate = None
+    if rate is None:
+        return None
+    try:
+        grams = int(round(float(weight or 0) * rate))
+    except (TypeError, ValueError):
+        grams = 0
+    dialysis = "غسيل كلوي" in (symptoms or [])
+    if is_ar:
+        why = ("على الغسيل الكلوي (KDOQI 2020: ١٫٠-١٫٢)، لأن الغسيل بيسحب بروتين" if dialysis else
+               "قبل الغسيل الكلوي (KDIGO 2024: ٠٫٨ كحد أعلى)، لأن البروتين الزيادة بيتعب الكلى")
+        return "‏البروتين %.1f جم/كجم%s %s." % (rate, (" = %d جم" % grams) if grams else "", why)
+    why = ("on dialysis (KDOQI 2020: 1.0-1.2), because dialysis removes protein" if dialysis else
+           "before dialysis (KDIGO 2024: at most 0.8), because extra protein strains the kidneys")
+    return "Protein %.1f g/kg%s %s." % (rate, (" = %d g" % grams) if grams else "", why)
+
+
 def rate_with_meds(per_kg, symptoms, age=None):
     """‏الجرام/كجم بعد مراعاة أدوية العميل. بترجّع (الرقم, اتغيّر؟).
 
@@ -382,7 +432,12 @@ def rate_with_meds(per_kg, symptoms, age=None):
         rate = float(per_kg or 0)
     except (TypeError, ValueError):
         return 0.0, False
-    if rate <= 0 or not on_glp1(symptoms):
+    if rate <= 0:
+        return rate, False
+    kidney = kidney_rate(rate, symptoms, age)
+    if kidney is not None:
+        return kidney, False
+    if not on_glp1(symptoms):
         return rate, False
     try:
         years = float(age)

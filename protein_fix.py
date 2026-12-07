@@ -492,3 +492,144 @@ _TAIL = re.compile(
 def strip_topup(text):
     """‏نص الوجبة من غير سطر الزيادة، للمقارنات اللي بتخص الطبق نفسه."""
     return _TAIL.sub("", str(text or ""))
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  تنزيل البروتين لمريض الكلى (٧ ديسمبر)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# ‏هدف الكلى ٠٫٨ جم/كجم (protein_need.kidney_rate)، وأسبوع عميل ٨٠ كجم على
+# ٢٠٠٠ سعرة طلع ٩٧-٢٢٢ جم. الترتيب بالكثافة مش كفاية: أقل وجبات المطابخ كثافة
+# حوالي ٠٫٠٥ جم/سعرة والهدف ٠٫٠٣٢، والتكبير للسعرات بيكبّر البروتين معاه.
+#
+# ‏فالصنف الكثيف (فراخ، سمك، بيض، جبن) بيصغر، وسعراته بترجع لنشويات في نفس
+# الوجبة. رز وعيش ومكرونة بس: البطاطس والبطاطا عاليين بوتاسيوم، وقايمة الكلى
+# نفسها بتحذّر من "بطاطا كتير".
+_DENSE = 0.08                 # ‏جم بروتين لكل سعرة: البيض ٠٫٠٨٤، صدر الفراخ ~٠٫٣
+_DENSE_SECOND = 0.05
+# ‏بالترتيب: الرز الأول (~٢٫٧ جم بروتين لكل ١٠٠جم) والعيش آخر (~٩). وكل واحد ليه
+# سقف: من غيره السعرات كانت بتتكوّم على العيش لحد ٤٤٠ جم (٤٨ جم بروتين).
+_KIDNEY_STARCH = ((("ارز", "أرز", "رز"), 300), (("مكرونة", "معكرونة"), 300),
+                  (("خبز", "عيش", "توست"), 150))
+_MIN_GRAMS = 60
+_SLOTS = ("lunch", "dinner", "breakfast", "meal1", "meal2", "iftar", "suhoor")
+
+
+def _item_macros(text):
+    import meal_macros
+    r = meal_macros.macros(text)
+    return float(r.get("cal") or 0), float(r.get("p") or 0)
+
+
+def _trim_meal(text, over_p, min_density=None):
+    """‏بيصغّر أصناف البروتين لحد ما يشيل over_p جرام. بيرجّع (النص, اتشال بروتين, اتشال سعرات)."""
+    import portion_scale as ps
+    removed_p = removed_cal = 0.0
+    items = ps.meal_items(text)
+    dense = []
+    for it in items:
+        cal, p = _item_macros(it["text"])
+        if cal > 0 and p / cal >= (min_density or _DENSE) and it["qty"] and it["unit"] in ("جم", "جرام", ""):
+            dense.append((p, cal, it))
+    for p, cal, it in sorted(dense, key=lambda x: -x[0]):
+        need = over_p - removed_p
+        if need <= 0:
+            break
+        qty, grams = float(it["qty"]), it["unit"] != ""
+        floor = _MIN_GRAMS if grams else 1
+        new = max(floor, qty - need / (p / qty))
+        new = round(new / 10.0) * 10 if grams else int(-(-new // 1))
+        if new >= qty:
+            continue
+        out = ps.set_item_qty(text, it["index"], new)
+        if not out:
+            continue
+        text = out
+        removed_p += (qty - new) * p / qty
+        removed_cal += (qty - new) * cal / qty
+    return text, removed_p, removed_cal
+
+
+def _give_back(text, cal):
+    """‏بيرجّع السعرات للرز أو العيش أو المكرونة اللي في الوجبة. بيرجّع (النص, اللي اترجع)."""
+    import portion_scale as ps
+    from meal_database import normalize_ar
+    given = 0.0
+    for words, cap in _KIDNEY_STARCH:
+        for it in ps.meal_items(text):
+            if cal - given <= 1:
+                return text, given
+            if it["unit"] not in ("جم", "جرام") or not it["qty"]:
+                continue
+            if not any(normalize_ar(w) in normalize_ar(it["name"]) for w in words):
+                continue
+            icl, _ip = _item_macros(it["text"])
+            qty = float(it["qty"])
+            if icl <= 0:
+                continue
+            per_g = icl / qty
+            new = min(qty + (cal - given) / per_g, max(qty, min(cap, qty * 2)))
+            new = int(new // 10) * 10
+            if new <= qty:
+                continue
+            out = ps.set_item_qty(text, it["index"], new)
+            if out:
+                text = out
+                given += (new - qty) * per_g
+    return text, given
+
+
+_OIL = "🫒 زيت زيتون %d ملعقة"
+_OIL_CAL = 124                # ‏الملعقة في جدول الأكل (١٤ جم)
+_OIL_MAX = 2                  # ‏في الوجبة
+
+
+def _add_oil(text, cal, is_safe):
+    """‏اللي فضل من السعرات بيتحط زيت زيتون: سعرات من غير بروتين، وده اللي
+    KDOQI 2020 بيقوله لمريض الكلى (٢٥-٣٥ سعرة/كجم). من غيره الأيام نزلت ٣٠٪
+    تحت هدفها لما البروتين اتشال. بيرجّع (النص, اللي اتحط)."""
+    import portion_scale as ps
+    if "زيت" in text:
+        return text, 0.0
+    spoons = min(_OIL_MAX, int(round(cal / _OIL_CAL)))
+    if spoons < 1:
+        return text, 0.0
+    out = ps.add_item(text, _OIL % spoons)
+    if not out or (is_safe and not is_safe(out)):
+        return text, 0.0
+    return out, spoons * _OIL_CAL
+
+
+def trim_for_kidney(day, target_p, slack=0.10, is_safe=None):
+    """‏بيوصّل بروتين اليوم لـ target_p (+١٠٪) ويحافظ على السعرات. بيعدّل day في مكانه.
+    is_safe: الوجبة بعد إضافة الزيت لازم تعدّي حالات العميل وممنوعاته."""
+    import meal_macros
+    if not target_p:
+        return
+    slots = [k for k in _SLOTS if day.get(k)] + sorted(k for k in day if k.startswith("snack") and day.get(k))
+    total_p = sum(float(meal_macros.macros(day[k]).get("p") or 0) for k in day
+                  if k in _SLOTS or k.startswith("snack"))
+    over = total_p - target_p * (1 + slack)
+    owed = 0.0
+    # ‏التانية بس لو الأولى مكفّتش: الحمص والفول (~٠٫٠٥٥) -- يوم فيه حمص مرتين
+    # فضل ١٠٧ جم (١٫٣٤ جم/كجم) بعد ما الفراخ والبيض وصلوا لأقل كمية.
+    for min_density in (_DENSE, _DENSE_SECOND):
+        for k in slots:
+            if over <= 0:
+                break
+            text, rp, rc = _trim_meal(day[k], over, min_density)
+            text, back = _give_back(text, rc)
+            day[k] = text
+            over -= rp
+            owed += rc - back
+    for k in slots:
+        if owed <= 1:
+            break
+        day[k], back = _give_back(day[k], owed)
+        owed -= back
+    for k in ("lunch", "dinner", "breakfast", "meal1", "meal2", "iftar", "suhoor"):
+        if owed < _OIL_CAL / 2:
+            break
+        if day.get(k):
+            day[k], back = _add_oil(day[k], owed, is_safe)
+            owed -= back
