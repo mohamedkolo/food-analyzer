@@ -659,6 +659,17 @@ def _generate_week(data, seed=None, _shifts=None):
     if len(breakfasts) < 7: breakfasts = list(_fb["breakfast"])
     if len(lunches) < 7: lunches = list(_fb["lunch"])
     if len(dinners) < 7: dinners = list(_fb["dinner"])
+    # ‏مريض الكلى البالغ: وجبات قليلة البروتين (kidney_meals) جنب وجبات مطبخه، قبل
+    # الفلترة عشان تعدّي على حالاته التانية زي أي وجبة. ترتيب الكثافة تحت بيطلّعها
+    # الأول: أقل وجبات المطابخ كانت ~٠٫٠٥ جم/سعرة وهدف الكلى ~٠٫٠٣٢ (٧ ديسمبر).
+    import protein_need as _pn_kidney
+    _kidney_pool = (not _child_pool
+                    and _pn_kidney.kidney_rate(1.0, symptoms, data.get("age")) is not None)
+    if _kidney_pool:
+        import kidney_meals
+        breakfasts = list(kidney_meals.KIDNEY_MEALS["breakfast"]) + breakfasts
+        lunches = list(kidney_meals.KIDNEY_MEALS["lunch"]) + lunches
+        dinners = list(kidney_meals.KIDNEY_MEALS["dinner"]) + dinners
     # ‏اسم الخانة بيتبعت مع الفلترة عشان لما الطابور يفضى تماماً (عميل
     # مختار كذا حالة مع بعض) البديل يتجاب من بدايل **الفطار** مش من قايمة
     # عامة فيها أطباق غدا -- اللي كانت بتطلّع "دجاج وأرز" في خانة الفطار.
@@ -669,6 +680,15 @@ def _generate_week(data, seed=None, _shifts=None):
     breakfasts = filter_meals_by_exclusions(breakfasts, user_exclusions)
     lunches = filter_meals_by_exclusions(lunches, user_exclusions)
     dinners = filter_meals_by_exclusions(dinners, user_exclusions)
+
+    # ‏ولو فضل منها ٧ أو أكتر بعد الفلترة، الخانة بتاخد منها بس -- زي جداول الأطفال.
+    # من غير ده التنويع والترتيب الطبي كانوا بيرجّعوا أطباق المطبخ (حمص وعيش أسمر
+    # مرتين في يوم بـ٩٤ جم). أقل من ٧ (كلى + سيلياك بيشيل العيش) بيفضل مخلوط.
+    if _kidney_pool:
+        def _ours(lst):
+            mine = [m for m in lst if isinstance(m, dict) and m.get("kidney")]
+            return mine if len(mine) >= 7 else lst
+        breakfasts, lunches, dinners = _ours(breakfasts), _ours(lunches), _ours(dinners)
 
     # متابعة: الوجبات اللي كانت في خطة الزيارة اللي فاتت تتأخّر لآخر الطابور،
     # عشان العميل الراجع بعد شهر ياخد أسبوع جديد مش نفس الأكل تاني. تأخير مش
