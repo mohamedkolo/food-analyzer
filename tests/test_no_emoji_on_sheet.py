@@ -71,6 +71,38 @@ def test_the_pdf_has_no_emoji():
             assert not found, (tok, found)
 
 
+def _edit_js(case):
+    """‏كود "دوس عشان تعدّل" من preview.html، شغّال على node."""
+    import json
+    import subprocess
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src = open(os.path.join(here, "templates", "preview.html"), encoding="utf-8").read()
+    a = src.index("function nxPlain(")
+    b = src.index("\n}\n", a) + 3
+    code = src[a:b] + "\n" + case
+    out = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_the_edit_box_shows_the_meal_without_emoji():
+    """‏صاحب المشروع (٧ ديسمبر): "شيل الصور من خانة التعديل كمان". الخانة
+    بتبدأ من النص المتخزّن، فكانت بتطلّع الإيموجي اللي اتشال من العرض."""
+    shown = _edit_js("console.log(JSON.stringify(nxPlain(%s)))" % __import__("json").dumps(MEAL, ensure_ascii=False))
+    assert shown == "توست أبيض 4 + موز 2 + زبادي خالي الدسم 330جم", shown
+    src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "templates", "preview.html"), encoding="utf-8").read()
+    assert "textarea.value = nxPlain(nxHide(currentText, textarea._nxAllowed));" in src
+
+
+def test_opening_and_closing_the_edit_box_does_not_rewrite_the_meal():
+    """‏الخانة بتحفظ لما تتقفل. لو الدكتور فتحها وقفلها من غير ما يغيّر حاجة،
+    الوجبة بتتحفظ زي ما كانت (بإيموجيها)، مش بالنص اللي اتعرض في الخانة."""
+    src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "templates", "preview.html"), encoding="utf-8").read()
+    assert "if (textarea.value === shownText) newText = currentText;" in src
+
+
 def test_the_stored_meal_keeps_its_text():
     """‏العرض بس اللي بيتغيّر: الوجبة المتخزّنة زي ما هي."""
     import routes_plans as RP

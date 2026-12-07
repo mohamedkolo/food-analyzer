@@ -1071,6 +1071,10 @@ function showMeal(el, raw, display) {
   el.dataset.raw = raw;
   el.textContent = display || raw;
 }
+// ‏خانة التعديل من غير إيموجي زي العرض (صاحب المشروع، ٧ ديسمبر)؛ نفس food_suggest.no_emoji
+function nxPlain(s) {
+  return s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/[ \t]{2,}/g, ' ').trim();
+}
 function storedMeal(el) {
   return el.dataset.raw !== undefined ? el.dataset.raw : el.textContent.trim();
 }
@@ -1303,7 +1307,8 @@ document.querySelectorAll('.meal-text.editable').forEach(el => {
     const textarea = document.createElement('textarea');
     textarea.className = 'meal-edit-textarea';
     textarea._nxAllowed = new Set();
-    textarea.value = nxHide(currentText, textarea._nxAllowed);
+    textarea.value = nxPlain(nxHide(currentText, textarea._nxAllowed));
+    const shownText = textarea.value;
     textarea.rows = 2;
     this.style.display = 'none';
     this.classList.add('editing');
@@ -1312,7 +1317,9 @@ document.querySelectorAll('.meal-text.editable').forEach(el => {
     textarea.focus();
     textarea.select();
     const saveEdit = async () => {
-      const newText = nxExpand(textarea.value.trim(), textarea._nxAllowed);
+      let newText = nxExpand(textarea.value.trim(), textarea._nxAllowed);
+      // ‏من غير تغيير: الوجبة تتحفظ زي ما كانت، بإيموجيها، مش باللي اتعرض في الخانة
+      if (textarea.value === shownText) newText = currentText;
       if (!newText) { cleanup(); return; }
       try {
         const formData = new FormData();
