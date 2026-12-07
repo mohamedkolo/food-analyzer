@@ -1488,7 +1488,8 @@ CONDITION_KEYS = {
 def conditions_to_keys(symptoms):
     """يحوّل قائمة الأمراض العربية لمفاتيح الوسم."""
     keys = []
-    joined = " ".join(symptoms)
+    from meal_database import substring_symptoms   # ‏مرحلة ١-٢ = ضغط، مش "كلى"
+    joined = " ".join(substring_symptoms(symptoms))
     for ar, k in CONDITION_KEYS.items():
         if ar in joined and k not in keys:
             keys.append(k)

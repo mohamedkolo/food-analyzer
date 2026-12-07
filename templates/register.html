@@ -279,7 +279,7 @@
       <div class="field">
         <label class="field-label">⚕️ {{ t('حالات طبية حالية','Current medical conditions') }}</label>
         <div class="chips-group" id="condChips">
-          {% for val, ar, en in [('قولون عصبي','قولون عصبي','IBS'),('سكري النوع الثاني','سكري','Diabetes'),('ضغط الدم المرتفع','ضغط','Hypertension'),('أمراض القلب','قلب','Heart'),('الفشل الكلوي المزمن','كلى','Kidney'),('ثلاسيميا','ثلاسيميا','Thalassemia'),('نقص G6PD','G6PD','G6PD'),('الحمل','حمل','Pregnancy'),('الرضاعة الطبيعية','رضاعة','Breastfeeding')] %}
+          {% for val, ar, en in [('قولون عصبي','قولون عصبي','IBS'),('سكري النوع الثاني','سكري','Diabetes'),('ضغط الدم المرتفع','ضغط','Hypertension'),('أمراض القلب','قلب','Heart'),('مرض الكلى المزمن - مرحلة 1-2','كلى - مرحلة 1-2','Kidney - stage 1-2'),('مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)','كلى - مرحلة 3-5','Kidney - stage 3-5'),('غسيل كلوي','غسيل كلوي','On dialysis'),('ثلاسيميا','ثلاسيميا','Thalassemia'),('نقص G6PD','G6PD','G6PD'),('الحمل','حمل','Pregnancy'),('الرضاعة الطبيعية','رضاعة','Breastfeeding')] %}
           <span class="chip" data-val="{{ val }}">{{ ar if is_ar else en }}</span>
           {% endfor %}
         </div>

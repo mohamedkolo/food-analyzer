@@ -2366,13 +2366,30 @@ def safe_for_all(item, condition_keys):
 # level so anything needing the patient's safety keys reads the same mapping
 # rather than keeping its own copy -- a second copy is one that drifts, and
 # what drifts here is which foods a patient is protected from.
+# ‏أسماء مراحل الكلى في الفورم. البروتين لكل مرحلة في protein_need.kidney_rate.
+KIDNEY_EARLY = "مرض الكلى المزمن - مرحلة 1-2"
+KIDNEY_LATE = "مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)"
+KIDNEY_DIALYSIS = "غسيل كلوي"
+
+
+def substring_symptoms(symptoms):
+    """‏الحالات للكود اللي بيدوّر على كلمة جوه الاسم ("كلى" ← كلوي): مرحلة ١-٢
+    فيها "كلى" بس مش كلى متقدمة، فبتتقري ضغط."""
+    return ["ضغط الدم المرتفع" if c == KIDNEY_EARLY else c for c in (symptoms or [])]
+
+
 CONDITION_MAP = {
     "قولون عصبي": "قولون",
     "سكري النوع الثاني": "سكري",
     "سكري النوع الاول": "سكري",
     "ضغط الدم المرتفع": "ضغط",
     "امراض القلب": "قلب",
-    "الفشل الكلوي المزمن": "كلوي",
+    "الفشل الكلوي المزمن": "كلوي",          # ‏الاسم القديم: العملاء المتسجلين بيه = مرحلة ٣-٥ (الأأمن)
+    # ‏مراحل الكلى (صاحب المشروع، ٧ ديسمبر). مرحلة ١-٢ على قايمة الضغط: KDOQI 2020
+    # بيظبط البوتاسيوم والفوسفور على التحاليل مش بمنع ثابت، والملح هو اللي بيتقيّد.
+    KIDNEY_EARLY: "ضغط",
+    KIDNEY_LATE: "كلوي",
+    KIDNEY_DIALYSIS: "كلوي",
     "الحمل": "حامل",
     "الرضاعة الطبيعية": "حامل",
     "G6PD": "g6pd",
