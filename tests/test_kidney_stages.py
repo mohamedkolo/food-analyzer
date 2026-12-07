@@ -172,8 +172,17 @@ def test_the_forms_offer_the_three_stages():
         assert cond in core.ENGLISH_CONDITIONS, cond
 
 
+def test_white_rice_is_not_counted_as_egg():
+    """‏"أبيض" جواها "بيض": عشا الكلى طلع ٦ بيض من ٨ وهو فيه بيضتين بس."""
+    import plan_engine
+    assert plan_engine._main_base("🍚 أرز أبيض مطبوخ 150جم + 🍗 صدر دجاج مشوي 30جم") == "دجاج"
+    assert plan_engine._main_base("🍝 مكرونة 200جم + 🍞 خبز أبيض 60جم") != "بيض"
+    assert plan_engine._bf_base("🍞 توست أبيض 60جم + 🧀 جبن قريش 30جم") != "بيض"
+    assert plan_engine._main_base("🍞 توست أبيض 60جم + 🥚 بيضة كاملة 1") == "بيض"
+
+
 if __name__ == "__main__":
-    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
+    tests =[(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0
     for name, fn in tests:
         try:

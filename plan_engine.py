@@ -317,6 +317,11 @@ _BF_BASE = (
 )
 
 
+# ‏"أبيض" جواها "بيض": عشا الكلى (رز أبيض وتوست أبيض) اتحسب ٦ بيض من ٨
+# وهو فيه بيضتين بس، فالتوزيع كرّر "البيض" ٥ أيام.
+_NOT_EGG = re.compile(r"[أا]بيض")
+
+
 def _bf_base(text):
     """‏المكوّن الأساسي: بيتقرا من أول عنصر في الوجبة، مش من أي كلمة فيها.
 
@@ -324,12 +329,13 @@ def _bf_base(text):
     الأساس، و"بيض مسلوق + خبز اسمر + جرجير" بيضها. لو بصينا على أي كلمة،
     الاتنين يطلعوا "بيض" -- والتوزيع يفضل يحسبهم نفس الحاجة ويكرّر الفطار.
     """
-    head = str(text).split(" + ")[0]
+    text = _NOT_EGG.sub("", str(text))
+    head = text.split(" + ")[0]
     for name, tokens in _BF_BASE:
         if any(t in head for t in tokens):
             return name
     for name, tokens in _BF_BASE:
-        if any(t in str(text) for t in tokens):
+        if any(t in text for t in tokens):
             return name
     return "غير ذلك"
 
@@ -348,12 +354,13 @@ _MAIN_BASE = (
 
 
 def _main_base(text):
-    head = str(text).split(" + ")[0]
+    text = _NOT_EGG.sub("", str(text))
+    head = text.split(" + ")[0]
     for name, tokens in _MAIN_BASE:
         if any(t in head for t in tokens):
             return name
     for name, tokens in _MAIN_BASE:
-        if any(t in str(text) for t in tokens):
+        if any(t in text for t in tokens):
             return name
     return "غير ذلك"
 
