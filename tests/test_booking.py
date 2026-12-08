@@ -336,6 +336,17 @@ def test_the_booking_page_says_so_when_nothing_is_set_up():
     assert "not open right now" in page.get_data(as_text=True)
 
 
+def test_staff_see_how_to_open_booking_when_nothing_is_set_up():
+    """‏الموقع المنشور كان بيقول "مش مفتوح" لصاحب المشروع نفسه، من غير ما
+    يقوله إن السبب إنه لسه ماضافش خدمة (٨ ديسمبر)."""
+    for table in ("appointments", "services", "availability"):
+        A.db_run("DELETE FROM %s" % table)
+    body = _as(ADMIN).get("/book").get_data(as_text=True)
+    assert 'href="/admin/booking-settings"' in body, "no way to the settings"
+    assert 'href="/admin/booking-settings"' not in _as(ALICE).get("/book").get_data(as_text=True)
+    assert 'href="/admin/booking-settings"' not in _as().get("/book").get_data(as_text=True)
+
+
 def test_slots_json_matches_what_can_be_booked():
     half, _ = _reset()
     day = (B.utcnow() + timedelta(days=3)).date().isoformat()
