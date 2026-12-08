@@ -52,6 +52,26 @@ _DINNER = [
     "🍚 أرز أبيض مطبوخ 150جم + 🥬 كرنب مسلوق 150جم + 🫒 زيت زيتون 1 ملعقة + 🍎 تفاح 150جم",
 ]
 
+# ‏الأسناك: فاكهة من قايمة NKF قليلة البوتاسيوم + عيش أبيض. القايمة العامة
+# كانت زبادي وبيض ولوز، وبروتينها لوحده كان بيقرّب من نص هدف اليوم.
+_SNACK_ITEMS = [
+    "🍎 تفاح 150جم + 🍞 توست أبيض 30جم",
+    "🍐 كمثرى 150جم + 🍞 بقسماط 20جم",
+    "🍓 فراولة 150جم + 🍯 عسل نحل 1 ملعقة",
+    "🍇 عنب 100جم + 🍞 توست أبيض 30جم",
+    "🫐 توت أزرق 100جم + 🍞 بقسماط 20جم",
+    "🍍 أناناس 150جم + 🍞 بقسماط 20جم",
+    "🍞 توست أبيض 30جم + 🍓 مربى 1 ملعقة",
+    "🍉 بطيخ 200جم + 🍞 توست أبيض 30جم",
+    "🍎 تفاح 150جم + 🍞 بقسماط 20جم",
+    "🍐 كمثرى 150جم + 🍞 توست أبيض 30جم",
+]
+
+
+def _snacks(texts):
+    import meal_macros
+    return ["%s - %d kcal" % (t, meal_macros.macros(t)["cal"]) for t in texts]
+
 
 def _with_macros(texts):
     import meal_macros
@@ -65,3 +85,4 @@ def _with_macros(texts):
 
 KIDNEY_MEALS = {"breakfast": _with_macros(_BREAKFAST), "lunch": _with_macros(_LUNCH),
                 "dinner": _with_macros(_DINNER)}
+KIDNEY_SNACKS = _snacks(_SNACK_ITEMS)
