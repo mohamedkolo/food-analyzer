@@ -1264,6 +1264,11 @@ def _generate_week(data, seed=None, _shifts=None):
         if _kidney:
             protein_fix.trim_for_kidney(day_plan, day_plan.get("target_p") or _target_p,
                                         is_safe=_pf_safe)
+        elif _target_p > 0:
+            # ‏الكبار كمان (٨ ديسمبر): عميل هدفه ١٢٤ جم خد ١٧٠-٢٦٩ جم و"صدر
+            # دجاج ٣٩٠جم" في الغدا. (tests/test_adult_protein_portions.py)
+            protein_fix.trim_protein(day_plan, day_plan.get("target_p") or _target_p,
+                                     is_safe=_pf_safe)
         refresh_day_totals(day_plan, plan_info, data if _child else None,
                            data.get("weight"))
         plan.append(day_plan)
