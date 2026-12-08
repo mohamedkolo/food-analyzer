@@ -550,6 +550,65 @@ def test_the_reader_is_told_which_column_to_read():
     p = whey_vision._PROMPT.lower()
     assert "in water" in p and "100 g of product" in p and "l-alanine" in p
 
+def _fake_vision(monkey_calls):
+    import whey_vision
+    saved = (whey_vision.available, whey_vision.read_label)
+    whey_vision.available = lambda: True
+
+    def read(data, mime, kind):
+        monkey_calls.append(kind)
+        return {"amino": {}, "missing": [], "added": [], "engine": "vision"}
+    whey_vision.read_label = read
+    return saved
+
+
+def _post_image(client):
+    import io
+    return client.post("/whey/read", data={"image": (io.BytesIO(b"x"), "a.jpg"), "kind": "whey"},
+                       content_type="multipart/form-data")
+
+
+def test_strangers_cannot_spend_the_ai_key_without_limit():
+    """‏‏/whey/read مفتوحة من غير تسجيل، وكل طلب بيتدفع من مفتاح الذكاء
+    الاصطناعي. من غير سقف، أي حد يكرر الطلب يخلّص الرصيد. بعد السقف
+    الزائر بيرجع للقراءة في الموبايل (نفس رد "مافيش مفتاح")."""
+    import routes_public
+    import whey_vision
+    calls = []
+    saved = _fake_vision(calls)
+    try:
+        routes_public._ANON_READS.clear()
+        c = A.app.test_client()
+        for _ in range(routes_public.ANON_AI_READS_PER_DAY):
+            assert _post_image(c).status_code == 200
+        r = _post_image(c)
+        assert r.status_code == 503 and r.get_json()["fallback"] is True, r.status_code
+        assert len(calls) == routes_public.ANON_AI_READS_PER_DAY, len(calls)
+    finally:
+        whey_vision.available, whey_vision.read_label = saved
+        routes_public._ANON_READS.clear()
+
+
+def test_a_signed_in_user_is_not_held_by_the_strangers_limit():
+    import routes_public
+    import whey_vision
+    from core import db_row
+    calls = []
+    saved = _fake_vision(calls)
+    try:
+        routes_public._ANON_READS.clear()
+        routes_public._ANON_READS.extend([routes_public._today()] * routes_public.ANON_AI_READS_PER_DAY)
+        admin = db_row("SELECT id FROM users ORDER BY id LIMIT 1")
+        c = A.app.test_client()
+        with c.session_transaction() as s:
+            s["uid"] = admin["id"]
+        assert _post_image(c).status_code == 200
+        assert len(calls) == 1
+    finally:
+        whey_vision.available, whey_vision.read_label = saved
+        routes_public._ANON_READS.clear()
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0

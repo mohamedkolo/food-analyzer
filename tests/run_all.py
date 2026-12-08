@@ -123,6 +123,7 @@ SUITES = [
     "test_representative_day.py",
     "test_surfaces.py",
     "test_variant_foods.py",
+    "test_written_amounts.py",
 ]
 
 

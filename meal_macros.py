@@ -416,7 +416,10 @@ def item_grams(item, food=None):
     if named:
         return named, "count"
 
-    unit = _unit_grams(text, food)
+    written = _written_unit(text, food)
+    if written and written[1] != 1:
+        return written[0] * written[1], "count"
+    unit = written[0] if written else _unit_grams(text, food)
     count = _COUNT.search(text) or _INNER_COUNT.search(text)
     if count and unit:
         try:
@@ -443,22 +446,117 @@ def _named_unit(text, food):
     """
     if not food:
         return None
-    rows = []
+    rows = _unit_rows(food)
+    text = _spoon_words(text)
+    for name, grams in sorted(rows, key=lambda r: -len(r[0])):
+        found = re.search(_AMOUNT + r"\s*" + re.escape(name), text)
+        if found:
+            amount = _amount(found.group(1))
+            return amount * grams if amount else None
+    return None
+
+
+# ‏"ملاعق" جمع "ملعقة"، و"ملعقة" من غير حجم = كبيرة (البرنامج نفسه بيكتب
+# "1 ملعقة" زيت). الجمع ماكانش بيطابق "ملعقة كبيرة" في جدول الصنف، فالعدد
+# كان بيتضرب في أول وحدة في الجدول: "3 ملاعق كبيرة شوفان" بقت ٣ أنصاص
+# كوب (٥٢٥ سعرة بدل ١٠٥)، و"كورن فليكس 3 ملاعق" -- اللي البرنامج بيكتبها
+# في الوجبات -- بقت ٣ أكواب.
+_TBSP, _TSP, _CUP = _norm("ملعقة كبيرة"), _norm("ملعقة صغيرة"), _norm("كوب")
+_SPOON = _norm("ملعقة")
+
+
+def _spoon_words(text):
+    text = re.sub(r"(?<!\S)" + _norm("ملاعق") + r"(?!\S)", _SPOON, text)
+    return re.sub(r"(?<!\S)" + _SPOON + r"(?!\s+(?:" + _norm("كبيرة|صغيرة") + r"))",
+                  _TBSP, text)
+
+
+def _names_spoon(text):
+    return re.search(r"(?<!\S)" + _SPOON + r"(?!\S)", _spoon_words(_norm(text))) is not None
+
+
+def _unit_rows(food):
+    """‏وحدات الصنف من جدوله، ومعاها الملاعق المحسوبة من الكوب أو من بعض
+    لو الجدول ماكتبهاش: الكوب ١٦ ملعقة كبيرة، والكبيرة ٣ صغيرة."""
+    rows = {}
     for row in (food.get("units") or []):
         try:
             name, grams = _norm(row[0]), float(row[1])
         except (TypeError, ValueError, IndexError):
             continue
-        if name and grams > 0:
-            rows.append((name, grams))
-    for name, grams in sorted(rows, key=lambda r: -len(r[0])):
-        found = re.search(r"(\d+(?:[.,]\d+)?)\s*" + re.escape(name), text)
+        if name and grams > 0 and name not in rows:
+            rows[name] = grams
+    if _TBSP not in rows:
+        if _TSP in rows:
+            rows[_TBSP] = rows[_TSP] * 3
+        elif _CUP in rows:
+            rows[_TBSP] = rows[_CUP] / 16
+    if _TSP not in rows and _TBSP in rows:
+        rows[_TSP] = rows[_TBSP] / 3
+    return list(rows.items())
+
+
+# ‏"نص" و"ربع" قبل الوحدة. الوحدة كانت بتتقري بس لو قبلها رقم، فـ"نص رغيف"
+# كانت رغيف كامل، و"ملعقة صغيرة زيت" كانت أول وحدة في الجدول (الكبيرة،
+# ١٢٤ سعرة بدل ٤٤).
+_PART_WORDS = {_norm("نص"): 0.5, _norm("نصف"): 0.5, _norm("ربع"): 0.25,
+               _norm("ثلث"): 1 / 3, _norm("تلت"): 1 / 3}
+
+
+def _written_unit(text, food):
+    """‏وحدة من جدول الصنف مكتوبة من غير رقم: (وزنها, الجزء) أو None.
+    ‏"ملعقة صغيرة زيت" -> (٥, ١)، "ربع رغيف" -> (٩٥, ٠.٢٥)."""
+    if not food:
+        return None
+    text = _spoon_words(text)
+    parts = "|".join(re.escape(w) for w in _PART_WORDS)
+    for name, grams in sorted(_unit_rows(food), key=lambda r: -len(r[0])):
+        found = re.search(r"(?:^|\s)(?:(" + parts + r")\s+)?" + re.escape(name) + r"(?=$|[\s)،,.])", text)
         if found:
-            try:
-                return float(found.group(1).replace(",", ".")) * grams
-            except ValueError:
-                return None
+            return grams, _PART_WORDS.get(found.group(1), 1)
+        if re.search(r"(?:^|\s)" + _dual(name) + r"(?=$|[\s)،,.])", text):
+            return grams, 2
     return None
+
+
+def _dual(name):
+    """‏المثنّى: بيضه -> بيضتين/بيضتان، رغيف -> رغيفين/رغيفان. "اومليت
+    بيضتين" -- وجبة جاهزة في البرنامج -- كانت بتتحسب بيضة واحدة."""
+    stem = name[:-1] + "ت" if name.endswith("ه") else name
+    return re.escape(stem) + "(?:ين|ان)"
+
+
+_CAN = re.compile(r"(?<!\S)(?:" + _norm("علبة") + "|" + _norm("علب") + r")(?!\S)")
+
+
+def _names_unweighed_unit(text, food):
+    """‏ملعقة أو علبة لصنف جدوله مافيهاش (ولا كوب تتحسب منه)."""
+    if not food or not food.get("units"):
+        return False
+    nt = _norm(text)
+    if not (_names_spoon(nt) or _CAN.search(nt)):
+        return False
+    return not _named_unit(nt, food) and not _written_unit(nt, food)
+
+
+# ‏الرقم اللي قبل الوحدة، والكسر واحد منه: "1/2 رغيف". النسخة الأولى كانت
+# بتقرا الرقم اللي **تحت** الشرطة لوحده، فـ"1/2 رغيف" بقت رغيفين و"1/4"
+# أربعة -- ٩٦٩ سعرة لربع رغيف، ومتعلّمة "مؤكدة" لأن الكمية مكتوبة.
+_AMOUNT = r"(?<![\d/.,])(\d+(?:[.,]\d+)?(?:/\d+)?|[½¼¾])"
+_GLYPHS = {"½": 0.5, "¼": 0.25, "¾": 0.75}
+
+
+def _amount(token):
+    """‏"3" أو "1.5" أو "1/2" أو "½" -> رقم، أو None."""
+    if token in _GLYPHS:
+        return _GLYPHS[token]
+    try:
+        if "/" in token:
+            top, bottom = token.split("/")
+            return float(top) / float(bottom) if float(bottom) else None
+        return float(token.replace(",", "."))
+    except ValueError:
+        return None
 
 
 def _unit_grams(text, food=None):
@@ -760,6 +858,13 @@ def macros(text):
             continue
         food_orig_name = food.get("n") if food else None
         grams, how = item_grams(raw, food)
+        if food and how != "grams" and _names_unweighed_unit(raw, food):
+            # ‏ملعقة أو علبة لصنف جدوله مايعرفش وزنها: ملعقتين جبن قريش مش
+            # قطعتين، و"علبة تونة" مش ملعقة (١٢ سعرة). غير محسوم أحسن من
+            # وحدة تانية.
+            items.append({"text": raw, "grams": 0.0, "how": None,
+                          "food": food.get("n"), "unresolved": "unit"})
+            continue
         if food and _is_ml(raw) and food.get("cat") in _DRY_CATS \
                 and "زيت" not in str(food.get("n")):
             # ‏"شوفان بحليب 200مل" طبق جاهز، مش ٢٠٠ جم شوفان خام.
