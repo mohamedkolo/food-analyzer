@@ -181,8 +181,31 @@ def test_white_rice_is_not_counted_as_egg():
     assert plan_engine._main_base("🍞 توست أبيض 60جم + 🥚 بيضة كاملة 1") == "بيض"
 
 
+def test_kidney_snacks_are_low_protein_and_only_for_kidney_clients():
+    """‏أسناك الكلى (٨ ديسمبر): قبلها كانت من القايمة العامة (زبادي وبيض ولوز)
+    والقص بس هو اللي كان بيخفّض بروتينها."""
+    import kidney_meals as K
+    import meal_macros as MM
+    import plan_engine
+    snacks = K.KIDNEY_SNACKS
+    assert len(snacks) >= 10, len(snacks)
+    for s in snacks:
+        r = MM.macros(s)
+        assert r["exact"], (s, r["unresolved"])
+        assert r["p"] / float(r["cal"]) <= 0.04, (s, r["p"], r["cal"])
+        assert not M._contains_unsafe(s, "كلوي"), s
+    base = {"age": "40", "goal_type": "weight_loss", "culture": "مصري"}
+    for cond in (EARLY, LATE, DIALYSIS):
+        q = plan_engine.snack_queue(dict(base, symptoms=[cond]))
+        assert q and all(x in snacks for x in q), (cond, q[:3])
+    q = plan_engine.snack_queue(dict(base, symptoms=["ضغط الدم المرتفع"]))
+    assert not set(q) & set(snacks), set(q) & set(snacks)
+    q = plan_engine.snack_queue(dict(base, age="10", symptoms=[LATE]))
+    assert not set(q) & set(snacks), "child keeps the child pool"
+
+
 if __name__ == "__main__":
-    tests =[(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
+    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0
     for name, fn in tests:
         try:

@@ -449,7 +449,18 @@ def snack_queue(data, pool=None):
     # ‏آخر خطوة عشان تمسك كمان أسناك الكيتو اللي بتستبدل الطابور كله.
     # ومن غير "or snacks": طابور فضي بعد الفلترة بيتملى من بدايل خانة
     # السناك الآمنة جوه filter_by_conditions، مش من الأسناك اللي اتشالت.
-    return filter_by_conditions(snacks, symptoms, "snack")
+    snacks = filter_by_conditions(snacks, symptoms, "snack")
+    # ‏الكلى: أسناكنا لو الحالات التانية سابت منها ٧ (زي وجبات الكلى).
+    import protein_need
+    if diet_type != "keto" and protein_need.kidney_rate(
+            1.0, symptoms, data.get("age")) is not None:
+        import kidney_meals
+        ours = [s for s in kidney_meals.KIDNEY_SNACKS
+                if not any(ex in s for ex in user_exclusions)]
+        mine = [s for s in filter_by_conditions(ours, symptoms, "snack") if s in ours]
+        if len(mine) >= 7:
+            snacks = mine
+    return snacks
 
 
 def _generate_week(data, seed=None, _shifts=None):
