@@ -550,12 +550,12 @@ def _trim_meal(text, over_p, min_density=None):
     return text, removed_p, removed_cal
 
 
-def _give_back(text, cal):
+def _give_back(text, cal, starch=None):
     """‏بيرجّع السعرات للرز أو العيش أو المكرونة اللي في الوجبة. بيرجّع (النص, اللي اترجع)."""
     import portion_scale as ps
     from meal_database import normalize_ar
     given = 0.0
-    for words, cap in _KIDNEY_STARCH:
+    for words, cap in starch or _KIDNEY_STARCH:
         for it in ps.meal_items(text):
             if cal - given <= 1:
                 return text, given
@@ -633,3 +633,107 @@ def trim_for_kidney(day, target_p, slack=0.10, is_safe=None):
         if day.get(k):
             day[k], back = _add_oil(day[k], owed, is_safe)
             owed -= back
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  حصص البروتين لباقي العملاء (٨ ديسمبر)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# ‏عميل ٩٢ كجم تخسيس على ٢٢١٧ سعرة، هدفه ١٢٤ جم بروتين، خد ١٧٠-٢٦٩ جم في
+# اليوم و"صدر دجاج ٣٩٠جم + أرز ٢٦٠جم" في الغدا: معامل التكبير بيشد البروتين
+# مع السعرات. القص بتاع الكلى فوق اتجرّب على الكل وطلّع مشكلتين: الزيادة
+# كلها اتقصت من أول وجبة ("صدر دجاج ٦٠جم" والعشا فضل "سمك ٢٩٠جم")، والسعرات
+# اللي ملهاش مكان راحت للعشا فكبّرته (نظام التلات وجبات العشا فيه ٣٠٪)
+# أو ضاعت (يوم نزل ١٥٪ تحت هدفه).
+#
+# ‏فهنا كل وجبة بتتقص لوحدها وسعراتها بترجع فيها هي: رز أو عيش أو بطاطس،
+# وبعدين زيت. والقص على قد اللي الوجبة تقدر ترجّعه -- يوم بروتينه أعلى
+# شوية أحسن من يوم ناقص سعرات أو عشا مقلوب.
+
+# ‏أكبر حصة لصنف بروتين واحد في وجبة. رقم هندسي مش إكلينيكي، زي ITEM_MAX_G
+# في portion_scale: اتقترح في تقييم الموقع (٨ ديسمبر) بمثال "صدر الفراخ
+# مايعدّيش ٢٠٠ جم"، وصاحب المشروع قال صلّح.
+ITEM_CAP_G = 200
+# ‏أقل حصة بعد القص. الكلى ٦٠؛ هنا أعلى عشان الطبق يفضل طبق فراخ.
+_ADULT_MIN_GRAMS = 100
+# ‏اللي مسموح يضيع من سعرات الوجبة بعد ما ترجع (تقريب لأقرب ١٠ جم).
+_LOST_OK = 40
+
+
+# ‏النشويات اللي السعرات بترجع فيها. أوسع من الكلى: البطاطس والبطاطا
+# والشوفان ممنوعين هناك عشان البوتاسيوم بس.
+_ADULT_STARCH = _KIDNEY_STARCH + ((("بطاطس", "بطاطا"), 300), (("شوفان",), 100))
+
+
+def _give_back_adult(text, cal):
+    return _give_back(text, cal, _ADULT_STARCH)
+
+
+def _room(text, is_safe):
+    """‏السعرات اللي الوجبة تقدر تاخدها: نشويات لحد سقفها + زيت."""
+    _t, starch = _give_back_adult(text, 1e6)
+    oil = 0.0
+    if "زيت" not in text:
+        out = _add_oil(text, _OIL_MAX * _OIL_CAL, is_safe)[0]
+        oil = _OIL_MAX * _OIL_CAL if out != text else 0.0
+    return starch + oil
+
+
+def _meal_trim_body(text, over_p, is_safe):
+    """‏بيسقّف كل صنف بروتين على ITEM_CAP_G ويشيل over_p، على قد ما الوجبة
+    تقدر ترجّع السعرات في نفسها. (النص, اتشال بروتين)."""
+    import portion_scale as ps
+    room = _room(text, is_safe) + _LOST_OK
+    removed_p = removed_cal = 0.0
+    dense = []
+    for it in ps.meal_items(text):
+        if it["unit"] not in ("جم", "جرام") or not it["qty"]:
+            continue
+        cal, p = _item_macros(it["text"])
+        if cal > 0 and p / cal >= _DENSE:
+            dense.append((p, cal, it))
+    for p, cal, it in sorted(dense, key=lambda x: -x[0]):
+        qty = float(it["qty"])
+        cut = max(qty - ITEM_CAP_G, (over_p - removed_p) * qty / p)
+        cut = min(cut, qty - _ADULT_MIN_GRAMS, (room - removed_cal) * qty / cal)
+        cut = int(cut // 10) * 10
+        if cut <= 0:
+            continue
+        out = ps.set_item_qty(text, it["index"], int(qty - cut))
+        if not out:
+            continue
+        text = out
+        removed_p += p * cut / qty
+        removed_cal += cal * cut / qty
+    if removed_cal <= 0:
+        return text, 0.0
+    text, back = _give_back_adult(text, removed_cal)
+    if removed_cal - back >= _OIL_CAL / 2:
+        text, oil = _add_oil(text, removed_cal - back, is_safe)
+    return text, removed_p
+
+
+def trim_protein(day, target_p, slack=0.10, is_safe=None):
+    """‏بيقرّب بروتين اليوم من target_p (+١٠٪) ويسقّف الصنف الواحد، والقص
+    بيتقسم على الوجبات بنسبة بروتين كل واحدة. بيعدّل day في مكانه."""
+    import meal_macros
+    if not target_p:
+        return
+    # ‏نص بس: بعض الأنظمة بتحط في اليوم مفاتيح snack... قيمتها dict، وأول
+    # تشغيل للطقم وقع عليها.
+    slots = [k for k in _SLOTS if isinstance(day.get(k), str) and day.get(k)] + sorted(
+        k for k in day if k.startswith("snack") and isinstance(day.get(k), str) and day.get(k))
+    share = {k: float(meal_macros.macros(day[k]).get("p") or 0) for k in slots}
+    over = max(0.0, sum(share.values()) - target_p * (1 + slack))
+    whole = sum(share.values())
+    for k in slots:
+        want = over * share[k] / whole if whole > 0 else 0.0
+        day[k], _rp = _meal_trim(day[k], want, is_safe)
+
+
+def _meal_trim(text, over_p, is_safe):
+    """‏سطر الزيادة (line()) بيفضل آخر الوجبة: المقارنات اللي بعد كده بتدوّر
+    عليه هناك، وأول نسخة كانت بتحط الزيت بعده."""
+    tail = text[len(strip_topup(text)):]
+    out, rp = _meal_trim_body(text[:len(text) - len(tail)], over_p, is_safe)
+    return out + tail, rp
