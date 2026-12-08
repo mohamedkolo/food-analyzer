@@ -1,14 +1,13 @@
-/* NX launch splash: about 2.4 s, tap to skip. App: once per launch. Browser: first visit on the device only. */
+/* NX launch splash: about 2.4 s, tap to skip. Once per open of the site, in the browser and the app. */
 (function () {
-  // Installed app (home-screen PWA / Play Store TWA): once per app launch (sessionStorage).
-  // Normal browser tab (Safari, Chrome): once per device, on the first visit only (localStorage),
-  // so a returning visitor or a visitor from Google is never delayed again. If the browser blocks
-  // localStorage (Safari private mode), it falls back to once per tab.
-  var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ||
-            (window.navigator && navigator.standalone === true);
-  var store = function (kind) { try { return window[kind]; } catch (e) { return null; } };
+  // The owner (8 Dec 2026): the logo should play every time the site is opened, signed in or
+  // not -- it used to be the first visit on the device only (localStorage). But not on every
+  // link inside that visit, and not when coming back to a tab left open in the background.
+  // That is exactly sessionStorage's life: one tab, cleared when it closes, kept when a phone
+  // restores the tab. If storage is blocked, the splash just plays (it is tap to skip).
+  var area = null;
+  try { area = window.sessionStorage; } catch (e) {}
   try {
-    var area = app ? store('sessionStorage') : (store('localStorage') || store('sessionStorage'));
     if (area) {
       if (area.getItem('nx_splash')) return;
       area.setItem('nx_splash', '1');

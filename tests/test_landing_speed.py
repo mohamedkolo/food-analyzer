@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""‏الصفحة الرئيسية: خفيفة، وبتقول الخدمة إيه، والـsplash مرة للزائر الجديد وكل تشغيل للتطبيق.
+"""‏الصفحة الرئيسية: خفيفة، وبتقول الخدمة إيه، والـsplash مرة مع كل فتحة للموقع.
 
 ‏مراجعة تصميم ٢٦ نوفمبر (صاحب المشروع: "صلّح التلاتة على طول"):
   ١. ‏مشهد الـ3D كان بيحمّل three.module.js كامل -- ١.٢٧ ميجا من غير ضغط،
@@ -96,14 +96,18 @@ console.log(added.length);
     return int(out.stdout.strip())
 
 
-def test_the_splash_shows_once_in_the_browser_and_once_per_launch_in_the_app():
+def test_the_splash_shows_on_every_fresh_open_but_not_inside_one():
+    """‏صاحب المشروع (٨ ديسمبر): اللوجو يظهر مع كل مرة يفتح فيها الموقع،
+    مسجّل دخول ولا لأ -- مش أول زيارة على الجهاز بس. بس مش لما يرجع لتاب
+    مفتوح في الخلفية، ولا مع كل ضغطة لينك جوه الموقع. ده بالظبط عمر
+    sessionStorage: بيتمسح مع قفل التاب، وبيفضل لو الموبايل رجّع التاب."""
     if not shutil.which("node"):
         print("  (node not installed -- skipped)")
         return
-    assert _splash_runs(standalone=False) > 0, "first browser visit (Safari) has no splash"
-    assert _splash_runs(standalone=False, seen_local=True) == 0, "returning browser visitor sees the splash again"
+    assert _splash_runs(standalone=False) > 0, "fresh browser open has no splash"
+    assert _splash_runs(standalone=False, seen_local=True) > 0, "a visitor who came before must still get it on a new open"
+    assert _splash_runs(standalone=False, seen_session=True) == 0, "it replays on every page inside the same open"
     assert _splash_runs(standalone=False, local_blocked=True) > 0, "blocked localStorage breaks the splash"
-    assert _splash_runs(standalone=False, local_blocked=True, seen_session=True) == 0, "private mode repeats in the same tab"
     assert _splash_runs(standalone=True) > 0, "the splash disappeared from the app"
     assert _splash_runs(standalone=True, seen_session=True) == 0, "app repeats within a session"
     assert _splash_runs(standalone=True, seen_local=True) > 0, "app launch must not depend on the browser flag"
