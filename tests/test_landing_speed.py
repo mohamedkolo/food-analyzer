@@ -176,6 +176,29 @@ def test_the_drawn_splash_still_gets_out_of_the_way():
     assert re.search(r"prefers-reduced-motion:reduce\)\{[^}]*animation:none", r["css"]), r["css"][-300:]
 
 
+def test_the_splash_outline_has_no_trace_jitter():
+    """‏صاحب المشروع شاف المعاينة (٨ ديسمبر): "حلو بس حاسه مبكسل". التتبّع
+    الأصلي للأيقونة متاخد من صورة ٥١٢ بكسل، وفيه تعرّجات صغيرة (لفّة يمين
+    وبعدها على طول لفّة شمال) بتبان على حافة اللوجو لما يتكبّر. أي تعرّج
+    من النوع ده أكبر من ٨ درجات في الاتجاهين يبقى سِنّة."""
+    if not shutil.which("node"):
+        print("  (node not installed -- skipped)")
+        return
+    import math
+    d = _splash_dom()
+    m = re.search(r'class="mk"[^>]*\sd="([^"]+)"', d["html"])
+    v = [float(x) for x in re.findall(r"-?[\d.]+", m.group(1))]
+    P = list(zip(v[0::2], v[1::2])); n = len(P)
+    turn = []
+    for k in range(n):
+        a, b, c = P[k - 1], P[k], P[(k + 1) % n]
+        v1 = (b[0] - a[0], b[1] - a[1]); v2 = (c[0] - b[0], c[1] - b[1])
+        turn.append(math.degrees(math.atan2(v1[0] * v2[1] - v1[1] * v2[0], v1[0] * v2[0] + v1[1] * v2[1])))
+    zig = [P[k] for k in range(n) if turn[k] * turn[(k + 1) % n] < 0
+           and abs(turn[k]) > 8 and abs(turn[(k + 1) % n]) > 8]
+    assert not zig, "تعرّجات في حافة اللوجو عند: %s" % zig
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0
