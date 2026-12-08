@@ -521,7 +521,7 @@ def _item_macros(text):
     return float(r.get("cal") or 0), float(r.get("p") or 0)
 
 
-def _trim_meal(text, over_p, min_density=None, min_grams=None):
+def _trim_meal(text, over_p, min_density=None):
     """‏بيصغّر أصناف البروتين لحد ما يشيل over_p جرام. بيرجّع (النص, اتشال بروتين, اتشال سعرات)."""
     import portion_scale as ps
     removed_p = removed_cal = 0.0
@@ -536,7 +536,7 @@ def _trim_meal(text, over_p, min_density=None, min_grams=None):
         if need <= 0:
             break
         qty, grams = float(it["qty"]), it["unit"] != ""
-        floor = (min_grams or _MIN_GRAMS) if grams else 1
+        floor = _MIN_GRAMS if grams else 1
         new = max(floor, qty - need / (p / qty))
         new = round(new / 10.0) * 10 if grams else int(-(-new // 1))
         if new >= qty:
@@ -646,9 +646,9 @@ def trim_for_kidney(day, target_p, slack=0.10, is_safe=None):
 # اللي ملهاش مكان راحت للعشا فكبّرته (نظام التلات وجبات العشا فيه ٣٠٪)
 # أو ضاعت (يوم نزل ١٥٪ تحت هدفه).
 #
-# ‏فهنا كل وجبة بتتقص لوحدها وسعراتها بترجع فيها هي: رز أو عيش، وبعدين
-# زيت. الوجبة اللي مالهاش مكان ترجّع فيه بتفضل زي ما هي -- يوم بروتينه
-# أعلى شوية أحسن من يوم ناقص سعرات أو عشا مقلوب.
+# ‏فهنا كل وجبة بتتقص لوحدها وسعراتها بترجع فيها هي: رز أو عيش أو بطاطس،
+# وبعدين زيت. والقص على قد اللي الوجبة تقدر ترجّعه -- يوم بروتينه أعلى
+# شوية أحسن من يوم ناقص سعرات أو عشا مقلوب.
 
 # ‏أكبر حصة لصنف بروتين واحد في وجبة. رقم هندسي مش إكلينيكي، زي ITEM_MAX_G
 # في portion_scale: اتقترح في تقييم الموقع (٨ ديسمبر) بمثال "صدر الفراخ
