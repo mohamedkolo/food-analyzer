@@ -9,6 +9,7 @@ their time on redirects.
 
 from flask import Blueprint, Response, make_response, render_template, request, session, redirect
 import json
+import os
 from datetime import datetime
 
 import food_data
@@ -278,6 +279,30 @@ def whey_parse():
     return jsonify(W.parse_label((body.get("text") or "")[:20000]))
 
 
+# ‏الصفحة دي عامة، وكل قراية بالذكاء الاصطناعي بتتدفع من مفتاح السيرفر.
+# مراجعة ٨ ديسمبر: من غير تسجيل ولا سقف، أي حد يكرر الطلب يخلّص الرصيد.
+# فالزوّار ليهم سقف في اليوم **للكل مع بعض** -- مش لكل IP، لأن Render
+# بيحط عنوانه هو، والـX-Forwarded-For بيتزوّر. بعد السقف الزائر بيرجع
+# للقراية في الموبايل، نفس اللي بيحصل من غير مفتاح. والمسجّلين مالهمش سقف.
+# ‏العدّاد في الذاكرة: worker واحد على Render، زي عدّاد محاولات الدخول.
+ANON_AI_READS_PER_DAY = int(os.environ.get("WHEY_ANON_AI_PER_DAY", "100"))
+_ANON_READS = []
+
+
+def _today():
+    import datetime as _dt
+    return _dt.date.today().isoformat()
+
+
+def _anon_read_allowed():
+    today = _today()
+    _ANON_READS[:] = [d for d in _ANON_READS if d == today]
+    if len(_ANON_READS) >= ANON_AI_READS_PER_DAY:
+        return False
+    _ANON_READS.append(today)
+    return True
+
+
 @bp.route("/whey/read", methods=["POST"])
 def whey_read():
     """الصورة نفسها -> أرقام بالذكاء الاصطناعي، لو فيه مفتاح على السيرفر
@@ -285,6 +310,8 @@ def whey_read():
     import whey_vision
     from flask import jsonify
     if not whey_vision.available():
+        return jsonify({"ok": False, "fallback": True}), 503
+    if "uid" not in session and not _anon_read_allowed():
         return jsonify({"ok": False, "fallback": True}), 503
     f = request.files.get("image")
     if not f:
