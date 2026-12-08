@@ -62,7 +62,12 @@
 
   {% if not services %}
     <div class="card bk-empty">
-      {{ t('الحجز الأونلاين مش مفتوح دلوقتي. جرّب تاني قريب.','Online booking is not open right now. Please check back soon.') }}
+      {% if is_staff %}
+        {{ t('الحجز مقفول لأن مفيش خدمة متضافة. ضيف خدمة ومواعيد شغل وهيفتح للعملاء.','Booking is closed because no service has been added. Add a service and working hours to open it to clients.') }}
+        <div style="margin-top:12px"><a class="btn btn-primary" href="/admin/booking-settings">{{ t('إعدادات الحجز','Booking settings') }}</a></div>
+      {% else %}
+        {{ t('الحجز الأونلاين مش مفتوح دلوقتي. جرّب تاني قريب.','Online booking is not open right now. Please check back soon.') }}
+      {% endif %}
     </div>
   {% else %}
 
