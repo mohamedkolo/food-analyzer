@@ -109,6 +109,17 @@ def test_the_splash_shows_once_in_the_browser_and_once_per_launch_in_the_app():
     assert _splash_runs(standalone=True, seen_local=True) > 0, "app launch must not depend on the browser flag"
 
 
+def test_the_3d_scene_stops_drawing_when_it_is_off_screen():
+    """‏المشهد كان بيرسم ٦٠ مرة في الثانية طول ما الصفحة مفتوحة، حتى بعد ما
+    الزائر ينزل لقسم الخدمات والمشهد يختفي. قياس ٨ ديسمبر على موبايل
+    (Pixel 7، معالج أبطأ ٤ مرات): وهو واقف تحت الصفحة، ٨٨٢ ms من كل ٢٠٠٠
+    كانت فريمات متأخرة -- التمرير بيتقطّع والبطارية بتخلص والمشهد مش باين."""
+    html = _landing()
+    script = html[html.index('<script type="module">'):]
+    assert "IntersectionObserver" in script, "مفيش مراقبة لظهور المشهد"
+    assert "setAnimationLoop(null)" in script, "الرسم مابيقفش"
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0

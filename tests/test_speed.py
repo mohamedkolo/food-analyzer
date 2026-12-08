@@ -181,6 +181,39 @@ def test_an_ordinary_page_reads_the_user_once():
     assert q.n <= 8, q.n
 
 
+# ═══ السيرفر بيصحى بسرعة ═══
+
+def test_the_meal_library_rewrite_at_boot_is_fast():
+    """‏Render المجاني بينيّم الموقع بعد ربع ساعة، وأول زائر بيستنى السيرفر
+    يقوم من الأول. قياس ٨ ديسمبر: `import app` = ٣.٨ ثانية، منهم ٣.٣ في
+    meal_canon.apply() بس (كتابة ١٥٩١ وجبة بأسماء الجدول). البحث في جدول
+    الأكل كان بيطبّع نفس أسماء الجسر العام (GENERIC) من الأول في كل صنف --
+    ١.١ مليون نداء لـ_norm -- ويعدّي على كل صف بنداء دالة حتى لو الاسم مش
+    موجود في النص أصلًا. والاستضافة المجانية عُشر معالج، فالثلاث ثواني
+    دول بيبقوا جزء كبير من انتظار أول زائر.
+
+    ‏بيتقاس في عملية جديدة عشان الكاش يبقى فاضي زي أول تشغيل."""
+    import subprocess
+    code = (
+        "import io,contextlib,time,sys\n"
+        "sys.path.insert(0, %r)\n"
+        "import meal_canon as C\n"
+        "orig = C.apply\n"
+        "took = []\n"
+        "def timed():\n"
+        "    s = time.perf_counter(); r = orig(); took.append(time.perf_counter() - s); return r\n"
+        "C.apply = timed\n"
+        "with contextlib.redirect_stdout(io.StringIO()):\n"
+        "    import app\n"
+        "print(took[0])\n" % ROOT)
+    env = dict(os.environ, NUTRAX_DB="/tmp/nutrax_boot_speed.db")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                         text=True, env=env, cwd=ROOT)
+    assert out.returncode == 0, out.stderr[-500:]
+    took = float(out.stdout.strip().splitlines()[-1])
+    assert took < 1.5, "meal_canon.apply took %.2fs at boot" % took
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in list(globals().items())
              if n.startswith("test_") and callable(f)]
