@@ -173,7 +173,12 @@ def test_the_drawn_splash_still_gets_out_of_the_way():
         return
     d = _splash_dom()
     assert d["clicks"] == 1, "الضغطة مابقتش بتعدّي الـsplash"
-    assert d["waits"] and max(d["waits"]) <= 2600, d["waits"]
+    # ‏صاحب المشروع (٨ ديسمبر): "جامد بس عايزه يفتح أسرع" -- الرسم كله
+    # بقى في ١.٢ ثانية بدل ٢.٤، وآخر حرف لازم يكون اتكتب قبل ما الشاشة تمشي.
+    hide = max(d["waits"])
+    assert hide <= 1300, d["waits"]
+    last = max(float(x) for x in re.findall(r"animation-delay:([\d.]+)s", d["html"]))
+    assert last * 1000 + 300 <= hide, (last, hide)
     r = _splash_dom(reduce=True)
     assert max(r["waits"]) <= 700, r["waits"]
     # ‏اللي طالب حركة أقل بيشوف اللوجو مرسوم على طول، من غير رسم
