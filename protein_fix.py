@@ -521,7 +521,7 @@ def _item_macros(text):
     return float(r.get("cal") or 0), float(r.get("p") or 0)
 
 
-def _trim_meal(text, over_p, min_density=None):
+def _trim_meal(text, over_p, min_density=None, min_grams=_MIN_GRAMS):
     """‏بيصغّر أصناف البروتين لحد ما يشيل over_p جرام. بيرجّع (النص, اتشال بروتين, اتشال سعرات)."""
     import portion_scale as ps
     removed_p = removed_cal = 0.0
@@ -536,7 +536,7 @@ def _trim_meal(text, over_p, min_density=None):
         if need <= 0:
             break
         qty, grams = float(it["qty"]), it["unit"] != ""
-        floor = _MIN_GRAMS if grams else 1
+        floor = min_grams if grams else 1
         new = max(floor, qty - need / (p / qty))
         new = round(new / 10.0) * 10 if grams else int(-(-new // 1))
         if new >= qty:
@@ -548,6 +548,35 @@ def _trim_meal(text, over_p, min_density=None):
         removed_p += (qty - new) * p / qty
         removed_cal += (qty - new) * cal / qty
     return text, removed_p, removed_cal
+
+
+# ‏أكبر حصة لصنف بروتين واحد في وجبة (جم). رقم هندسي مش إكلينيكي، زي
+# ITEM_MAX_G في portion_scale: معامل التكبير طلّع "لحم بقري ٣٦٠جم" و"سمك
+# ٤٥٠جم" في وجبة واحدة. اتقترح في تقييم الموقع (٨ ديسمبر) بمثال "صدر الفراخ
+# مايعدّيش ٢٠٠ جم"، وصاحب المشروع قال صلّح.
+ITEM_CAP_G = 200
+
+
+def _cap_items(text):
+    """‏بينزّل أي صنف بروتين بالجرام فوق ITEM_CAP_G للسقف، وبيرجّع السعرات
+    للنشويات. بيرجّع (النص, اتشال بروتين, سعرات لسه مارجعتش)."""
+    import portion_scale as ps
+    removed_p = removed_cal = 0.0
+    for it in ps.meal_items(text):
+        if it["unit"] not in ("جم", "جرام") or not it["qty"] or it["qty"] <= ITEM_CAP_G:
+            continue
+        cal, p = _item_macros(it["text"])
+        if cal <= 0 or p / cal < _DENSE:
+            continue
+        out = ps.set_item_qty(text, it["index"], ITEM_CAP_G)
+        if not out:
+            continue
+        cut = (float(it["qty"]) - ITEM_CAP_G) / float(it["qty"])
+        text = out
+        removed_p += p * cut
+        removed_cal += cal * cut
+    text, back = _give_back(text, removed_cal)
+    return text, removed_p, removed_cal - back
 
 
 def _give_back(text, cal):
@@ -600,9 +629,12 @@ def _add_oil(text, cal, is_safe):
     return out, spoons * _OIL_CAL
 
 
-def trim_for_kidney(day, target_p, slack=0.10, is_safe=None):
+def trim_for_kidney(day, target_p, slack=0.10, is_safe=None, min_grams=_MIN_GRAMS):
     """‏بيوصّل بروتين اليوم لـ target_p (+١٠٪) ويحافظ على السعرات. بيعدّل day في مكانه.
-    is_safe: الوجبة بعد إضافة الزيت لازم تعدّي حالات العميل وممنوعاته."""
+    is_safe: الوجبة بعد إضافة الزيت لازم تعدّي حالات العميل وممنوعاته.
+    min_grams: أقل حصة للصنف بعد القص. ٦٠ للكلى؛ غيرهم ١٠٠ -- يوم رياضي
+    فيه سكوبين واي (٤٥جم، تحت أي حد) نزّل اللحمة والسمك لـ٦٠جم وفضل فوق
+    الهدف برضه."""
     import meal_macros
     if not target_p:
         return
@@ -611,13 +643,34 @@ def trim_for_kidney(day, target_p, slack=0.10, is_safe=None):
                   if k in _SLOTS or k.startswith("snack"))
     over = total_p - target_p * (1 + slack)
     owed = 0.0
+    # ‏سقف الصنف الواحد قبل أي حسبة: يوم بروتينه في المستهدف ممكن برضه يبقى
+    # فيه "لحم بقري ٣١٠جم" في وجبة واحدة.
+    for k in slots:
+        day[k], rp, rc = _cap_items(day[k])
+        over -= rp
+        owed += rc
+    # ‏القص بيتقسم على الوجبات بنسبة بروتين كل واحدة. أول نسخة كانت بتاخده
+    # كله من أول وجبة: الغدا بقى "صدر دجاج ٦٠جم + أرز ٣٠٠جم" والعشا فضل
+    # "سمك ٢٩٠جم" (٨ ديسمبر).
+    if over > 0:
+        share = {k: float(meal_macros.macros(day[k]).get("p") or 0) for k in slots}
+        whole = sum(share.values())
+        for k in slots:
+            if whole <= 0:
+                break
+            text, rp, rc = _trim_meal(day[k], over * share[k] / whole,
+                                    min_grams=min_grams)
+            text, back = _give_back(text, rc)
+            day[k] = text
+            over -= rp
+            owed += rc - back
     # ‏التانية بس لو الأولى مكفّتش: الحمص والفول (~٠٫٠٥٥) -- يوم فيه حمص مرتين
     # فضل ١٠٧ جم (١٫٣٤ جم/كجم) بعد ما الفراخ والبيض وصلوا لأقل كمية.
     for min_density in (_DENSE, _DENSE_SECOND):
         for k in slots:
             if over <= 0:
                 break
-            text, rp, rc = _trim_meal(day[k], over, min_density)
+            text, rp, rc = _trim_meal(day[k], over, min_density, min_grams)
             text, back = _give_back(text, rc)
             day[k] = text
             over -= rp

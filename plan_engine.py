@@ -1261,9 +1261,13 @@ def _generate_week(data, seed=None, _shifts=None):
             day_plan["target_f"] = zd["fat_g"]
         if _base_target:
             day_plan["goal_cal_day"] = int(round(float(_base_target)))
-        if _kidney:
+        # ‏كان للكلى بس، والكبار طلعوا بنفس المشكلة (٨ ديسمبر): عميل ٩٢ كجم
+        # هدفه ١٢٤ جم خد ١٧٠-٢٦٩ جم و"صدر دجاج ٣٩٠جم" في الغدا، لأن معامل
+        # التكبير بيشد البروتين مع السعرات. (tests/test_adult_protein_portions.py)
+        if _target_p > 0:
             protein_fix.trim_for_kidney(day_plan, day_plan.get("target_p") or _target_p,
-                                        is_safe=_pf_safe)
+                                        is_safe=_pf_safe,
+                                        min_grams=protein_fix._MIN_GRAMS if _kidney else 100)
         refresh_day_totals(day_plan, plan_info, data if _child else None,
                            data.get("weight"))
         plan.append(day_plan)

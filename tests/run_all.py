@@ -20,6 +20,7 @@ RESULT = re.compile(r"(PASS|FAIL)\s+test_\w+")
 TEST_DB = os.environ.get("NUTRAX_TEST_DB", "/tmp/nutrax_suite.db")
 SUITES = [
     "test_db_connection.py",
+    "test_adult_protein_portions.py",
     "test_basis_gate.py",
     "test_cooked_repair.py",
     "test_three_flags.py",
