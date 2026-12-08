@@ -468,7 +468,13 @@ if (fixedT !== null) {
   window.__ready = true;
 } else {
   const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => { frame(clock.getElapsedTime()); window.__ready = true; });
+  const loop = () => { frame(clock.getElapsedTime()); window.__ready = true; };
+  renderer.setAnimationLoop(loop);
+  /* ‏المشهد كان بيرسم ٦٠ مرة في الثانية حتى بعد ما الزائر ينزل لقسم
+     الخدمات وهو مش باين: على الموبايل التمرير بيتقطّع والبطارية بتخلص.
+     الرسم بيقف لما المشهد يخرج من الشاشة، ويرجع لما يرجع. */
+  new IntersectionObserver(([e]) => e.isIntersecting ? renderer.setAnimationLoop(loop) : renderer.setAnimationLoop(null))
+    .observe(stage);
 }
 }
 </script>

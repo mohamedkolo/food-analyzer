@@ -45,6 +45,7 @@
 
 import os
 import re
+from functools import lru_cache
 
 # ‏إيموجي الوجبة. بيتشال قبل أي مطابقة.
 _EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿⬀-⯿️]+")
@@ -268,8 +269,15 @@ TOLERANCE = 0.25
 
 
 def _norm(text):
+    return _norm_str(str(text or ""))
+
+
+@lru_cache(maxsize=65536)
+def _norm_str(text):
+    """‏نفس النص بيتطبّع آلاف المرات (أسماء الجدول والجسر في كل صنف)، والنتيجة
+    مابتتغيّرش -- فبتتحفظ. ده كان ٨٠٠ ألف نداء وقت تشغيل السيرفر."""
     from meal_database import normalize_ar
-    return normalize_ar(_EMOJI.sub("", str(text or "")))
+    return normalize_ar(_EMOJI.sub("", text))
 
 
 def _strip_noise(text):
@@ -367,33 +375,75 @@ def _find_word(clean, name):
         start = at + 1
 
 
+_GENERIC_NORM = None
+_BY_NAME = None
+
+
+def _generic_norm():
+    """‏أسماء الجسر العام مطبّعة مرة واحدة.
+
+    ‏_match كان بيطبّع كل GENERIC من الأول في كل صنف بيدوّر عليه: مكتبة
+    الوجبات وقت تشغيل السيرفر (meal_canon.apply) = ١.١ مليون نداء لـ_norm،
+    وده نص الثلاث ثواني اللي السيرفر بيصحى فيهم (قياس ٨ ديسمبر)."""
+    global _GENERIC_NORM
+    if _GENERIC_NORM is None:
+        _GENERIC_NORM = [(_norm(g), g, _norm(sp)) for g, sp in GENERIC.items()]
+    return _GENERIC_NORM
+
+
+def _by_name():
+    """‏الاسم المطبّع -> **أول** صف بيه في الجدول، زي اللفّة اللي كانت هنا."""
+    global _BY_NAME
+    if _BY_NAME is None:
+        _BY_NAME = {}
+        for name, food in _table():
+            _BY_NAME.setdefault(name, food)
+    return _BY_NAME
+
+
+_BY_RAW = None
+
+
+def _by_raw_name():
+    """‏اسم الصف زي ما هو مكتوب -> أول صف بيه. _flag_row كان بيلف على الجدول
+    كله لكل صنف (~٠.٨ ثانية من تشغيل السيرفر)."""
+    global _BY_RAW
+    if _BY_RAW is None:
+        _BY_RAW = {}
+        for _n, food in _table():
+            _BY_RAW.setdefault(food.get("n"), food)
+    return _BY_RAW
+
+
 def _match(clean):
     """‏أقرب صنف لأول النص، بين الجدول والجسر العام مع بعض."""
     best = None                       # ((المكان, -الطول), الصنف)
     for name, food in _table():
+        # ‏فحص سريع قبل _find_word: أغلب صفوف الجدول (~١٠٠٠) مش موجودة في
+        # النص أصلًا، ونداء الدالة لكل صف كان ٦ مليون نداء وقت التشغيل.
+        if name not in clean:
+            continue
         at = _find_word(clean, name)
         if at >= 0:
             key = (at, -len(name))
             if best is None or key < best[0]:
                 best = (key, food)
 
-    candidates = [(_find_word(clean, _norm(g)), g, sp)
-                  for g, sp in GENERIC.items()]
+    candidates = [(_find_word(clean, g_norm), g, sp_norm)
+                  for g_norm, g, sp_norm in _generic_norm()]
     for rx, word, specific in _word_patterns():
         m = rx.search(clean)
-        candidates.append((m.start() if m else -1, word, specific))
+        candidates.append((m.start() if m else -1, word, _norm(specific)))
 
-    for at, generic, specific in candidates:
+    by_name = _by_name()
+    for at, generic, target in candidates:
         if at < 0:
             continue
         key = (at, -len(generic))
         if best is not None and key >= best[0]:
             continue
-        target = _norm(specific)
-        for name, food in _table():
-            if name == target:
-                best = (key, food)
-                break
+        if target in by_name:
+            best = (key, by_name[target])
 
     return best[1] if best else None
 
@@ -748,9 +798,9 @@ def identity_gap(raw, food):
     nf = _norm(food.get("n"))
     syn = (("دجاج", "فراخ", "فروج", "فرخه", "فرخة"),)
     allowed = set()
-    for g, sp in GENERIC.items():
-        if _norm(sp) == nf:
-            allowed.update(_norm(g).split())
+    for g_norm, _g, sp_norm in _generic_norm():
+        if sp_norm == nf:
+            allowed.update(g_norm.split())
     for tok in re.split(r"[\s()+،,/-]+", nr):
         if len(tok) < 3:
             continue
@@ -809,7 +859,7 @@ def _flag_row(r):
         return
     food = None
     if r.get("food") and not r.get("unresolved"):
-        food = next((f for _n, f in _table() if f.get("n") == r["food"]), None)
+        food = _by_raw_name().get(r["food"])
     r["explicit_quantity"] = bool(food) and r.get("how") in ("grams", "count", "ml*density")
     r["exact_identity"] = bool(food) and _exact_identity(r["text"], food)
     r["sourced"] = bool(food and (food.get("fdc") or _prov_verified(food)))
