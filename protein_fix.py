@@ -679,7 +679,7 @@ def _room(text, is_safe):
     return starch + oil
 
 
-def _meal_trim(text, over_p, is_safe):
+def _meal_trim_body(text, over_p, is_safe):
     """‏بيسقّف كل صنف بروتين على ITEM_CAP_G ويشيل over_p، على قد ما الوجبة
     تقدر ترجّع السعرات في نفسها. (النص, اتشال بروتين)."""
     import portion_scale as ps
@@ -719,10 +719,21 @@ def trim_protein(day, target_p, slack=0.10, is_safe=None):
     import meal_macros
     if not target_p:
         return
-    slots = [k for k in _SLOTS if day.get(k)] + sorted(k for k in day if k.startswith("snack") and day.get(k))
+    # ‏نص بس: بعض الأنظمة بتحط في اليوم مفاتيح snack... قيمتها dict، وأول
+    # تشغيل للطقم وقع عليها.
+    slots = [k for k in _SLOTS if isinstance(day.get(k), str) and day.get(k)] + sorted(
+        k for k in day if k.startswith("snack") and isinstance(day.get(k), str) and day.get(k))
     share = {k: float(meal_macros.macros(day[k]).get("p") or 0) for k in slots}
     over = max(0.0, sum(share.values()) - target_p * (1 + slack))
     whole = sum(share.values())
     for k in slots:
         want = over * share[k] / whole if whole > 0 else 0.0
         day[k], _rp = _meal_trim(day[k], want, is_safe)
+
+
+def _meal_trim(text, over_p, is_safe):
+    """‏سطر الزيادة (line()) بيفضل آخر الوجبة: المقارنات اللي بعد كده بتدوّر
+    عليه هناك، وأول نسخة كانت بتحط الزيت بعده."""
+    tail = text[len(strip_topup(text)):]
+    out, rp = _meal_trim_body(text[:len(text) - len(tail)], over_p, is_safe)
+    return out + tail, rp
