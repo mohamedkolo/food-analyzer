@@ -7,7 +7,11 @@
 {% if google_verification() %}<meta name="google-site-verification" content="{{ google_verification() }}">{% endif %}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NutraX - {{ 'تسجيل الدخول' if (lang or 'ar')=='ar' else 'Login' }}</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&display=swap" rel="stylesheet">
+{# ‏ملف الخطوط مابيوقّفش رسم الصفحة: كان اتصال لدومين تاني قبل أي بكسل،
+   وفتح التطبيق من الموبايل كان شاشة سودا ٦ ثواني (tests/test_open_speed.py).
+   الخطوط display=swap أصلًا، فالنص بيظهر بخط النظام لحد ما توصل. #}
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&display=swap"></noscript>
 <link rel="stylesheet" media="print" onload="this.media='all'"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/fontawesome.min.css">
 <link rel="stylesheet" media="print" onload="this.media='all'"
