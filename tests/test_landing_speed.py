@@ -175,8 +175,10 @@ def test_the_drawn_splash_still_gets_out_of_the_way():
     assert d["clicks"] == 1, "الضغطة مابقتش بتعدّي الـsplash"
     # ‏صاحب المشروع (٨ ديسمبر): "جامد بس عايزه يفتح أسرع" -- الرسم كله
     # بقى في ١.٢ ثانية بدل ٢.٤، وآخر حرف لازم يكون اتكتب قبل ما الشاشة تمشي.
+    # ‏وبعدها (٩ ديسمبر): "الدخلة بقت سريعة جدًا، عايزها أبطأ شوية -- اللي
+    # عايزه سريع هو فتح الموقع نفسه". فبقت ١.٨: نص المسافة بين الاتنين.
     hide = max(d["waits"])
-    assert hide <= 1300, d["waits"]
+    assert 1700 <= hide <= 1900, d["waits"]
     last = max(float(x) for x in re.findall(r"animation-delay:([\d.]+)s", d["html"]))
     assert last * 1000 + 300 <= hide, (last, hide)
     r = _splash_dom(reduce=True)
