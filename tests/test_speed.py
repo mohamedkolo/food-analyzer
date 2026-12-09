@@ -211,7 +211,9 @@ def test_the_meal_library_rewrite_at_boot_is_fast():
                          text=True, env=env, cwd=ROOT)
     assert out.returncode == 0, out.stderr[-500:]
     took = float(out.stdout.strip().splitlines()[-1])
-    assert took < 1.5, "meal_canon.apply took %.2fs at boot" % took
+    # ‏الحد ٢ ثانية مش ١.٥: الرقم بعد التسريع ~١.١، والطقم كله جرى مرة
+    # بـ١.٥١ وهو شغّال جنب اختبارات تانية (٩ ديسمبر). القديم كان ٣.٣.
+    assert took < 2.0, "meal_canon.apply took %.2fs at boot" % took
 
 
 if __name__ == "__main__":
