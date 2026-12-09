@@ -55,7 +55,11 @@
 <meta name="apple-mobile-web-app-title" content="NutraX">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/nx-icon-v2-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/static/nx-icon-v2-32.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&display=swap" rel="stylesheet">
+{# ‏ملف الخطوط مابيوقّفش رسم الصفحة: كان اتصال لدومين تاني قبل أي بكسل،
+   وفتح التطبيق من الموبايل كان شاشة سودا ٦ ثواني (tests/test_open_speed.py).
+   الخطوط display=swap أصلًا، فالنص بيظهر بخط النظام لحد ما توصل. #}
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&display=swap"></noscript>
 <link rel="stylesheet" media="print" onload="this.media='all'"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/fontawesome.min.css">
 <link rel="stylesheet" media="print" onload="this.media='all'"

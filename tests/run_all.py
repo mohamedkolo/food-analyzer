@@ -107,6 +107,7 @@ SUITES = [
     "test_monitoring.py",
     "test_inline_scripts.py",
     "test_landing_speed.py",
+    "test_open_speed.py",
     "test_pdf_sample_routes.py",
     "test_meal_canon.py",
     "test_diabetes_rice.py",

@@ -184,8 +184,18 @@ def health():
         # ‏جوه try: الصفحة دي لازم ترد حتى لو القاعدة واقعة -- دي الحاجة
         # الوحيدة اللي تفرّق لك بين "التطبيق واقع" و"القاعدة واقعة".
         try:
-            db_row("SELECT 1 AS ok")
+            # ‏استعلامين ورا بعض: الأول فيه صحيان Neon (بينام بعد ٥ دقايق)
+            # وفتح الاتصال، والتاني رحلة واحدة بين السيرفر والقاعدة. لوحة
+            # التحكم ٢٦ استعلام ورا بعض، فالرقم التاني × ٢٦ = استنى الصفحة.
+            # من غيرهم مكانش فيه طريقة تعرف الوقت بيروح فين على الموقع الحقيقي.
+            from time import perf_counter as _perf
+            ms = {}
+            for key in ("first", "second"):
+                t0 = _perf()
+                db_row("SELECT 1 AS ok")
+                ms[key] = round((_perf() - t0) * 1000, 1)
             out["db"] = "ok"
+            out["db_ms"] = ms
         except Exception as e:
             out["db"] = "down: %s" % type(e).__name__
             out["ok"] = False
