@@ -142,7 +142,10 @@
     padding: 12px 22px; }
   .sc-after-links a:hover { border-color: var(--green); color: var(--green); }
 
-  .sc3-skip { pointer-events: auto; position: relative; z-index: 7; display: inline-block; margin-top: 18px; color: var(--green);
+  .sc3-hero-acts { display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+    gap: 14px 22px; margin-top: 22px; position: relative; z-index: 7; }
+  .sc3-hero-acts .sc3-btn { font-size: 16px; padding: 13px 28px; }
+  .sc3-skip { pointer-events: auto; position: relative; z-index: 7; display: inline-block; color: var(--green);
     font-weight: 800; font-size: 14px; text-decoration: none; border-bottom: 1.5px solid currentColor; }
   .sv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;
     inline-size: min(980px, 100%); margin-top: 34px; }
@@ -189,8 +192,13 @@
         <div class="sc3-kicker">N U T R A X</div>
         <h1><span class="g">NX</span> {{ t('تغذية علاجية على حالتك','Clinical nutrition for your condition') }}</h1>
         <span class="sub">{{ t('خطط غذائية مع د. محمد، ومحلل للأكل والمكملات.','Meal plans with Dr. Mohamed, plus a food and supplement analyzer.') }}</span>
-        {# ‏المشهد طوله ٥٢٠vh: الزائر اللي جاي عشان الخدمة مايستناش التمرير كله #}
-        <a class="sc3-skip" href="#services">{{ t('اعرف الخدمة ↓','See the service ↓') }}</a>
+        {# ‏المشهد طوله ٥٢٠vh: الزائر اللي جاي عشان الخدمة مايستناش التمرير كله.
+           ‏ومراجعة ١٠ ديسمبر: زرار الحجز نفسه كان أول ظهور له على بعد ٤ شاشات
+           على آيفون، فبقى هنا جنب الاختصار. #}
+        <div class="sc3-hero-acts">
+          <a class="sc3-btn" href="/book">{{ t('احجز استشارة','Book a consultation') }}</a>
+          <a class="sc3-skip" href="#services">{{ t('اعرف الخدمة ↓','See the service ↓') }}</a>
+        </div>
       </div>
 
       <div class="sc3-cap sc3-cap-side" id="cap1">
@@ -418,6 +426,9 @@ function frame(t, yOv) {
 
   const set = (el, o, dy=0) => {
     el.style.opacity = o;
+    // ‏اللينكات جوه العناوين بتاخد الضغط حتى وهي شفافة، فزرار الحجز كان
+    // هيفضل قافل نص الشاشة على المشهد بعد ما يختفي.
+    el.style.visibility = o < .02 ? 'hidden' : '';
     el.style.transform = (el.classList.contains('sc3-cap-side') ? 'translateY(-50%) ' : '')
       + `translateY(${dy}px)`;
     if (mobile && (el.classList.contains('sc3-cap-side') || el.classList.contains('sc3-cap-top')))
