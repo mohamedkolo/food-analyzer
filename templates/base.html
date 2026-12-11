@@ -886,7 +886,7 @@ async function nxEnablePush(){
     <div id="pwaInstallHint" style="font-size:11.5px;opacity:.85;">{{ t('افتحه من شاشتك الرئيسية زي أي تطبيق', 'Open it from your home screen like any app') }}</div>
   </div>
   <button id="pwaInstallBtn" style="background:var(--nx-surface);color:var(--nx-ink);border:none;border-radius:9px;padding:9px 16px;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;">{{ t('تثبيت','Install') }}</button>
-  <button id="pwaInstallClose" style="background:transparent;color:#fff;border:none;font-size:18px;cursor:pointer;padding:4px 6px;opacity:.7;">✕</button>
+  <button id="pwaInstallClose" aria-label="{{ t('إخفاء', 'Dismiss') }}" style="background:transparent;color:#fff;border:none;font-size:18px;cursor:pointer;padding:4px 6px;opacity:.7;">✕</button>
 </div>
 <script>
 (function(){
@@ -898,6 +898,20 @@ async function nxEnablePush(){
   const dismissed = parseInt(localStorage.getItem('pwaDismissed') || '0');
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   if (isStandalone || (dismissed && Date.now() - dismissed < 14*24*60*60*1000)) return;
+  // ‏مراجعة ١٠ ديسمبر على آيفون: الشريط كان بيطلع بعد ٢.٥ ثانية من أول
+  // زيارة، فوق لينك "اعرف الخدمة" في الرئيسية وفوق نتيجة المحلل. زائر
+  // لسه مايعرفش الموقع مش هيثبّته، فبقى يستنى الزيارة التانية، ومايطلعش
+  // خالص في الصفحتين دول.
+  if (location.pathname === '/' || location.pathname === '/whey') return;
+  const seenBefore = localStorage.getItem('pwaSeen');
+  localStorage.setItem('pwaSeen', '1');
+  if (!seenBefore) return;
+  const show = () => {
+    bar.style.display = 'flex';
+    // ‏مسافة تحت المحتوى على قد الشريط، عشان آخر الصفحة مايتغطّاش
+    document.body.style.paddingBottom = (bar.offsetHeight + 24) + 'px';
+  };
+  const hide = () => { bar.style.display = 'none'; document.body.style.paddingBottom = ''; };
 
   let deferredPrompt = null;
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -905,14 +919,14 @@ async function nxEnablePush(){
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    bar.style.display = 'flex';
+    show();
   });
 
   // آيفون مفيهوش beforeinstallprompt — نعرض تعليمات
   if (isIOS) {
     hint.textContent = '{{ t('من سفاري: زرار المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية»', 'In Safari: Share button ⬆️ then «Add to Home Screen»') }}';
     btn.style.display = 'none';
-    setTimeout(() => { bar.style.display = 'flex'; }, 2500);
+    setTimeout(show, 2500);
   }
 
   btn.addEventListener('click', async () => {
@@ -920,11 +934,11 @@ async function nxEnablePush(){
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     deferredPrompt = null;
-    bar.style.display = 'none';
+    hide();
     if (outcome !== 'accepted') localStorage.setItem('pwaDismissed', Date.now());
   });
   close.addEventListener('click', () => {
-    bar.style.display = 'none';
+    hide();
     localStorage.setItem('pwaDismissed', Date.now());
   });
 })();
