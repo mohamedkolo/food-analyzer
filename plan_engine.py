@@ -300,8 +300,15 @@ def _apply_clinical_safety_caps(data):
                     int(tdee_val - goal_cal_val)))
 
     if flags:
-        existing_notes = data.get("notes", "") or ""
-        data["notes"] = " | ".join(flags) + (" | " + existing_notes if existing_notes else "")
+        # ‏generate_weekly_plan بتنادي الدالة دي مع كل إعادة بنا للأسبوع
+        # (لحد ١٨ مرة)، على نفس data. من غير الفلترة دي الملاحظات كانت
+        # بتتلزق كل مرة، والمعاينة طلعت نفس التلات ملاحظات عشرات المرات.
+        existing = [p.strip() for p in (data.get("notes", "") or "").split("|") if p.strip()]
+        parts = []
+        for p in [f.strip() for f in flags] + existing:
+            if p and p not in parts:
+                parts.append(p)
+        data["notes"] = " | ".join(parts)
 
 
 # ‏المكوّن الأساسي في وجبة الفطار. الترتيب مهم: "عجة بالسبانخ" بيض، مش سبانخ.
