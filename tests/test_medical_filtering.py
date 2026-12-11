@@ -348,6 +348,25 @@ def test_a_growing_client_gets_the_age_guidance():
         f"the two notes did not coexist: {data['notes']}")
 
 
+def test_the_condition_notes_are_added_once_however_often_the_week_is_built():
+    # ‏١١ ديسمبر: معاينة خطة لعميل عنده نقص حديد ونقص فيتامين د وسمنة طلعت
+    # نفس التلات ملاحظات عشرات المرات. generate_weekly_plan بتبني الأسبوع
+    # تاني لحد ١٨ مرة عشان تقرّب يوم من هدفه، وكل بنا كان بيلزق الملاحظات
+    # قدّام data["notes"] من غير ما يشوف إنها موجودة.
+    from plan_engine import _apply_clinical_safety_caps  # noqa: E402
+
+    data = {"age": "30", "notes": "العميل بيصحى متأخر",
+            "symptoms": ["نقص الحديد", "نقص فيتامين D3", "السمنة"]}
+    for _ in range(5):
+        _apply_clinical_safety_caps(data)
+    parts = [p.strip() for p in data["notes"].split("|") if p.strip()]
+    dupes = sorted({p[:40] for p in parts if parts.count(p) > 1})
+    assert not dupes, f"repeated notes: {dupes}"
+    assert any("الحديد" in p for p in parts), data["notes"]
+    # ‏ملاحظة الأخصائي نفسه لازم تفضل
+    assert "العميل بيصحى متأخر" in parts, data["notes"]
+
+
 def test_the_age_guidance_is_not_offered_as_a_condition():
     # it must not appear as a checkbox -- age already drives it
     assert "عمر 4-18" not in _conditions_in_the_form()
