@@ -108,6 +108,41 @@ def test_install_bar_close_button_has_a_name():
     assert m and "aria-label=" in m.group(0), "زرار ✕ من غير اسم لقارئ الشاشة"
 
 
+# ‏مراجعة ١١ ديسمبر (صاحب المشروع وافق على البنود): على ديسكتوب ١٤٤٠ العنوان
+# كان ١٢٠ بكسل لازق في الحافتين وأكبر من زرار الحجز واللوجو، ولينكات الشريط
+# ١٢ بكسل جنبه، واسم البراند متكرر ٣ مرات في أول شاشة.
+
+def _css_rule(html, selector):
+    m = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", html)
+    assert m, selector
+    return m.group(1)
+
+
+def test_desktop_headline_leaves_room_for_the_button():
+    rule = _css_rule(_page("/"), ".sc3-cap-hero h1")
+    top = re.search(r"font-size:\s*clamp\([^,]+,[^,]+,\s*(\d+)px\)", rule)
+    assert top and int(top.group(1)) <= 96, rule
+
+
+def test_desktop_nav_links_are_readable():
+    html = _page("/")
+    m = re.search(r"@media \(min-width: 761px\) \{[^@]*?\.sc-links a \{[^}]*font-size:\s*(\d+)px", html)
+    assert m and int(m.group(1)) >= 15, "لينكات الشريط لسه ١٢ بكسل على الديسكتوب"
+
+
+def test_the_brand_is_not_repeated_above_the_logo():
+    assert "N U T R A X" not in _page("/"), "سطر N U T R A X لسه موجود"
+
+
+def test_install_bar_uses_the_icon_set_and_theme_colours():
+    html = _page("/pricing")
+    bar = html[html.index('<div id="pwaInstallBar"'):html.index("</div>\n<script>", html.index('<div id="pwaInstallBar"'))]
+    assert "📲" not in bar, "إيموجي بدل أيقونة"
+    assert "fa-" in bar, "مفيش أيقونة من مكتبة الأيقونات"
+    close = re.search(r'<button id="pwaInstallClose"[^>]*>', bar).group(0)
+    assert "#fff" not in close, "لون ✕ ثابت مش من الثيم"
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0
