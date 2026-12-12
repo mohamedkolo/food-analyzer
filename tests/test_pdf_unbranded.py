@@ -69,45 +69,35 @@ def test_the_unbranded_copy_carries_no_clinic_identity():
     assert "د. محمد" not in html, "‏اسم المُعِد لسه موجود"
 
 
-def test_the_two_copies_became_one_sheet():
-    """‏الدكتور طلب الورقة تبقى الجدول والمسموح والممنوع وبس، فهوية
-    العيادة اتشالت من **الاتنين** -- مابقاش فيه نسخة \"عادية\" عليها
-    الاسم ونسخة نضيفة من غيره.
+def test_neither_copy_carries_the_clinic_identity():
+    """‏الهوية اتشالت من **الاتنين** -- مابقاش فيه نسخة عليها الاسم.
 
-    الاختبار بيقفل الباب على رجوعها من غير ما حد ياخد باله: لو أي حد
-    حط الهيدر تاني في وضع واحد بس، النسختين هيفرقوا وده هيفشل هنا.
+    ‏الاختبار ده كان بيقول كمان إن النسختين حرف بحرف واحد. ده اتغيّر
+    بطلب الدكتور (١٢ ديسمبر): النسخة اللي من غير اسم العيادة بقت شكل
+    ورقة IR Formula 1 بتعليماتها (tests/test_unbranded_ir_sheet.py).
     """
     full, clean = _html(False), _html(True)
-    assert full == clean, (
-        "‏النسختين فرقوا %d حرف -- يبقى فيه حاجة رجعت على وضع "
-        "من غير التاني" % abs(len(full) - len(clean)))
     for mark in ("NutraX", "NX-", "د. محمد"):
         assert mark not in full, "‏%s رجع على ورقة العميل" % mark
+        assert mark not in clean, "‏%s رجع على النسخة النضيفة" % mark
 
 
 def test_the_unbranded_copy_keeps_every_bit_of_the_medicine():
-    """‏شيلنا هوية، مش محتوى."""
+    """‏شيلنا هوية، مش محتوى: نفس الأيام ونفس الأكل."""
     clean, full = _html(True), _html(False)
-
-    # ‏الورقة بقت جدول وممنوع/مسموح وبس بطلب الدكتور: "مفهوش أي
-    # إضافات غير الممنوع والمسموح بالنسبة للحالة". فاسم العميل
-    # والـBMI والسعرات والماء وميعاد المراجعة مابقوش عليها -- بس
-    # اللي **لازم** يفضل هو اللي بيحمي العميل: أكل كل يوم، والمسموح
-    # والممنوع للحالة. ده اللي الاختبار ده بيقيسه.
     for label in ("مسموح", "ممنوع"):
-        assert label in clean, "‏%s اختفى من النسخة النضيفة" % label
+        assert label in full, "‏%s اختفى من النسخة العادية" % label
+    assert "مسموح" in clean, "‏سطر المسموح اختفى من النسخة النضيفة"
     for day in ("الاحد", "الاثنين", "الثلاثاء", "الاربعاء", "الخميس",
                 "الجمعة", "السبت"):
-        assert day in clean, "‏يوم %s ناقص من النسخة النضيفة" % day
+        assert day in full, "‏يوم %s ناقص من النسخة العادية" % day
     assert clean.count("<tr>") == full.count("<tr>"), "‏صف اختفى من الجدول"
-    # ‏الفرق بين النسختين كان الهوية بس. دلوقتي الهوية مابقتش على
-    # ولا واحدة، فالمفروض مافيش فرق خالص -- أي فرق معناه إن محتوى
-    # طبي ضايع من واحدة، وده بالظبط اللي السطر ده موجود عشانه.
+    # ‏الأكل نفسه: كل صنف في العادية موجود في النضيفة
     import re as _re
-    _strip = lambda html: _re.sub(r"<style>.*?</style>", "", html, flags=_re.S)
-    assert _strip(full) == _strip(clean), (
-        "‏محتوى الورقتين فرق %d حرف" % abs(
-            len(_strip(full)) - len(_strip(clean))))
+    items = _re.findall(r'<span class="it">(.*?)</span>', full)
+    assert items, "‏مافيش أصناف في الجدول"
+    for it in items:
+        assert "<li>%s</li>" % it in clean, "‏صنف ضاع من النضيفة: %s" % it
 
 
 def test_the_pdf_still_comes_out_of_the_same_page():
