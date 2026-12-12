@@ -143,7 +143,7 @@
       <span><b>{{ data.goal_cal }}</b> kcal</span>
       <span>{{ goal_names.get(data.goal_type, t('خطة','Plan')) }}</span>
       <span>{{ culture_names.get(data.culture, data.culture) }}</span>
-      {% if _sys %}<span>{{ _sys.name if is_ar else (_sys.name_en or _sys.name) }}</span>{% endif %}
+      {% if _sys %}<span>{{ t('نظام الأكل','Eating system') }}: {{ _sys.name if is_ar else (_sys.name_en or _sys.name) }}</span>{% endif %}
       {% for s in data.symptoms or [] %}<span class="pv-cond"><i class="fa-solid fa-stethoscope" aria-hidden="true"></i> {{ s | cond_en }}</span>{% endfor %}
     </div>
   </div>
