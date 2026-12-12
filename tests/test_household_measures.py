@@ -141,6 +141,19 @@ def test_the_stored_meal_never_carries_the_measure():
     assert _stored(c) == MEAL, _stored(c)
 
 
+def test_the_gram_items_that_had_no_measure_get_one():
+    """‏الدكتور (١٢ ديسمبر) على ورقة IR: "هتزود الكمية اللي هو كوب، معلقة،
+    كام معلقة". عدّيت ٩٠١ صنف في ١٢ جدول: ٢٠٦ من غير مكيال، ومنهم دول
+    بالجرامات (الباقي مكتوب بالعدد أصلاً: "بيض مسلوق 4")."""
+    from measures import annotate
+    for item in ("قرفة 3جم", "تمر جاف 25جم", "كيوي 150جم", "تبولة 150جم",
+                 "زعتر ناشف 5جم", "بطيخ 200جم", "جرانولا 40جم",
+                 "مشاوي مختلطة 180جم", "فتوش 150جم"):
+        assert "≈" in annotate(item), item
+    # ‏والكلمة جوّه اسم طبق مابتغيّرش مكياله
+    assert "ملعقة" not in annotate("دجاج بالزعتر 150جم")
+
+
 if __name__ == "__main__":
     passed = failed = 0
     for name, fn in sorted(globals().items()):
