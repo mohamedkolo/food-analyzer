@@ -102,6 +102,63 @@ def _item_ceiling(segment, unit):
     return ITEM_MAX_G
 
 
+# ‏سقف الفاكهة والخضار في الوجبة الواحدة -- قرار صاحب المشروع (١٢ ديسمبر):
+# "خلي الكميات منطقية للتخسيس على الهرم الغذائي. الفاكهة حصة واحدة في
+# الوجبة (حوالي ١٥٠ جم، والبطيخ لحد ٢٥٠ جم)، والخضار لحد ٢٥٠ جم في الوجبة."
+# ‏قبله المعامل كان بيطلّع "تفاح ٤٥٠جم" سناك و"كوسة ٤٠٠جم" في الغدا.
+# مش تجربة زي ITEM_MAX_G فوق: شغّال على طول، وبيمنع التكبير بس -- الوجبة
+# المكتوبة بأكتر منه بتفضل زي ما هي، والتصغير مابيتلمسش.
+FRUIT_MAX_G = 150
+WATERMELON_MAX_G = 250
+MEAL_VEG_MAX_G = 250
+_FRUIT_WORDS = ("تفاح", "برتقال", "كمثرى", "فراولة", "كيوي", "مانجو", "عنب", "توت",
+                "خوخ", "جوافة", "رمان", "أناناس", "اناناس", "يوسفي", "مشمش", "تين",
+                "شمام", "كانتلوب", "فواكه", "فاكهة")
+# ‏الخضار اللي بتتعدّ في سقف الوجبة. منهم اللي مابيتكبّرش أصلاً (_NO_SCALE:
+# سلطة، خيار، طماطم) بس بياخدوا من السقف: "كوسة + سلطة ١٠٠" الكوسة ليها ١٥٠.
+_MEAL_VEG_WORDS = ("خضار", "كوسة", "سلطة", "بروكلي", "جزر", "فاصوليا", "باذنجان",
+                   "ملوخية", "سبانخ", "قرنبيط", "بامية", "تبولة", "خيار", "طماطم",
+                   "خس", "جرجير", "فلفل", "كرنب", "بنجر")
+
+
+def _has_word(segment, words):
+    # ‏بالكلمة مش بالحروف: "بروتين" جواها "تين".
+    return any(re.search(r"(^|\s)" + re.escape(w) + r"(\s|$|[،,.)])", segment) for w in words)
+
+
+def _kind(segment):
+    """‏"watermelon" / "fruit" / "veg" / None. الشوربة والعصير سوايل مش طبق."""
+    if any(w in segment for w in ("شوربة", "عصير", "سموذي")):
+        return None
+    if _has_word(segment, ("بطيخ",)):
+        return "watermelon"
+    if _has_word(segment, _FRUIT_WORDS):
+        return "fruit"
+    if _has_word(segment, _MEAL_VEG_WORDS):
+        return "veg"
+    return None
+
+
+def _written_grams(segment):
+    return sum(float(m.group(1)) for m in _WEIGHT_RX.finditer(segment)
+               if m.group(2) in ("جم", "جرام", "g"))
+
+
+def _budgets(segments):
+    """‏اللي باقي لكل نوع في الوجبة. السقف مايقلّش عن المكتوب أصلاً."""
+    written = {"fruit": 0.0, "watermelon": 0.0, "veg": 0.0}
+    fixed_veg = 0.0
+    for seg in segments:
+        k = _kind(seg)
+        if k:
+            written[k] += _written_grams(seg)
+            if k == "veg" and _is_free(seg):
+                fixed_veg += _written_grams(seg)
+    return {"fruit": max(FRUIT_MAX_G, written["fruit"]),
+            "watermelon": max(WATERMELON_MAX_G, written["watermelon"]),
+            "veg": max(MEAL_VEG_MAX_G, written["veg"]) - fixed_veg}
+
+
 MIN_FACTOR = 0.5
 MAX_FACTOR = 3.0
 
@@ -140,7 +197,7 @@ def _is_free(segment):
     return False
 
 
-def _scale_segment(segment, factor):
+def _scale_segment(segment, factor, budget=None):
     """‏يرجّع (النص الجديد، القيمة الأصلية، القيمة الجديدة).
 
     الترتيب مهم وكل فرع بيمنع اللي بعده: "زيت زيتون 1 ملعقة صغيرة" فيها
@@ -160,6 +217,10 @@ def _scale_segment(segment, factor):
         if factor > 1 and plausibility_caps_on():
             scaled = min(scaled, max(_round_grams(original),
                                      _item_ceiling(segment, unit)))
+        kind = _kind(segment) if budget is not None and unit in ("جم", "جرام", "g") else None
+        if factor > 1 and kind:
+            scaled = min(scaled, max(_round_grams(original), int(budget[kind] // 5) * 5))
+            budget[kind] -= scaled
         before[0] += original
         after[0] += scaled
         return f"{scaled}{unit}" if unit in ("جم", "مل") else f"{scaled} {unit}"
@@ -220,8 +281,10 @@ def scale_meal(text, factor):
     total_before = 0.0
     total_after = 0.0
     parts = []
-    for segment in text.split(" + "):
-        new_segment, before, after = _scale_segment(segment, factor)
+    segments = text.split(" + ")
+    budget = _budgets(segments)
+    for segment in segments:
+        new_segment, before, after = _scale_segment(segment, factor, budget)
         parts.append(new_segment)
         total_before += before
         total_after += after

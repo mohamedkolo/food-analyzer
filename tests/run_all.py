@@ -22,6 +22,7 @@ SUITES = [
     "test_db_connection.py",
     "test_first_screen.py",
     "test_adult_protein_portions.py",
+    "test_fruit_veg_portions.py",
     "test_basis_gate.py",
     "test_cooked_repair.py",
     "test_three_flags.py",
