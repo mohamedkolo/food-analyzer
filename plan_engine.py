@@ -44,10 +44,12 @@ ALLERGY_KEYWORDS = {
     "الجلوتين": ["قمح", "خبز", "مكرونة", "برغل", "كسكس", "سميد", "شعير", "فريكة", "بسكويت", "كرواسون", "توست", "فطير"],
     "المكسرات": ["لوز", "كاجو", "بندق", "فستق", "جوز", "مكسرات", "بقان"],
     "البيض": ["بيض", "اومليت", "عجة", "شكشوكة", "بيضة", "بيضتين"],
-    "الأسماك": ["سمك", "سلمون", "تونة", "بلطي", "هامور", "ماكريل", "سردين"],
+    # ‏"سالمون" و"روبيان": كده مكتوبين في ورقة IR Formula، و"سلمون"
+    # و"جمبري" ماكانوش بيمسكوهم.
+    "الأسماك": ["سمك", "سلمون", "سالمون", "تونة", "بلطي", "هامور", "ماكريل", "سردين"],
     "الفول السوداني": ["فول سوداني", "زبدة فول"],
     "الصويا": ["صويا", "توفو", "تمبيه", "ادامامي"],
-    "المحار": ["جمبري", "محار", "كركند", "اسكالوب", "اخطبوط"],
+    "المحار": ["جمبري", "روبيان", "محار", "كركند", "اسكالوب", "اخطبوط"],
     "السمسم": ["سمسم", "طحينة", "حلاوة طحينية"],
 }
 
@@ -2076,15 +2078,32 @@ def plan_html(data, plan=None, clean=False):
         _cls = ' class="scol"' if _k in ("snack", "snack1", "snack2") else ''
         head_cells += f'<th{_cls}>{_esc(c)}</th>'
 
+    # ‏النسخة اللي من غير اسم العيادة = ورقة IR Formula 1 (الدكتور، ١٢
+    # ديسمبر): خانة ركن "الوجبة / اليوم" بخط مايل، الأيام بالترتيب
+    # ("اليوم الاول")، وكل صنف نقطة. العربي بس -- الورقة عربي.
+    _ir = bool(clean) and _pdf_ar
+    _IR_DAYS = ("اليوم الاول", "اليوم الثانى", "اليوم الثالث", "اليوم الرابع",
+                "اليوم الخامس", "اليوم السادس", "اليوم السابع")
+    if _ir:
+        head_cells = ('<th class="dcol corner"><span class="c-meal">الوجبة</span>'
+                      '<span class="c-day">اليوم</span></th>')
+        for c in columns:
+            head_cells += f'<th>{_esc(c)}</th>'
+
     # صفوف الأيام
     body_rows = ""
     _sum_cal = 0
     _sum_p = 0
-    for d in pdays:
-        cells = f'<td class="dcell">{_esc(d["name"])}</td>'
+    for _i, d in enumerate(pdays):
+        _dname = (_IR_DAYS[_i] if _ir and len(pdays) == 7 else d["name"])
+        cells = f'<td class="dcell">{_esc(_dname)}</td>'
         by_label = {m['label']: m['text'] for m in d['meals']}
         for c in columns:
-            cells += f'<td>{_fmt_cell(by_label.get(c, "-"))}</td>'
+            _cell = _fmt_cell(by_label.get(c, "-"))
+            if _ir and '<span class="it">' in _cell:
+                _cell = '<ul class="bl">%s</ul>' % re.sub(
+                    r'<span class="it">(.*?)</span>', r'<li>\1</li>', _cell)
+            cells += f'<td>{_cell}</td>'
         body_rows += f'<tr>{cells}</tr>'
         _sum_cal += d.get("total_kcal", 0) or 0
         _sum_p += d.get("total_p", 0) or 0
@@ -2794,7 +2813,49 @@ td.dcell { white-space:normal !important; word-wrap:normal !important;
     # ‏مقاس الخط وطول الجدول بيتحطوا مكان /*FIT*/ -- sheet_html بتجرّبهم
     # لحد ما الورقة تتملى وتفضل صفحة واحدة. data["_fit_reserve_mm"]
     # تقدير اللي تحت الجدول، عشان الجدول يتمد للباقي.
-    data["_fit_reserve_mm"] = 38 + (10 if _alert_html else 0) + (34 if _rules_html else 0)
+    data["_fit_reserve_mm"] = ((78 if _ir else 38) + (10 if _alert_html else 0)
+                               + (34 if _rules_html else 0))
+
+    _foot_html = (
+        '<div class="foot">\n'
+        f'  <div class="fbox ok"><h4>{_L("مسموح", "Allowed")}</h4><ul>{allowed_html}</ul></div>\n'
+        f'  <div class="fbox no"><h4>{_L("ممنوع", "Avoid")}</h4><ul>{forbidden_html}</ul></div>\n'
+        '</div>')
+    if _ir:
+        # ‏تحت الجدول نفس فوتر الورقة: "ملاحظات هامة" ونقط، وفي الآخر
+        # "مع أطيب الأمنيات بالتوفيق" في النص. ولعميل عنده حالة، ممنوع
+        # حالته سطر جوّه نفس اللستة -- مش صندوق جديد يغيّر شكل الورقة.
+        _lines = _ir_notes(symptoms, _water, data.get("allergies"),
+                           data.get("disliked_foods"))
+        if symptoms and td['forbidden']:
+            _lines.append("ممنوع لحالتك: " + "، ".join(
+                _plain(x) for x in td['forbidden'][:6]))
+        _foot_html = (
+            '<div class="irnotes"><h4>ملاحظات هامة :</h4><ul>%s</ul>'
+            '<p class="bye">مع أطيب الأمنيات بالتوفيق</p></div>'
+            % "".join("<li>%s</li>" % _esc(x) for x in _lines))
+        _company_css += """
+/* ‏ورقة IR Formula 1: إطار أسود رفيع ومافيش خلفيات (ولا الرأس ولا
+   عمود اليوم)، كل حاجة غامق، والأصناف نقط. */
+th, td, td.dcell { background:#fff !important; }
+th.corner { padding:2px 5px !important;
+  background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' preserveAspectRatio='none' viewBox='0 0 100 100'><line x1='0' y1='0' x2='100' y2='100' stroke='black' stroke-width='1' vector-effect='non-scaling-stroke'/></svg>") no-repeat !important;
+  background-size:100% 100% !important; }
+/* ‏الكلمتين بلوكين: position:absolute جوّه خانة جدول WeasyPrint بيحسبها
+   من الصفحة مش من الخانة (اتصوّرت: "اليوم" طلعت فوق). */
+th.corner .c-meal, th.corner .c-day { display:block; font-size:11px !important; }
+th.corner .c-meal { text-align:start !important; }
+th.corner .c-day { text-align:end !important; }
+.dcol { width:12%; }
+/* ‏علامة الـlist في WeasyPrint مع RTL بتطلع بره الجدول على الشمال
+   (اتصوّرت)، فالنقطة مرسومة قبل النص. */
+ul.bl, .irnotes ul { margin:0; padding:0; list-style:none; }
+ul.bl li::before, .irnotes li::before { content:"\\2022\\00a0"; }
+.irnotes { margin-top:10px; page-break-inside:avoid; color:#000; }
+.irnotes h4 { margin:0 0 3px; font-size:12px; font-weight:700; }
+.irnotes li { font-size:10.5px; font-weight:700; line-height:1.45; }
+.irnotes .bye { margin:4px 0 0; text-align:center; font-size:10px; font-weight:700; }
+"""
 
     html_string = f"""<!DOCTYPE html><html lang="{_L("ar", "en")}"><head><meta charset="utf-8">
 <style>
@@ -2849,10 +2910,7 @@ tr:nth-child(even) td {{ background:#fbfcfb; }}
 </style></head><body>
 <table><thead><tr>{head_cells}</tr></thead><tbody>{body_rows}</tbody></table>
 {_alert_html}
-<div class="foot">
-  <div class="fbox ok"><h4>{_L("مسموح", "Allowed")}</h4><ul>{allowed_html}</ul></div>
-  <div class="fbox no"><h4>{_L("ممنوع", "Avoid")}</h4><ul>{forbidden_html}</ul></div>
-</div>
+{_foot_html}
 {_rules_html}
 </body></html>"""
 
@@ -2873,6 +2931,91 @@ SHEET_TIERS = (
     (8.5, 1.2, 1.5, 10.5, 9.5, 7.5),
 )
 SHEET_HEIGHT_MM = 192          # ‏A4 عرضي ناقص هامش ٩ مم فوق وتحت
+
+
+# ── تعليمات ورقة IR Formula، للنسخة اللي من غير اسم العيادة ──────────
+#
+# ‏الدكتور بعت IR Formula 1.docx (١٢ ديسمبر) وقال: "محتاج اللي بدون اسم
+# العيادة يبقى نفس الشكل بالظبط بتعليمات بكل حاجة"، وبعدها "بس الأكل
+# أنا اللي أحطه". فالسطور دي منقولة من فوتر الورقة كلمة بكلمة (المسافات
+# الزيادة بس اتشالت)، والأكل في الجدول من الخطة.
+#
+# ‏السطور اللي فيها لستة أكل متخزّنة كأصناف، عشان عميل عنده حالة: الورقة
+# الأصلية مكتوبة "للأشخاص الأصحاء فقط"، ولستة "المسموح" فيها سبانخ --
+# ممنوعة على مريض الكلى. فالصنف اللي حالته بتمنعه بيتشال من اللستة
+# (_ir_notes تحت)، ومافيش صنف بيتفتح.
+IR_NOTE_ROWS = (
+    ("healthy", "هذة الإرشادات عامة ومخصصة للأشخاص الأصحاء فقط، وهي نصائح "
+                "لتعديل نمط الحياه وليست وصفات طبية أو علاجية"),
+    ("water", "يجب تناول الماء لمقدار 33 مل / كجم بالإضافة إلى 400 مل / ساعة رياضة."),
+    ("", "يجب ممارسة الرياضة 5 ساعات بالأسبوع."),
+    ("", "يجب تجنب الإمساك حيث أنه يقلل من معدلات التمثيل الغذائي."),
+    ("", "الوجبات الخفيفة المذكورة بالبرنامج هى اختيارية كما ننصح بعدم "
+         "إستبدالها من المحلات التجارية العادية."),
+    ("list", ("يمكن إستبدال (", ("الجبن", "الزبادى", "اللبن", "اللبنه",
+                                  "المارتيديلا", "البيض", "التركى المدخن"),
+              ") بعضهما البعض.", " - ")),
+    ("list", ("يمكن إستبدال (", ("اللحم", "الدجاج", "السمك", "الروبيان",
+                                  "السالمون", "التونه", "الكبدة"),
+              ") بعضهما البعض.", " - ")),
+    ("", "الخضار سوتيه أو مطبوخ بطماطم فريش وملعقة صغيرة من زيت الزيتون "
+         "وشرائح صغيرة من البصل والثوم والتوابل."),
+    ("list", ("المسموح : (", ("كوسة", "بامية", "ملوخية", "باتنجان", "بروكلى",
+                              "فاصوليا خضراء", "فطر", "ملفوف", "زهرة",
+                              "الهليون", "السبانخ"), ").", ", ")),
+    ("list", ("سلطة خضراء متنوعة :", ("خيار", "خس", "جزر", "طماطم", "جرجير",
+                                       "فلفل", "ورقيات", "بصل", "ثوم", "خل",
+                                       "ليمون", "زيتون", "توابل"), ".", ", ")),
+)
+
+
+def _ir_line(kind, body, drop=None):
+    if kind != "list":
+        return body
+    head, items, tail, sep = body
+    items = [i for i in items if not (drop and drop(i))]
+    if not items:
+        return ""
+    return "%s %s %s" % (head, sep.join(items), tail)
+
+
+IR_NOTES = tuple(_ir_line(k, b) for k, b in IR_NOTE_ROWS)
+
+# ‏حالات ممكن يكون عليها تحديد سوائل (كلى، قلب، وذمة، تليف). رقم ٣٣ مل/كجم
+# على ورقة مريض غسيل غلط خطير، فالسطر بيتشال ويحل محله رقم العميل لو
+# متسجّل (نفس data["water_l"] اللي في المسموح).
+_IR_FLUID_KEYS = ("كلوي", "قلب", "وذمة", "تليف")
+
+
+def _ir_notes(symptoms, water_l=0, allergies=None, disliked=""):
+    """‏سطور الورقة لعميل معيّن: زي ما هي للصحيح، ومن غير الممنوع للمريض.
+
+    ‏والحساسية والأكل اللي مش بيحبه كمان: سطر "يمكن إستبدال (... السمك
+    ...)" على ورقة عميل عنده حساسية سمك بيقوله يبدّل بالسمك.
+    """
+    from meal_database import unsafe_keys_for, _contains_unsafe, normalize_ar
+    keys = unsafe_keys_for(symptoms or [])
+    avoid = [normalize_ar(w) for w in parse_user_exclusions(
+        "", disliked or "", allergies if isinstance(allergies, list) else [])]
+    avoid = [w for w in avoid if w]
+
+    def _drop(item):
+        n = normalize_ar(item)
+        return (any(_contains_unsafe(item, k) for k in keys)
+                or any(w in n or n.replace("ال", "", 1) in w for w in avoid))
+
+    out = []
+    for kind, body in IR_NOTE_ROWS:
+        if keys and kind == "healthy":
+            continue
+        if kind == "water" and any(k in _IR_FLUID_KEYS for k in keys):
+            if water_l:
+                out.append("مياه %s لتر يومياً." % (("%g" % water_l)))
+            continue
+        line = _ir_line(kind, body, _drop if (keys or avoid) else None)
+        if line:
+            out.append(line)
+    return out
 
 
 def _fit_css(tier, table_mm):

@@ -47,6 +47,7 @@ SUITES = [
     "test_security_hardening.py",
     "test_portion_scaling.py",
     "test_pdf_unbranded.py",
+    "test_unbranded_ir_sheet.py",
     "test_accessibility.py",
     "test_diet_programs.py",
     "test_protein_target.py",

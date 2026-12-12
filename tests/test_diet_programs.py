@@ -407,14 +407,14 @@ def test_the_clean_table_is_the_company_sheet_s_shape():
     assert head, "‏مافيش جدول"
     cols = [re.sub(r"<[^>]+>", "", c).strip()
             for c in re.findall(r"<th[^>]*>(.*?)</th>", head.group(1))]
-    assert cols[0] in ("اليوم", "Day"), cols
+    # ‏خانة الركن "الوجبة / اليوم" زي ورقة IR Formula 1 (١٢ ديسمبر)
+    assert "اليوم" in cols[0] or cols[0] == "Day", cols
     for label in ("الفطار", "الغداء", "العشاء", "سناك"):
         assert label in cols, (label, cols)
     rows = re.findall(r'<tr>(<td class="dcell".*?)</tr>', html, re.S)
     assert len(rows) == 7, len(rows)
-    # ‏كل مكوّن في سطر: العنصر بيتلف في span.it وده display:block
-    assert 'class="it"' in html
-    assert "td .it {" in html and "display:block" in html
+    # ‏كل مكوّن في سطر: نقطة لوحدها (li) زي ورقة IR Formula 1
+    assert '<ul class="bl">' in html
     # ‏الهوية اتشالت، والأكل فضل
     assert "NX-" not in html and "NutraX" not in html
     # ‏عمود السعرات اتشال من ورقة العميل كلها بطلب الدكتور ("مفهوش
@@ -422,7 +422,7 @@ def test_the_clean_table_is_the_company_sheet_s_shape():
     # اللي فضل: كل يوم فيه وجباته.
     body = html.split("<tbody>")[1].split("</tbody>")[0]
     for row in re.findall(r"<tr>(.*?)</tr>", body, re.S):
-        items = re.findall(r'<span class="it">', row)
+        items = re.findall(r'<li>', row)
         assert len(items) >= 3, "‏صف فيه %d مكوّن بس" % len(items)
 
 
