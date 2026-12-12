@@ -75,7 +75,9 @@ def test_almond_milk_variant_is_not_guessed():
 def test_incomplete_meal_is_never_trusted_as_a_total():
     text = "🥣 شوفان 80جم + 💪 بروتين 30جم + 🥛 لبن لوز 200مل"
     r = MM.macros(text)
-    assert not r["complete"] and len(r["unresolved"]) == 2, r
+    # ‏البروتين بقى سكوب واي (صاحب المشروع، ١٢ ديسمبر)، بس لبن اللوز لسه
+    # مش معروف محلّى ولا لأ -- فالوجبة لسه ناقصة ومش متصدّقة.
+    assert not r["complete"] and r["unresolved"] == ["🥛 لبن لوز 200مل"], r
     assert MM.trusted(text, MM.macros(text)["cal"]) is None
 
 
