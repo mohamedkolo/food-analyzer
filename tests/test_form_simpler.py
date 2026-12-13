@@ -34,8 +34,9 @@ PAGE = io.open(os.path.join(HERE, "templates", "generate.html"),
 
 def _step_one():
     """‏خطوة العميل بس -- دي اللي بتتملى كل زيارة."""
-    start = PAGE.index('data-step="1"')
-    end = PAGE.index('data-step="2"')
+    # ‏الأقسام بقت بأسامي ("client" بعد "system") من ساعة ما بقوا صفحة واحدة
+    start = PAGE.index('data-step="client"')
+    end = PAGE.index('data-step="health"')
     return PAGE[start:end]
 
 

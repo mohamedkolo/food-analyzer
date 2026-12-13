@@ -132,6 +132,8 @@ def generate():
             # من بيانات منشورة بدل الرقم العام (sports_nutrition.py).
             # ‏التعليمات تحت الجدول: اختيارية، والورقة الافتراضية من غيرها
             "print_rules": request.form.get("print_rules",""),
+            # ‏عنوان فوق الجدول (Low Carb / Moderate Carb / Low Fat) -- كتابة بس
+            "sheet_title": request.form.get("sheet_title",""),
             "sport": request.form.get("sport",""),
             "training_load": request.form.get("training_load","moderate"),
             "training_days": request.form.get("training_days",""),

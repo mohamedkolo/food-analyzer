@@ -163,19 +163,20 @@ def test_the_conditions_come_back_and_stay_until_changed():
     assert "cb.checked" in fn, "‏الملء مش بيعلّم الحالات"
 
 
-def test_the_form_is_four_steps_and_hidden_steps_still_submit():
-    """‏الخطوة المخفية display:none -- حقولها لسه بتتبعت.
+def test_the_form_is_four_sections_and_every_one_submits():
+    """‏الأربع أقسام كلهم جوّه الفورم وبيتبعتوا.
 
-    لو حد شالها من الـDOM بدل ما يخفيها، بيانات الخطوات اللي الدكتور
-    مادخلهاش هتضيع من غير أي رسالة.
+    ‏كانوا خطوات مخفية بـdisplay:none. بقوا صفحة واحدة بطلب الدكتور (١٣
+    ديسمبر): "الأربعة في صفحة واحدة" -- tests/test_generate_one_page.py.
+    اللي بيتحرس هنا لسه: مافيش قسم بيتشال من الصفحة فبياناته تضيع.
     """
     html = _form()
     assert html.count('class="wz-step"') == 4, (
-        "‏عدد الخطوات مش 4: %d" % html.count('class="wz-step"'))
-    assert html.count('class="wz-tab"') == 4, "‏شريط الخطوات مش 4"
-    assert ".wz-step { display:none }" in html, "‏الخطوة بتتخفي بطريقة تانية"
+        "‏عدد الأقسام مش 4: %d" % html.count('class="wz-step"'))
+    assert html.count('class="wz-tab"') == 4, "‏فهرس الأقسام مش 4"
+    assert ".wz-step { display:none }" not in html, "‏لسه فيه قسم مخفي"
     assert "remove()" not in html.split(".wz-step")[1][:2000], \
-        "‏في كود بيشيل الخطوة من الصفحة -- البيانات هتضيع"
+        "‏في كود بيشيل القسم من الصفحة -- البيانات هتضيع"
     # ‏الأقسام العشرة كلها لسه موجودة
     # ‏العدد بقى ٩ بعد ما "الهدف من الخطة" اندمج جوّه كارت بيانات العميل:
     # هو اللي بيحسب "الهدف اليومي (kcal)" اللي في نفس الكارت، وكان في
