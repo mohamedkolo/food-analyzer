@@ -2085,10 +2085,21 @@ def plan_html(data, plan=None, clean=False):
     _IR_DAYS = ("اليوم الاول", "اليوم الثانى", "اليوم الثالث", "اليوم الرابع",
                 "اليوم الخامس", "اليوم السادس", "اليوم السابع")
     if _ir:
+        # ‏الدكتور (١٣ ديسمبر): "السناك بعد الفطار" زي الورقة -- الافطار،
+        # وجبة خفيفة، الغداء، العشاء. النظام الوحيد اللي السناك فيه آخر
+        # عمود هو (فطار، غدا، عشا، سناك)، فبيتنقل بعد الفطار. والأسامي
+        # أسامي الورقة. الأنظمة التانية ترتيبها مكتوب بالقصد (رمضان،
+        # التمرين) فمابتتلمسش.
+        if ("breakfast" in _col_keys and _col_keys[-1:] == ["snack"]):
+            _bi = _col_keys.index("breakfast") + 1
+            columns = columns[:_bi] + columns[-1:] + columns[_bi:-1]
+            _col_keys = _col_keys[:_bi] + ["snack"] + _col_keys[_bi:-1]
+        _IR_NAMES = {"breakfast": "الافطار", "snack": "وجبة خفيفة",
+                     "lunch": "الغداء", "dinner": "العشاء"}
         head_cells = ('<th class="dcol corner"><span class="c-meal">الوجبة</span>'
                       '<span class="c-day">اليوم</span></th>')
-        for c in columns:
-            head_cells += f'<th>{_esc(c)}</th>'
+        for c, _k in zip(columns, _col_keys):
+            head_cells += f'<th>{_esc(_IR_NAMES.get(_k, c))}</th>'
 
     # صفوف الأيام
     body_rows = ""
@@ -2813,7 +2824,7 @@ td.dcell { white-space:normal !important; word-wrap:normal !important;
     # ‏مقاس الخط وطول الجدول بيتحطوا مكان /*FIT*/ -- sheet_html بتجرّبهم
     # لحد ما الورقة تتملى وتفضل صفحة واحدة. data["_fit_reserve_mm"]
     # تقدير اللي تحت الجدول، عشان الجدول يتمد للباقي.
-    data["_fit_reserve_mm"] = ((78 if _ir else 38) + (10 if _alert_html else 0)
+    data["_fit_reserve_mm"] = ((96 if _ir else 38) + (10 if _alert_html else 0)
                                + (34 if _rules_html else 0))
 
     _foot_html = (
@@ -2851,10 +2862,13 @@ th.corner .c-day { text-align:end !important; }
    (اتصوّرت)، فالنقطة مرسومة قبل النص. */
 ul.bl, .irnotes ul { margin:0; padding:0; list-style:none; }
 ul.bl li::before, .irnotes li::before { content:"\\2022\\00a0"; }
-.irnotes { margin-top:10px; page-break-inside:avoid; color:#000; }
-.irnotes h4 { margin:0 0 3px; font-size:12px; font-weight:700; }
-.irnotes li { font-size:10.5px; font-weight:700; line-height:1.45; }
-.irnotes .bye { margin:4px 0 0; text-align:center; font-size:10px; font-weight:700; }
+/* ‏"التعليمات تكون مكتوبة بنفس الطريقة بالظبط... شفافة" (١٣ ديسمبر):
+   في الوورد السطور دي فوتر -- غامق ١٠pt (≈١٣.٣px)، والوورد بيعرض الفوتر
+   باهت. فهي هنا بنفس المقاس وبلون رمادي فاتح. */
+.irnotes { margin-top:10px; page-break-inside:avoid; color:#7f7f7f; }
+.irnotes h4 { margin:0 0 3px; font-size:14px; font-weight:700; color:#7f7f7f !important; }
+.irnotes li { font-size:13.3px; font-weight:700; line-height:1.4; }
+.irnotes .bye { margin:4px 0 0; text-align:center; font-size:13.3px; font-weight:700; }
 """
 
     html_string = f"""<!DOCTYPE html><html lang="{_L("ar", "en")}"><head><meta charset="utf-8">
