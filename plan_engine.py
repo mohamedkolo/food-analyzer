@@ -2824,7 +2824,18 @@ td.dcell { white-space:normal !important; word-wrap:normal !important;
     # ‏مقاس الخط وطول الجدول بيتحطوا مكان /*FIT*/ -- sheet_html بتجرّبهم
     # لحد ما الورقة تتملى وتفضل صفحة واحدة. data["_fit_reserve_mm"]
     # تقدير اللي تحت الجدول، عشان الجدول يتمد للباقي.
-    data["_fit_reserve_mm"] = ((96 if _ir else 38) + (10 if _alert_html else 0)
+    # ‏عنوان فوق الجدول، زي "IR Formula 1" اللي فوق ورقة الشركة. الدكتور
+    # بيختاره في صفحة التوليد (١٣ ديسمبر). من لستة ثابتة بس -- اللي جاي من
+    # الفورم مابيتطبعش زي ما هو.
+    _title = str(data.get("sheet_title") or "").strip()
+    _title_html = ('<div class="sheet-title">%s</div>' % _title
+                   if _title in SHEET_TITLES else "")
+    if _title_html:
+        _company_css += """
+.sheet-title { text-align:center; font-weight:700; font-size:18px; margin:0 0 6px;
+               color:#000; font-family:Calibri,'Cairo','DejaVu Sans',sans-serif; }
+"""
+    data["_fit_reserve_mm"] = ((96 if _ir else 38) + (10 if _title_html else 0) + (10 if _alert_html else 0)
                                + (34 if _rules_html else 0))
 
     _foot_html = (
@@ -2922,7 +2933,7 @@ tr:nth-child(even) td {{ background:#fbfcfb; }}
 {_company_css}
 /*FIT*/
 </style></head><body>
-<table><thead><tr>{head_cells}</tr></thead><tbody>{body_rows}</tbody></table>
+{_title_html}<table><thead><tr>{head_cells}</tr></thead><tbody>{body_rows}</tbody></table>
 {_alert_html}
 {_foot_html}
 {_rules_html}
@@ -2944,6 +2955,7 @@ SHEET_TIERS = (
     (9, 1.25, 2, 11, 10, 8),
     (8.5, 1.2, 1.5, 10.5, 9.5, 7.5),
 )
+SHEET_TITLES = ("Low Carb", "Moderate Carb", "Low Fat")
 SHEET_HEIGHT_MM = 192          # ‏A4 عرضي ناقص هامش ٩ مم فوق وتحت
 
 

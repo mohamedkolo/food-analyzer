@@ -13,14 +13,212 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
 
-  <div class="wz-nav" id="wzNav">
-    <button type="button" class="wz-tab" data-goto="1"><span class="wz-num">1</span><span class="wz-label">{{ 'العميل' if is_ar else 'Client' }}</span></button>
-    <button type="button" class="wz-tab" data-goto="2"><span class="wz-num">2</span><span class="wz-label">{{ 'الهدف والنظام' if is_ar else 'Goal & system' }}</span></button>
-    <button type="button" class="wz-tab" data-goto="3"><span class="wz-num">3</span><span class="wz-label">{{ 'الحالات والأدوية' if is_ar else 'Conditions & medications' }}</span></button>
-    <button type="button" class="wz-tab" data-goto="4"><span class="wz-num">4</span><span class="wz-label">{{ 'تفضيلات العميل' if is_ar else 'Preferences' }}</span></button>
+  {# ‏الأربع خطوات بقوا صفحة واحدة (الدكتور، ١٣ ديسمبر): "الأربعة في صفحة
+     واحدة بس تبقى باحتراف"، والنظام أول حاجة: "على أي نظام بعمله أبقى أختار
+     من البداية". العمود الجانبي فيه ملخص اللي اتختار وزرار التوليد. #}
+  <div class="gen-wrap">
+  <div class="gen-main">
+
+  <div class="wz-step" data-step="system">
+  <div class="gen-sec-head" id="sec-system"><span class="gen-num" aria-hidden="true">1</span><h2>{{ 'النظام والورقة' if is_ar else 'System & sheet' }}</h2></div>
+  <!-- ═══════════ نظام التغذية ═══════════ -->
+  {% if diet_plans %}
+  <section class="wz-card">
+    <h2 class="wz-card-title">{{ 'نظام الأكل' if is_ar else 'Eating System' }}</h2>
+    <div class="wz-card-body">    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:9px">
+      {# ‏أول حرف من الاسم كأيقونة كان بيتكرر ("ص" للصيامين، "ن" للتقليدي
+         وللتكميم) و"5" و"P" كانوا شكلهم غلطة. فرمز لكل نظام -- مكتوب هنا
+         صريح لأن diet_plans مالهاش خانة رمز، ومفتاح مش في القايمة بياخد
+         الافتراضي بدل ما يطلع فاضي.
+
+         إيموجي مش Font Awesome عن قصد: الخط بيتحمّل من CDN، ولو فشل (شبكة
+         بطيئة، مانع إعلانات، الـCDN نفسه واقع) الـ11 كارت بيبانوا مربعات
+         فاضية. وباقي المجموعتين إيموجي أصلاً، فده بيوحّد الشكل كمان. #}
+      {% set sys_icons = {
+        'standard':'utensils', 'two_meals':'clock', 'five_meals':'sandwich',
+        'intermittent_16_8':'clock', 'intermittent_18_6':'clock',
+        'ramadan':'moon', 'workout':'dumbbell', 'low_carb':'leaf',
+        'keto':'fish', 'chemical':'flask-conical', 'sleeve':'stethoscope',
+        'low_carb_program':'clipboard-list', 'low_fat':'scale', 'dash':'heart-pulse',
+        'detox':'cup-soda', 'kids':'cookie', 'breast_feeding':'milk',
+        'vegan':'carrot', 'lacto_vegetarian':'milk',
+        'lacto_ovo_vegetarian':'egg', 'ovo_vegetarian':'egg',
+        'optitect':'dna'
+      } %}
+    {# ═══ ليه مجموعتين ═══════════════════════════════════════════════
+       ٢٢ نظام في قايمة واحدة، والدكتور بينزّل فيهم كل زيارة عشان يدوس
+       على واحد هو عارفه. والفرق بينهم مش في الأهمية -- في **إمتى
+       بيتختار**:
+
+         فوق: شكل اليوم. بيتختار لأي عميل (تقليدي، وجبتين، صيام، رمضان).
+         تحت: برنامج بيتختار بسبب حالة العميل نفسه -- تكميم، أطفال،
+              رضاعة، نباتي، ضغط، كبد. لو العميل مش الحالة دي، السطر
+              مالوش لازمة النهاردة.
+
+       ‏والمجموعة التحتانية **بتتفتح لوحدها** لو النظام المختار جواها
+       (الجافاسكريبت تحت) -- غير كده الدكتور يفتح الصفحة لعميل تكميم
+       ومايلاقيش اختياره. #}
+    {% set by_case = ['chemical','sleeve','kids','breast_feeding','vegan',
+                      'lacto_vegetarian','lacto_ovo_vegetarian',
+                      'ovo_vegetarian','dash','detox','low_fat',
+                      'low_carb_program','optitect'] %}
+    {% for key, info in diet_plans.items() if key not in by_case %}
+      <label class="nx-opt">
+        <input type="radio" name="diet_plan_type" value="{{ key }}" class="nx-opt-in"
+               {% if prev.diet_plan_type == key or (not prev.diet_plan_type and loop.first) %}checked{% endif %}>
+        <span class="nx-opt-b">
+          <span class="nx-opt-ic" aria-hidden="true">{{ nxicon(sys_icons.get(key, 'salad'),17) }}</span>
+          <span class="nx-opt-tx">
+            <span class="nx-opt-t">{{ info.name if is_ar else (info.name_en or info.name) }}</span>
+            <span class="nx-opt-s">{{ info.description if is_ar else (info.description_en or info.description) }}</span>
+            {# ‏سطر المرجع: الدكتور بعت كتب محفوظة الحقوق عشان أبني منها،
+               والبديل إن كل برنامج يقول المرجع المنشور اللي ماشي عليه --
+               سند يقدر يكتبه على الورقة ويوريه لعميل. #}
+            {# ‏إيموجي مش Font Awesome، زي باقي الكارت: الخط بيتحمّل من CDN
+               ولو فشل الكروت بتبان مربعات فاضية -- وفيه اختبار بيمنعها. #}
+            {% set src = info.source if is_ar else (info.source_en or info.source) %}
+            {% if src %}
+            <span class="nx-opt-src"><span aria-hidden="true">{{ nxicon('file-text',12) }}</span> {{ src }}</span>
+            {% endif %}
+          </span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+
+    <details class="wz-fold" id="dpFold">
+      <summary>
+        <span>{{ 'برامج حسب حالة العميل' if is_ar else 'Programs for a specific case' }}</span>
+        <b>{{ 'تكميم · أطفال · نباتي · وغيرها' if is_ar
+              else 'Sleeve · kids · vegetarian · more' }}</b>
+      </summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:9px;margin-top:12px">
+      {% for key, info in diet_plans.items() if key in by_case %}
+        <label class="nx-opt">
+          <input type="radio" name="diet_plan_type" value="{{ key }}" class="nx-opt-in"
+                 {% if prev.diet_plan_type == key %}checked{% endif %}>
+          <span class="nx-opt-b">
+            <span class="nx-opt-ic" aria-hidden="true">{{ nxicon(sys_icons.get(key, 'salad'),17) }}</span>
+            <span class="nx-opt-tx">
+              <span class="nx-opt-t">{{ info.name if is_ar else (info.name_en or info.name) }}</span>
+              <span class="nx-opt-s">{{ info.description if is_ar else (info.description_en or info.description) }}</span>
+              {% set src = info.source if is_ar else (info.source_en or info.source) %}
+              {% if src %}
+              <span class="nx-opt-src"><span aria-hidden="true">{{ nxicon('file-text',12) }}</span> {{ src }}</span>
+              {% endif %}
+            </span>
+          </span>
+        </label>
+      {% endfor %}
+      </div>
+    </details>
+
+    {# ═══ الرياضي ═══════════════════════════════════════════════════
+       ‏مطوي بالقصد: أغلب العملاء مش رياضيين، والخانات دي تفضل مقفولة
+       فالصفحة ما تكبرش. ولو اتفتحت واتختارت رياضة، الأهداف بتتحسب من
+       بيانات منشورة (ACSM 2016 للكارب، ISSN 2017 للبروتين) بدل الرقم
+       العام، وبيظهر معاها مؤشر توفّر الطاقة في المعاينة. #}
+    <details class="wz-fold" id="spFold">
+      <summary>
+        <span>{{ 'رياضي؟' if is_ar else 'An athlete?' }}</span>
+        <b id="spSum">{{ 'لأ' if is_ar else 'No' }}</b>
+      </summary>
+      <div class="grid-2" style="margin-top:12px">
+        <div class="form-group" style="margin:0">
+          <label class="form-label" for="spSport">{{ 'الرياضة' if is_ar else 'Sport' }}</label>
+          <select class="form-select" name="sport" id="spSport">
+            <option value="">{{ 'مش رياضي' if is_ar else 'Not an athlete' }}</option>
+            {% for key, names in sports.items() %}
+            <option value="{{ key }}" {% if prev.sport == key %}selected{% endif %}>{{ names[0] if is_ar else names[1] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label" for="spLoad">{{ 'حجم التمرين' if is_ar else 'Training load' }}</label>
+          <select class="form-select" name="training_load" id="spLoad">
+            {% for key, names in training_loads.items() %}
+            <option value="{{ key }}" {% if prev.training_load == key or (not prev.training_load and key == 'moderate') %}selected{% endif %}>{{ names[0] if is_ar else names[1] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:10px">
+        <div class="form-group" style="margin:0">
+          <label class="form-label" for="spDays">{{ 'أيام التمرين في الأسبوع' if is_ar else 'Training days a week' }}</label>
+          <input class="form-input" type="number" step="any" min="0" max="7"
+                 name="training_days" id="spDays" value="{{ prev.training_days or 4 }}">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label" for="spHours">{{ 'ساعات التمرين في اليوم' if is_ar else 'Training hours a day' }}</label>
+          <input class="form-input" type="number" step="any" min="0" max="12"
+                 name="training_hours" id="spHours" value="{{ prev.training_hours or 1 }}">
+        </div>
+      </div>
+      <div class="wz-fold-note">
+        {{ 'الكارب والبروتين بيتحسبوا من بيانات ACSM 2016 وISSN 2017، ومؤشر توفّر الطاقة بيظهر في المعاينة لو نسبة الدهون متسجّلة.'
+           if is_ar else
+           'Carbs and protein follow ACSM 2016 and ISSN 2017, and the energy-availability marker shows in the preview when body fat is recorded.' }}
+      </div>
+    </details>
+
+    {# ‏بروتوكول التكميم مالوش معنى من غير الرقم ده: المرحلة بتتحدد بعدد
+       الأسابيع، ومن غيره الملف بيعرض البروتوكول كله بدل خطة أسبوع فعلي.
+       الخانة بتظهر بس لما النظام ده يتختار. #}
+    <div id="sleeveWeeksBox" style="display:none;background:var(--nx-info-bg);border:1.5px solid var(--nx-info-line);border-radius:10px;padding:12px;margin-top:10px">
+      <label class="form-label" for="sleeveWeeks">
+        {{ nxicon('calendar-days',15) }}
+        {{ 'عدّ الأسابيع اللي فاتت على العملية' if is_ar else 'Weeks elapsed since surgery' }}
+      </label>
+      <input class="form-input" type="number" step="1" min="1" max="520"
+             name="sleeve_weeks" id="sleeveWeeks"
+             value="{{ prev.sleeve_weeks or '' }}"
+             placeholder="{{ 'مثلاً: 3' if is_ar else 'e.g. 3' }}">
+      <div style="font-size:11px;color:var(--nx-ink);margin-top:6px">
+        {{ 'من غير الرقم ده هيطلع البروتوكول كله بمراحله بدل خطة أسبوع — لأن مريض الأسبوع الأول مايقدرش يبلع مهروس، ومريض الشهر السادس السوائل الصافية بتجوّعه.' if is_ar else "Without this number the full protocol is shown instead of a week's plan — a week-1 patient cannot swallow pureed food, and clear liquids would starve a six-month patient." }}
+      </div>
+    </div>
+  
+    </div>
+  </section>
+
+  {% endif %}
+  <!-- ═══════════ المطبخ ═══════════ -->
+  <section class="wz-card">
+    <h2 class="wz-card-title">
+      {{ 'اختر المطبخ المفضل' if is_ar else 'Preferred Cuisine' }}</h2>
+    <div class="wz-card-body">    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:9px">
+      {% for cul in [('مصري','🇪🇬','Egyptian'),('خليجي','🇸🇦','Gulf'),('شامي','🇱🇧','Levantine'),('مغربي','🇲🇦','Moroccan'),('عالمي','🌍','International')] %}
+      <label class="nx-opt">
+        <input type="radio" name="culture" value="{{ cul[0] }}" class="nx-opt-in culture-radio"
+               {% if prev.culture == cul[0] or (not prev.culture and loop.first) %}checked{% endif %}>
+        <span class="nx-opt-b">
+          <span class="nx-opt-ic" aria-hidden="true">{{ cul[1] }}</span>
+          <span class="nx-opt-tx">
+            <span class="nx-opt-t">{{ cul[0] if is_ar else cul[2] }}</span>
+          </span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    {# ‏عنوان فوق الجدول في الورقة (الدكتور، ١٣ ديسمبر): "أختار أكتب إيه
+       من فوق low carb ولا low fat ولا متوسط كارب". كتابة بس -- مابيغيّرش
+       الأكل؛ الأكل من النظام اللي فوق. #}
+    <fieldset class="gen-seg">
+      <legend class="form-label">{{ 'عنوان الورقة' if is_ar else 'Sheet title' }}</legend>
+      <div class="gen-seg-row">
+      {% for v, lab in [('', 'بدون عنوان' if is_ar else 'No title'), ('Low Carb','Low Carb'), ('Moderate Carb','Moderate Carb'), ('Low Fat','Low Fat')] %}
+        <label class="gen-seg-opt"><input type="radio" name="sheet_title" value="{{ v }}"
+          {% if (prev.sheet_title or '') == v %}checked{% endif %}><span>{{ lab }}</span></label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    </div>
+  </section>
   </div>
 
-  <div class="wz-step" data-step="1">
+
+  <div class="wz-step" data-step="client">
+  <div class="gen-sec-head" id="sec-client"><span class="gen-num" aria-hidden="true">2</span><h2>{{ 'العميل والهدف' if is_ar else 'Client & target' }}</h2></div>
   <!-- ═══════════ بيانات العميل ═══════════ -->
   <section class="wz-card">
     <h2 class="wz-card-title">{{ 'بيانات العميل' if is_ar else 'Client Data' }}</h2>
@@ -315,198 +513,8 @@
   </div>
 
 
-  <div class="wz-step" data-step="2">
-  <!-- ═══════════ المطبخ ═══════════ -->
-  <section class="wz-card">
-    <h2 class="wz-card-title">
-      {{ 'اختر المطبخ المفضل' if is_ar else 'Preferred Cuisine' }}</h2>
-    <div class="wz-card-body">    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:9px">
-      {% for cul in [('مصري','🇪🇬','Egyptian'),('خليجي','🇸🇦','Gulf'),('شامي','🇱🇧','Levantine'),('مغربي','🇲🇦','Moroccan'),('عالمي','🌍','International')] %}
-      <label class="nx-opt">
-        <input type="radio" name="culture" value="{{ cul[0] }}" class="nx-opt-in culture-radio"
-               {% if prev.culture == cul[0] or (not prev.culture and loop.first) %}checked{% endif %}>
-        <span class="nx-opt-b">
-          <span class="nx-opt-ic" aria-hidden="true">{{ cul[1] }}</span>
-          <span class="nx-opt-tx">
-            <span class="nx-opt-t">{{ cul[0] if is_ar else cul[2] }}</span>
-          </span>
-        </span>
-      </label>
-      {% endfor %}
-    </div>
-  
-    </div>
-  </section>
-
-
-
-  <!-- ═══════════ نظام التغذية ═══════════ -->
-  {% if diet_plans %}
-  <section class="wz-card">
-    <h2 class="wz-card-title">{{ 'نظام الأكل' if is_ar else 'Eating System' }}</h2>
-    <div class="wz-card-body">    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:9px">
-      {# ‏أول حرف من الاسم كأيقونة كان بيتكرر ("ص" للصيامين، "ن" للتقليدي
-         وللتكميم) و"5" و"P" كانوا شكلهم غلطة. فرمز لكل نظام -- مكتوب هنا
-         صريح لأن diet_plans مالهاش خانة رمز، ومفتاح مش في القايمة بياخد
-         الافتراضي بدل ما يطلع فاضي.
-
-         إيموجي مش Font Awesome عن قصد: الخط بيتحمّل من CDN، ولو فشل (شبكة
-         بطيئة، مانع إعلانات، الـCDN نفسه واقع) الـ11 كارت بيبانوا مربعات
-         فاضية. وباقي المجموعتين إيموجي أصلاً، فده بيوحّد الشكل كمان. #}
-      {% set sys_icons = {
-        'standard':'utensils', 'two_meals':'clock', 'five_meals':'sandwich',
-        'intermittent_16_8':'clock', 'intermittent_18_6':'clock',
-        'ramadan':'moon', 'workout':'dumbbell', 'low_carb':'leaf',
-        'keto':'fish', 'chemical':'flask-conical', 'sleeve':'stethoscope',
-        'low_carb_program':'clipboard-list', 'low_fat':'scale', 'dash':'heart-pulse',
-        'detox':'cup-soda', 'kids':'cookie', 'breast_feeding':'milk',
-        'vegan':'carrot', 'lacto_vegetarian':'milk',
-        'lacto_ovo_vegetarian':'egg', 'ovo_vegetarian':'egg',
-        'optitect':'dna'
-      } %}
-    {# ═══ ليه مجموعتين ═══════════════════════════════════════════════
-       ٢٢ نظام في قايمة واحدة، والدكتور بينزّل فيهم كل زيارة عشان يدوس
-       على واحد هو عارفه. والفرق بينهم مش في الأهمية -- في **إمتى
-       بيتختار**:
-
-         فوق: شكل اليوم. بيتختار لأي عميل (تقليدي، وجبتين، صيام، رمضان).
-         تحت: برنامج بيتختار بسبب حالة العميل نفسه -- تكميم، أطفال،
-              رضاعة، نباتي، ضغط، كبد. لو العميل مش الحالة دي، السطر
-              مالوش لازمة النهاردة.
-
-       ‏والمجموعة التحتانية **بتتفتح لوحدها** لو النظام المختار جواها
-       (الجافاسكريبت تحت) -- غير كده الدكتور يفتح الصفحة لعميل تكميم
-       ومايلاقيش اختياره. #}
-    {% set by_case = ['chemical','sleeve','kids','breast_feeding','vegan',
-                      'lacto_vegetarian','lacto_ovo_vegetarian',
-                      'ovo_vegetarian','dash','detox','low_fat',
-                      'low_carb_program','optitect'] %}
-    {% for key, info in diet_plans.items() if key not in by_case %}
-      <label class="nx-opt">
-        <input type="radio" name="diet_plan_type" value="{{ key }}" class="nx-opt-in"
-               {% if prev.diet_plan_type == key or (not prev.diet_plan_type and loop.first) %}checked{% endif %}>
-        <span class="nx-opt-b">
-          <span class="nx-opt-ic" aria-hidden="true">{{ nxicon(sys_icons.get(key, 'salad'),17) }}</span>
-          <span class="nx-opt-tx">
-            <span class="nx-opt-t">{{ info.name if is_ar else (info.name_en or info.name) }}</span>
-            <span class="nx-opt-s">{{ info.description if is_ar else (info.description_en or info.description) }}</span>
-            {# ‏سطر المرجع: الدكتور بعت كتب محفوظة الحقوق عشان أبني منها،
-               والبديل إن كل برنامج يقول المرجع المنشور اللي ماشي عليه --
-               سند يقدر يكتبه على الورقة ويوريه لعميل. #}
-            {# ‏إيموجي مش Font Awesome، زي باقي الكارت: الخط بيتحمّل من CDN
-               ولو فشل الكروت بتبان مربعات فاضية -- وفيه اختبار بيمنعها. #}
-            {% set src = info.source if is_ar else (info.source_en or info.source) %}
-            {% if src %}
-            <span class="nx-opt-src"><span aria-hidden="true">{{ nxicon('file-text',12) }}</span> {{ src }}</span>
-            {% endif %}
-          </span>
-        </span>
-      </label>
-      {% endfor %}
-    </div>
-
-    <details class="wz-fold" id="dpFold">
-      <summary>
-        <span>{{ 'برامج حسب حالة العميل' if is_ar else 'Programs for a specific case' }}</span>
-        <b>{{ 'تكميم · أطفال · نباتي · وغيرها' if is_ar
-              else 'Sleeve · kids · vegetarian · more' }}</b>
-      </summary>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:9px;margin-top:12px">
-      {% for key, info in diet_plans.items() if key in by_case %}
-        <label class="nx-opt">
-          <input type="radio" name="diet_plan_type" value="{{ key }}" class="nx-opt-in"
-                 {% if prev.diet_plan_type == key %}checked{% endif %}>
-          <span class="nx-opt-b">
-            <span class="nx-opt-ic" aria-hidden="true">{{ nxicon(sys_icons.get(key, 'salad'),17) }}</span>
-            <span class="nx-opt-tx">
-              <span class="nx-opt-t">{{ info.name if is_ar else (info.name_en or info.name) }}</span>
-              <span class="nx-opt-s">{{ info.description if is_ar else (info.description_en or info.description) }}</span>
-              {% set src = info.source if is_ar else (info.source_en or info.source) %}
-              {% if src %}
-              <span class="nx-opt-src"><span aria-hidden="true">{{ nxicon('file-text',12) }}</span> {{ src }}</span>
-              {% endif %}
-            </span>
-          </span>
-        </label>
-      {% endfor %}
-      </div>
-    </details>
-
-    {# ═══ الرياضي ═══════════════════════════════════════════════════
-       ‏مطوي بالقصد: أغلب العملاء مش رياضيين، والخانات دي تفضل مقفولة
-       فالصفحة ما تكبرش. ولو اتفتحت واتختارت رياضة، الأهداف بتتحسب من
-       بيانات منشورة (ACSM 2016 للكارب، ISSN 2017 للبروتين) بدل الرقم
-       العام، وبيظهر معاها مؤشر توفّر الطاقة في المعاينة. #}
-    <details class="wz-fold" id="spFold">
-      <summary>
-        <span>{{ 'رياضي؟' if is_ar else 'An athlete?' }}</span>
-        <b id="spSum">{{ 'لأ' if is_ar else 'No' }}</b>
-      </summary>
-      <div class="grid-2" style="margin-top:12px">
-        <div class="form-group" style="margin:0">
-          <label class="form-label" for="spSport">{{ 'الرياضة' if is_ar else 'Sport' }}</label>
-          <select class="form-select" name="sport" id="spSport">
-            <option value="">{{ 'مش رياضي' if is_ar else 'Not an athlete' }}</option>
-            {% for key, names in sports.items() %}
-            <option value="{{ key }}" {% if prev.sport == key %}selected{% endif %}>{{ names[0] if is_ar else names[1] }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label" for="spLoad">{{ 'حجم التمرين' if is_ar else 'Training load' }}</label>
-          <select class="form-select" name="training_load" id="spLoad">
-            {% for key, names in training_loads.items() %}
-            <option value="{{ key }}" {% if prev.training_load == key or (not prev.training_load and key == 'moderate') %}selected{% endif %}>{{ names[0] if is_ar else names[1] }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
-      <div class="grid-2" style="margin-top:10px">
-        <div class="form-group" style="margin:0">
-          <label class="form-label" for="spDays">{{ 'أيام التمرين في الأسبوع' if is_ar else 'Training days a week' }}</label>
-          <input class="form-input" type="number" step="any" min="0" max="7"
-                 name="training_days" id="spDays" value="{{ prev.training_days or 4 }}">
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label" for="spHours">{{ 'ساعات التمرين في اليوم' if is_ar else 'Training hours a day' }}</label>
-          <input class="form-input" type="number" step="any" min="0" max="12"
-                 name="training_hours" id="spHours" value="{{ prev.training_hours or 1 }}">
-        </div>
-      </div>
-      <div class="wz-fold-note">
-        {{ 'الكارب والبروتين بيتحسبوا من بيانات ACSM 2016 وISSN 2017، ومؤشر توفّر الطاقة بيظهر في المعاينة لو نسبة الدهون متسجّلة.'
-           if is_ar else
-           'Carbs and protein follow ACSM 2016 and ISSN 2017, and the energy-availability marker shows in the preview when body fat is recorded.' }}
-      </div>
-    </details>
-
-    {# ‏بروتوكول التكميم مالوش معنى من غير الرقم ده: المرحلة بتتحدد بعدد
-       الأسابيع، ومن غيره الملف بيعرض البروتوكول كله بدل خطة أسبوع فعلي.
-       الخانة بتظهر بس لما النظام ده يتختار. #}
-    <div id="sleeveWeeksBox" style="display:none;background:var(--nx-info-bg);border:1.5px solid var(--nx-info-line);border-radius:10px;padding:12px;margin-top:10px">
-      <label class="form-label" for="sleeveWeeks">
-        {{ nxicon('calendar-days',15) }}
-        {{ 'عدّ الأسابيع اللي فاتت على العملية' if is_ar else 'Weeks elapsed since surgery' }}
-      </label>
-      <input class="form-input" type="number" step="1" min="1" max="520"
-             name="sleeve_weeks" id="sleeveWeeks"
-             value="{{ prev.sleeve_weeks or '' }}"
-             placeholder="{{ 'مثلاً: 3' if is_ar else 'e.g. 3' }}">
-      <div style="font-size:11px;color:var(--nx-ink);margin-top:6px">
-        {{ 'من غير الرقم ده هيطلع البروتوكول كله بمراحله بدل خطة أسبوع — لأن مريض الأسبوع الأول مايقدرش يبلع مهروس، ومريض الشهر السادس السوائل الصافية بتجوّعه.' if is_ar else "Without this number the full protocol is shown instead of a week's plan — a week-1 patient cannot swallow pureed food, and clear liquids would starve a six-month patient." }}
-      </div>
-    </div>
-  
-    </div>
-  </section>
-
-  {% endif %}
-
-
-  </div>
-
-
-  <div class="wz-step" data-step="3">
+  <div class="wz-step" data-step="health">
+  <div class="gen-sec-head" id="sec-health"><span class="gen-num" aria-hidden="true">3</span><h2>{{ 'الحالات والأدوية' if is_ar else 'Conditions & medications' }}</h2></div>
   <!-- ═══════════ الأمراض ═══════════ -->
   <section class="wz-card">
     <h2 class="wz-card-title">{{ 'الحالات المرضية' if is_ar else 'Medical Conditions' }}
@@ -646,7 +654,8 @@
   </div>
 
 
-  <div class="wz-step" data-step="4">
+  <div class="wz-step" data-step="prefs">
+  <div class="gen-sec-head" id="sec-prefs"><span class="gen-num" aria-hidden="true">4</span><h2>{{ 'تفضيلات العميل' if is_ar else 'Preferences' }}</h2></div>
   <!-- ═══════════ الأكلات المفضلة ═══════════ -->
   <section class="wz-card">
     <h2 class="wz-card-title">{{ 'الأكلات المفضلة عند العميل' if is_ar else 'Favorite Foods' }}</h2>
@@ -703,24 +712,30 @@
 
 
   </div>
-  <div class="wz-foot">
-    <button type="button" class="wz-btn" id="wzPrev">
-      {{ nxicon('arrow-right',15) }}
-      {{ 'السابق' if is_ar else 'Back' }}
-    </button>
-    <div class="spacer"></div>
-    {# ‏زرار التوليد موجود دايماً، مش في الخطوة الأخيرة بس: لو الدكتور عارف
-       إن الباقي مش محتاج تغيير، مايستحقش يدوس "التالي" تلات مرات. #}
-    <button type="submit" class="btn btn-success" id="wzSubmit"
-            style="font-size:15.5px;padding:13px 26px">
-      {{ nxicon('sparkles',16) }}
-      {{ 'ولّد الخطة' if is_ar else 'Generate plan' }}
-    </button>
-    <button type="button" class="wz-btn wz-btn-go" id="wzNext">
-      {{ 'التالي' if is_ar else 'Next' }}
-      {{ nxicon('arrow-left',15) }}
-    </button>
-  </div>
+  </div>{# gen-main #}
+  <aside class="gen-rail" aria-label="{{ 'ملخص البرنامج' if is_ar else 'Program summary' }}">
+    <div class="gen-rail-card">
+      <div class="gen-rail-k">{{ 'الملخص' if is_ar else 'Summary' }}</div>
+      <dl class="gen-sum">
+        <div><dt>{{ 'النظام' if is_ar else 'System' }}</dt><dd id="sumSys">—</dd></div>
+        <div><dt>{{ 'عنوان الورقة' if is_ar else 'Sheet title' }}</dt><dd id="sumTitle">—</dd></div>
+        <div><dt>{{ 'المطبخ' if is_ar else 'Cuisine' }}</dt><dd id="sumCul">—</dd></div>
+        <div><dt>{{ 'الهدف' if is_ar else 'Target' }}</dt><dd id="sumGoal">—</dd></div>
+        <div><dt>{{ 'الحالات' if is_ar else 'Conditions' }}</dt><dd id="sumCond">—</dd></div>
+      </dl>
+      <nav class="gen-jump" aria-label="{{ 'أقسام الصفحة' if is_ar else 'Page sections' }}">
+        <a class="wz-tab" href="#sec-system"><span class="wz-num">1</span>{{ 'النظام والورقة' if is_ar else 'System & sheet' }}</a>
+        <a class="wz-tab" href="#sec-client"><span class="wz-num">2</span>{{ 'العميل والهدف' if is_ar else 'Client & target' }}</a>
+        <a class="wz-tab" href="#sec-health"><span class="wz-num">3</span>{{ 'الحالات والأدوية' if is_ar else 'Conditions & medications' }}</a>
+        <a class="wz-tab" href="#sec-prefs"><span class="wz-num">4</span>{{ 'تفضيلات العميل' if is_ar else 'Preferences' }}</a>
+      </nav>
+      <button type="submit" class="btn btn-success" id="wzSubmit">
+        {{ nxicon('sparkles',16) }}
+        {{ 'ولّد الخطة' if is_ar else 'Generate plan' }}
+      </button>
+    </div>
+  </aside>
+  </div>{# gen-wrap #}
 </form>
 
 <style>
@@ -747,8 +762,41 @@
   .wz-tab.done .wz-num::after { content:"✓" }
   .wz-tab.done .wz-num > span { display:none }
 
-  .wz-step { display:none }
-  .wz-step.active { display:block }
+  /* ‏صفحة واحدة: الأقسام الأربعة تحت بعض، وعمود جنبي ثابت فيه الملخص
+     وزرار التوليد. على الموبايل العمود بيبقى شريط تحت فيه الزرار. */
+  .gen-wrap { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:20px; align-items:start }
+  .gen-main { min-width:0 }
+  .wz-step { margin-bottom:26px; scroll-margin-top:84px }
+  .gen-sec-head { display:flex; align-items:center; gap:10px; margin:0 0 12px; scroll-margin-top:84px }
+  .gen-sec-head h2 { margin:0; font-size:19px; font-weight:800; color:var(--nx-ink) }
+  .gen-num { inline-size:28px; block-size:28px; border-radius:50%; display:grid; place-items:center;
+             background:var(--nx-ink); color:var(--nx-surface,#fff); font-size:13px; font-weight:800 }
+  .gen-rail { position:sticky; inset-block-start:78px }
+  .gen-rail-card { background:var(--white); border:1.5px solid var(--gray-2); border-radius:16px;
+                   padding:16px; box-shadow:0 2px 10px rgba(0,0,0,.04) }
+  .gen-rail-k { font-size:12px; font-weight:800; color:var(--nx-muted); margin-bottom:8px }
+  .gen-sum { margin:0 0 12px; display:grid; gap:7px }
+  .gen-sum > div { display:flex; justify-content:space-between; gap:10px; font-size:13px }
+  .gen-sum dt { color:var(--nx-muted); font-weight:600 }
+  .gen-sum dd { margin:0; color:var(--nx-ink); font-weight:800; text-align:end }
+  .gen-jump { display:grid; gap:6px; margin-bottom:14px; border-block-start:1px solid var(--gray-2); padding-block-start:12px }
+  .gen-jump .wz-tab { text-decoration:none; padding:8px 10px; font-size:13px; font-weight:700 }
+  .gen-jump .wz-num { flex:0 0 22px; height:22px; font-size:11.5px }
+  #wzSubmit { inline-size:100%; justify-content:center; font-size:15.5px; padding:13px 20px }
+  .gen-seg { border:0; margin:14px 0 0; padding:0 }
+  .gen-seg legend { padding:0; margin-bottom:6px }
+  .gen-seg-row { display:inline-flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:12px; background:var(--nx-surface-2) }
+  .gen-seg-opt { position:relative; cursor:pointer }
+  .gen-seg-opt input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer }
+  .gen-seg-opt span { display:block; padding:8px 14px; border-radius:9px; font-size:13.5px; font-weight:700; color:var(--nx-muted) }
+  .gen-seg-opt input:checked + span { background:var(--white); color:var(--nx-ink); box-shadow:0 1px 4px rgba(0,0,0,.12) }
+  .gen-seg-opt input:focus-visible + span { outline:2px solid var(--nx-ink-2); outline-offset:2px }
+  @media (max-width: 1100px) {
+    .gen-wrap { grid-template-columns:minmax(0,1fr) }
+    .gen-rail { position:sticky; inset-block-start:auto; inset-block-end:0; z-index:20 }
+    .gen-rail-card { padding:10px 12px; border-radius:16px 16px 0 0 }
+    .gen-rail-k, .gen-sum, .gen-jump { display:none }
+  }
   .wz-card { background:var(--white); border:1.5px solid var(--gray-2);
              border-radius:16px; box-shadow:0 2px 10px rgba(0,0,0,.04);
              margin-bottom:12px; overflow:hidden }
@@ -1331,41 +1379,42 @@
 // الإرسال عادي. ده اللي بيخلي "ولّد الخطة" شغال من أي خطوة.
 (function(){
   const steps = [...document.querySelectorAll('.wz-step')];
-  const tabs  = [...document.querySelectorAll('.wz-tab')];
-  const prev  = document.getElementById('wzPrev');
-  const next  = document.getElementById('wzNext');
   if (!steps.length) return;
-  let at = 0;
 
-  function show(i){
-    at = Math.max(0, Math.min(steps.length - 1, i));
-    steps.forEach((s, k) => s.classList.toggle('active', k === at));
-    tabs.forEach((t, k) => {
-      t.classList.toggle('active', k === at);
-      t.classList.toggle('done', k < at);
-    });
-    prev.style.visibility = at === 0 ? 'hidden' : 'visible';
-    next.style.visibility = at === steps.length - 1 ? 'hidden' : 'visible';
-    // ‏الرجوع لفوق: لو الخطوة اللي جاية أطول، الدكتور كان بيلاقي نفسه في
-    // نصها. بس بدون smooth لأنها بتحس بالبطء مع كل دوسة.
-    window.scrollTo({ top: 0 });
-  }
+  // ‏الصفحة بقت واحدة، فمافيش خطوة تتفتح. الدالة فاضلة عشان reveal تحت.
+  function show(){}
 
-  tabs.forEach((t, k) => t.addEventListener('click', () => show(k)));
-  prev.addEventListener('click', () => show(at - 1));
-  next.addEventListener('click', () => show(at + 1));
-
-  // ‏لو الدكتور دوس Enter في خانة، المتصفح بيبعت الفورم. في wizard ده
-  // غالباً مش اللي هو قاصده وهو لسه في خطوة 1، فبناخده للخطوة اللي بعدها.
+  // ‏Enter في خانة كان بيوديك للخطوة اللي بعدها. دلوقتي كله في صفحة واحدة،
+  // وEnter في خانة رقم بالغلط كان هيولّد الخطة قبل ما الدكتور يخلّص.
   document.querySelectorAll('.wz-step input').forEach(function(el){
     if (el.type === 'checkbox' || el.type === 'radio') return;
     el.addEventListener('keydown', function(ev){
-      if (ev.key === 'Enter' && at < steps.length - 1){
-        ev.preventDefault();
-        show(at + 1);
-      }
+      if (ev.key === 'Enter') ev.preventDefault();
     });
   });
+
+  // ‏الملخص اللي في العمود الجنبي: بيتحدّث مع كل اختيار.
+  const sumEl = id => document.getElementById(id);
+  function pickedText(name){
+    const r = document.querySelector('input[name="' + name + '"]:checked');
+    if (!r) return '—';
+    const lab = r.closest('label');
+    const t = lab && (lab.querySelector('.nx-opt-t') || lab.querySelector('span'));
+    return (t ? t.textContent : r.value).trim() || '—';
+  }
+  function refreshSummary(){
+    if (!sumEl('sumSys')) return;
+    sumEl('sumSys').textContent = pickedText('diet_plan_type');
+    sumEl('sumTitle').textContent = pickedText('sheet_title');
+    sumEl('sumCul').textContent = pickedText('culture');
+    const g = document.getElementById('goalField');
+    sumEl('sumGoal').textContent = pickedText('goal_type') + (g && g.value ? ' · ' + g.value + ' kcal' : '');
+    const n = document.querySelectorAll('input[name="symptoms"]:checked').length;
+    sumEl('sumCond').textContent = n ? String(n) : '—';
+  }
+  document.addEventListener('change', refreshSummary);
+  document.addEventListener('input', function(e){ if (e.target.id === 'goalField') refreshSummary(); });
+  refreshSummary();
 
   // ‏لو حقل مطلوب فاضي أو قيمته مرفوضة، المتصفح بيرفض الإرسال والدكتور
   // مايشوفش سبب. فبنمسك الرفض ونوديه للحقل ونركّز عليه.
@@ -1382,7 +1431,7 @@
   // ‏بنظهّر الحقل: خطوته، وأي صندوق <details> مطوي هو جواه.
   function reveal(el){
     const owner = el.closest('.wz-step');
-    if (owner) show(steps.indexOf(owner));
+    if (owner) show(steps.indexOf(owner));   // ‏صفحة واحدة: مابتعملش حاجة
     let box = el.closest('details:not([open])');
     while (box) { box.open = true; box = box.closest('details:not([open])'); }
     if (el.scrollIntoView) el.scrollIntoView({block:'center'});
@@ -1409,7 +1458,6 @@
     if (bad.reportValidity) bad.reportValidity();
   });
 
-  show(0);
 })();
 
 const h=document.getElementById('hField'),w=document.getElementById('wField');
