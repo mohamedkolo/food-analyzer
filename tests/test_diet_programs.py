@@ -409,7 +409,8 @@ def test_the_clean_table_is_the_company_sheet_s_shape():
             for c in re.findall(r"<th[^>]*>(.*?)</th>", head.group(1))]
     # ‏خانة الركن "الوجبة / اليوم" زي ورقة IR Formula 1 (١٢ ديسمبر)
     assert "اليوم" in cols[0] or cols[0] == "Day", cols
-    for label in ("الفطار", "الغداء", "العشاء", "سناك"):
+    # ‏أسامي الأعمدة أسامي ورقة IR Formula 1 (١٣ ديسمبر)
+    for label in ("الافطار", "الغداء", "العشاء", "وجبة خفيفة"):
         assert label in cols, (label, cols)
     rows = re.findall(r'<tr>(<td class="dcell".*?)</tr>', html, re.S)
     assert len(rows) == 7, len(rows)

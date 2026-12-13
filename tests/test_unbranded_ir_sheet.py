@@ -112,6 +112,29 @@ def test_the_unbranded_sheet_is_still_one_page():
         assert len(pdfium.PdfDocument(pdf)) == 1
 
 
+def test_the_columns_follow_the_ir_order_and_names():
+    """‏الدكتور (١٣ ديسمبر): "السناك بعد الفطار" -- زي الورقة: الافطار،
+    وجبة خفيفة، الغداء، العشاء."""
+    import re
+    html = _page(BASE, True)
+    head = re.search(r"<thead><tr>(.*?)</tr></thead>", html, re.S).group(1)
+    cols = [re.sub(r"<[^>]+>", "", c).strip()
+            for c in re.findall(r"<th[^>]*>(.*?)</th>", head)][1:]
+    assert cols == ["الافطار", "وجبة خفيفة", "الغداء", "العشاء"], cols
+    # ‏والخانات ماشية مع العناوين: أول صف، تاني خانة = السناك
+    branded = _page(BASE, False)
+    assert "سناك" in branded, "‏النسخة اللي باسم العيادة اتغيّرت"
+
+
+def test_the_notes_are_written_like_the_docx_footer():
+    """‏"التعليمات تكون مكتوبة بنفس الطريقة بالظبط... شفافة": فوتر الوورد
+    غامق ١٠pt (≈١٣px)، وبيبان باهت في الوورد."""
+    html = _page(BASE, True)
+    css = html.split("</style>")[0]
+    assert ".irnotes li { font-size:13.3px" in css
+    assert "color:#7f7f7f" in css
+
+
 if __name__ == "__main__":
     import traceback
     ok = bad = 0
