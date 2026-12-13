@@ -244,6 +244,47 @@ def test_dashboard_uses_the_prompt_colours():
     assert "--dx-ink:#0B0B0C" in html and "--dx-accent:#FF6A1A" in html
 
 
+# ═══ شكل "مش معمول بالـAI" (ريل حمزة الجيلاني، ١٣ ديسمبر) ═══
+# ‏صاحب المشروع بعت ريل بـ٥ علامات إن الداشبورد معمول بالـAI ووافق
+# نصلّح اللي فيهم عندنا: ظل على كل كارت، زوايا ٢٠px، كروت بتترفع
+# بالماوس وهي مش لينكات، وأيقونات في مربعات جنب الأرقام.
+
+def _dash_css():
+    html = _as(ADMIN).get("/dashboard").get_data(as_text=True)
+    start = html.index(".dash{--dx-ink")
+    return html, html[start:html.index("</style>", start)]
+
+
+def test_cards_have_a_thin_line_not_a_shadow():
+    _, css = _dash_css()
+    assert "box-shadow" not in css, re.findall(r"[^}]*box-shadow[^}]*", css)
+
+
+def test_card_corners_are_small():
+    _, css = _dash_css()
+    for cls in ("dash-card", "dash-hero", "dash-plan"):
+        rule = re.search(r"\." + cls + r"\{[^}]*\}", css).group(0)
+        r = int(re.search(r"border-radius:(\d+)px", rule).group(1))
+        assert r <= 12, rule
+
+
+def test_cards_that_are_not_links_do_not_lift():
+    _, css = _dash_css()
+    assert not re.search(r"\.dash-(card|plan):hover", css), css
+
+
+def test_the_number_strip_has_no_icon_boxes():
+    html, _ = _dash_css()
+    strip = html[html.index('<div class="nx-strip">'):]
+    strip = strip[:strip.index('<div class="dash-grid">')]
+    assert "nx-ic" not in strip, strip[:400]
+
+
+def test_strip_numbers_keep_a_fixed_width():
+    _, css = _dash_css()
+    assert re.search(r"\.dash \.nx-n\{[^}]*tabular-nums", css), "no tabular-nums on .nx-n"
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in list(globals().items())
              if n.startswith("test_") and callable(f)]
