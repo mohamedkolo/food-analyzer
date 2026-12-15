@@ -902,7 +902,9 @@ async function nxEnablePush(){
   // زيارة، فوق لينك "اعرف الخدمة" في الرئيسية وفوق نتيجة المحلل. زائر
   // لسه مايعرفش الموقع مش هيثبّته، فبقى يستنى الزيارة التانية، ومايطلعش
   // خالص في الصفحتين دول.
-  if (location.pathname === '/' || location.pathname === '/whey') return;
+  // ‏ومراجعة ١٥ ديسمبر: كان بيطلع أول ما العميل يسجّل دخول، فوق لوحة
+  // التحكم اللي جاي يشتغل فيها. بيفضل يطلع في باقي الصفحات.
+  if (['/', '/whey', '/dashboard'].includes(location.pathname)) return;
   const seenBefore = localStorage.getItem('pwaSeen');
   localStorage.setItem('pwaSeen', '1');
   if (!seenBefore) return;

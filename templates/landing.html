@@ -182,6 +182,22 @@
     .sc3-cap-hero { padding-top: 52vh; }
     .sc3-hero-acts { margin-top: 14px; row-gap: 8px; }
   }
+  /* ‏مراجعة ١٥ ديسمبر: الخدمة والسعر كانوا بعد المشهد كله (٥ شاشات على
+     الموبايل). البلوك ده بيعدّي فوق المشهد في تاني شاشة وبعدين يكمّل لفوق. */
+  .sc3-quick { display: none; position: absolute; top: 100vh; inset-inline: 5vw; z-index: 8; }
+  @media (max-width: 760px) {
+    .sc3-quick { display: block;
+      padding: 20px; border-radius: 16px; background: #15171bf2; border: 1px solid rgba(255,255,255,.1);
+      color: #fff; text-align: start; }
+    .sc3-quick h2 { font-size: 20px; font-weight: 900; margin: 0 0 6px; }
+    .sc3-quick p { color: #b7bcc2; font-size: 14px; font-weight: 700; line-height: 1.8; margin: 0; }
+    .sc3-quick ul { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+    .sc3-quick li { display: flex; justify-content: space-between; gap: 12px; font-weight: 800; font-size: 14px;
+      padding-block-end: 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .sc3-quick li b { color: var(--green); white-space: nowrap; }
+    .sc3-quick-acts { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .sc3-quick-acts a:last-child { color: var(--green); font-weight: 800; font-size: 14px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .sc3-hint { animation: none; }
   }
@@ -241,6 +257,22 @@
 
       <div class="sc3-hint" id="hint">↓</div>
     </div>
+
+    {% set pr = pricing %}
+    <aside class="sc3-quick" id="quickService" aria-labelledby="qs-title">
+      <h2 id="qs-title">{{ t('خطتك الغذائية مع د. محمد','Your meal plan with Dr. Mohamed') }}</h2>
+      <p>{{ t('خطة على حالتك وتحاليلك، ومتابعة كل أسبوع.','A plan built on your condition and labs, with weekly follow-up.') }}</p>
+      <ul>
+        {% for key in ('consultation', 'single_plan', 'monthly_subscription') %}
+        <li><span>{{ t(pr[key].name, pr[key].name_en) }}</span>
+          <b>{{ t('%d جنيه' % (pr[key].prices.EGP // 100), 'EGP %d' % (pr[key].prices.EGP // 100)) }}</b></li>
+        {% endfor %}
+      </ul>
+      <div class="sc3-quick-acts">
+        <a class="sc3-btn" href="/book">{{ t('احجز استشارة','Book a consultation') }}</a>
+        <a href="/pricing">{{ t('تفاصيل الأسعار','Pricing details') }}</a>
+      </div>
+    </aside>
   </section>
 
   {# ‏الخدمة نفسها: الزائر الجديد كان بيشوف لوجو وباركود بس، ومفيش كلمة عن
