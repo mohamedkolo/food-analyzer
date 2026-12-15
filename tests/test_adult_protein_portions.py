@@ -102,6 +102,38 @@ def test_the_calories_stay_on_target_after_the_trim():
                 seed, day["day"], day["total_cal"], want)
 
 
+# ‏تقييم ١٥ ديسمبر: ٥ عملا × أسبوعين، البروتين طلع ٢٢٪ فوق الهدف في
+# المتوسط. دول ٤ منهم: تخسيس راجل وست، وزن تقيل على ١٫٢ جم/كجم، وتضخيم.
+_CLIENTS = (
+    {},
+    dict(age="28", gender="أنثى", height="160", weight="75", bmi="29.3",
+         tdee="2000", goal_cal="1500", protein_per_kg="1.2"),
+    dict(age="45", height="178", weight="110", bmi="34.7",
+         tdee="3000", goal_cal="2300", protein_per_kg="1.2"),
+    dict(age="22", height="180", weight="70", bmi="21.6", tdee="2600",
+         goal_cal="2900", goal_type="weight_gain", protein_per_kg="1.8"),
+)
+
+
+def test_protein_lands_near_target_across_clients_without_losing_calories():
+    """‏قبل الإصلاح: الوسيط ١٫٢٥ من الهدف والمتوسط ١٫٢٤. بعده ١٫١٤ و١٫١٧
+    (الهدف نفسه مسموح +١٠٪)، والسعرات ٥٠ يوم من ٥٠ جوه ±٥٪ (كانت ٤٨)."""
+    ratios, near = [], []
+    for over in _CLIENTS:
+        for seed in ("a1", "a2"):
+            d, plan = _week(seed, **over)
+            target = d["protein_basis"]["grams"]
+            for day in _computed(plan):
+                ratios.append(day["calc"]["computed_p"] / float(target))
+                want = day.get("target_cal") or day.get("goal_cal_day")
+                near.append(abs(day["calc"]["computed_cal"] - want) <= 0.05 * want)
+    ratios.sort()
+    median = ratios[len(ratios) // 2]
+    mean = sum(ratios) / len(ratios)
+    assert median <= 1.18 and mean <= 1.20, (round(median, 3), round(mean, 3))
+    assert sum(near) >= 0.95 * len(near), (sum(near), len(near))
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0
