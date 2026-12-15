@@ -658,6 +658,13 @@ ITEM_CAP_G = 200
 _ADULT_MIN_GRAMS = 100
 # ‏اللي مسموح يضيع من سعرات الوجبة بعد ما ترجع (تقريب لأقرب ١٠ جم).
 _LOST_OK = 40
+# ‏البيض بالعدد: أقل من بيضتين الطبق مابقاش طبق بيض.
+_MIN_COUNT = 2
+# ‏جم بروتين لكل ١٠٠ جم (أو للحبة) عشان الصنف يتحسب مصدر بروتين: الكوسة
+# والسلطة كثافتهم للسعرة عالية (~٠٫٠٧) فكانت بتتقص هي ومابتشيلش بروتين.
+_SOURCE_P = 5
+# ‏اليوم بعد القص يفضل جوه ٤٪ من سعراته (الحكم على الخطة ±٥٪).
+_CAL_OK = 0.04
 
 
 # ‏النشويات اللي السعرات بترجع فيها. أوسع من الكلى: البطاطس والبطاطا
@@ -669,34 +676,80 @@ def _give_back_adult(text, cal):
     return _give_back(text, cal, _ADULT_STARCH)
 
 
+_TSP_CAL = 44                 # ‏المعلقة الصغيرة في جدول الأكل
+
+
+def _add_oil_adult(text, cal, is_safe):
+    """‏زي _add_oil بس بالمعلقة الصغيرة: التقريب لأقرب معلقة كبيرة كان بيضيّع
+    لحد ٦٢ سعرة في كل وجبة، وفي يوم فيه ٣ وجبات اتقصّت ده كان ٨٪ من اليوم."""
+    import portion_scale as ps
+    if "زيت" in text:
+        return text, 0.0
+    tsp = min(_OIL_MAX * 3, int(round(cal / _TSP_CAL)))
+    if tsp < 1:
+        return text, 0.0
+    item = _OIL % (tsp // 3) if tsp % 3 == 0 else "🫒 زيت زيتون %d ملعقة صغيرة" % tsp
+    out = ps.add_item(text, item)
+    if not out or (is_safe and not is_safe(out)):
+        return text, 0.0
+    return out, _item_macros(item)[0]
+
+
+_BREAD = "🍞 خبز أسمر %dجم"
+_BREAD_CAL_G = 2.93           # ‏خبز أسمر في جدول الأكل: ٢٩٣ سعرة/١٠٠ جم
+_BREAD_MAX = 100              # ‏رغيف تقريبًا
+
+
+def _add_bread(text, cal, is_safe):
+    """‏وجبة مالهاش نشويات خالص (سمك + سلطة) كانت بتسيب البروتين زي ما هو:
+    مافيش مكان للسعرات غير معلقتين زيت. فبيتحط عيش أسمر لحد رغيف.
+    بيرجّع (النص, اللي اتحط)."""
+    import portion_scale as ps
+    from meal_database import normalize_ar
+    norm = normalize_ar(text)
+    if any(normalize_ar(w) in norm for words, _cap in _ADULT_STARCH for w in words):
+        return text, 0.0
+    grams = min(_BREAD_MAX, int(cal / _BREAD_CAL_G // 10) * 10)
+    if grams < 30:
+        return text, 0.0
+    out = ps.add_item(text, _BREAD % grams)
+    if not out or (is_safe and not is_safe(out)):
+        return text, 0.0
+    return out, _item_macros(_BREAD % grams)[0]
+
+
 def _room(text, is_safe):
-    """‏السعرات اللي الوجبة تقدر تاخدها: نشويات لحد سقفها + زيت."""
+    """‏السعرات اللي الوجبة تقدر تاخدها: نشويات لحد سقفها + عيش لو مافيش + زيت."""
     _t, starch = _give_back_adult(text, 1e6)
+    starch += _add_bread(text, 1e6, is_safe)[1]
     oil = 0.0
     if "زيت" not in text:
-        out = _add_oil(text, _OIL_MAX * _OIL_CAL, is_safe)[0]
+        out = _add_oil_adult(text, _OIL_MAX * _OIL_CAL, is_safe)[0]
         oil = _OIL_MAX * _OIL_CAL if out != text else 0.0
     return starch + oil
 
 
-def _meal_trim_body(text, over_p, is_safe):
+def _meal_trim_body(text, over_p, is_safe, min_density=_DENSE, lost_ok=_LOST_OK):
     """‏بيسقّف كل صنف بروتين على ITEM_CAP_G ويشيل over_p، على قد ما الوجبة
-    تقدر ترجّع السعرات في نفسها. (النص, اتشال بروتين)."""
+    تقدر ترجّع السعرات في نفسها. (النص, اتشال بروتين, سعرات ماترجعتش)."""
     import portion_scale as ps
-    room = _room(text, is_safe) + _LOST_OK
+    room = _room(text, is_safe) + lost_ok
     removed_p = removed_cal = 0.0
     dense = []
     for it in ps.meal_items(text):
-        if it["unit"] not in ("جم", "جرام") or not it["qty"]:
+        if it["unit"] not in ("جم", "جرام", "") or not it["qty"]:
             continue
         cal, p = _item_macros(it["text"])
-        if cal > 0 and p / cal >= _DENSE:
+        per = p / float(it["qty"]) * (100 if it["unit"] else 1)
+        if cal > 0 and p / cal >= min_density and per >= _SOURCE_P:
             dense.append((p, cal, it))
     for p, cal, it in sorted(dense, key=lambda x: -x[0]):
         qty = float(it["qty"])
-        cut = max(qty - ITEM_CAP_G, (over_p - removed_p) * qty / p)
-        cut = min(cut, qty - _ADULT_MIN_GRAMS, (room - removed_cal) * qty / cal)
-        cut = int(cut // 10) * 10
+        grams = it["unit"] != ""
+        cap, floor, step = (ITEM_CAP_G, _ADULT_MIN_GRAMS, 10) if grams else (qty, _MIN_COUNT, 1)
+        cut = max(qty - cap, (over_p - removed_p) * qty / p)
+        cut = min(cut, qty - floor, (room - removed_cal) * qty / cal)
+        cut = int(cut // step) * step
         if cut <= 0:
             continue
         out = ps.set_item_qty(text, it["index"], int(qty - cut))
@@ -706,34 +759,93 @@ def _meal_trim_body(text, over_p, is_safe):
         removed_p += p * cut / qty
         removed_cal += cal * cut / qty
     if removed_cal <= 0:
-        return text, 0.0
+        return text, 0.0, 0.0
     text, back = _give_back_adult(text, removed_cal)
-    if removed_cal - back >= _OIL_CAL / 2:
-        text, oil = _add_oil(text, removed_cal - back, is_safe)
-    return text, removed_p
+    text, bread = _add_bread(text, removed_cal - back, is_safe)
+    back += bread
+    if removed_cal - back >= _TSP_CAL / 2:
+        text, oil = _add_oil_adult(text, removed_cal - back, is_safe)
+        back += oil
+    return text, removed_p, removed_cal - back
+
+
+def _day_cal(day, slots):
+    return sum(_item_macros(day[k])[0] for k in slots)
+
+
+def _meal_p(day, slots):
+    return dict((k, _item_macros(day[k])[1]) for k in slots)
 
 
 def trim_protein(day, target_p, slack=0.10, is_safe=None):
     """‏بيقرّب بروتين اليوم من target_p (+١٠٪) ويسقّف الصنف الواحد، والقص
     بيتقسم على الوجبات بنسبة بروتين كل واحدة. بيعدّل day في مكانه."""
-    import meal_macros
     if not target_p:
         return
     # ‏نص بس: بعض الأنظمة بتحط في اليوم مفاتيح snack... قيمتها dict، وأول
     # تشغيل للطقم وقع عليها.
     slots = [k for k in _SLOTS if isinstance(day.get(k), str) and day.get(k)] + sorted(
         k for k in day if k.startswith("snack") and isinstance(day.get(k), str) and day.get(k))
-    share = {k: float(meal_macros.macros(day[k]).get("p") or 0) for k in slots}
-    over = max(0.0, sum(share.values()) - target_p * (1 + slack))
-    whole = sum(share.values())
+    total_p = sum(_meal_p(day, slots).values())
+    over = max(0.0, total_p - target_p * (1 + slack))
+    # ‏القص الكامل ممكن يسيب اليوم بعيد عن سعراته لو وجباته مالهاش مكان.
+    # فلو بعد عن هدفه أكتر من ٤٪ وأكتر مما كان، بنقص أقل؛ ولو مافيش ولا
+    # واحدة نفعت، بناخد الأقرب للسعرات.
+    want_cal = float(day.get("target_cal") or day.get("goal_cal_day") or 0)
+    before = dict((k, day[k]) for k in slots)
+    gap0 = abs(_day_cal(day, slots) - want_cal)
+    best = None
+    for part in (1.0, 0.75, 0.5, 0.25, 0.0):
+        _trim_passes(day, slots, total_p - over * part, is_safe)
+        gap = abs(_day_cal(day, slots) - want_cal)
+        if not want_cal or gap <= max(_CAL_OK * want_cal, gap0 + _LOST_OK):
+            return
+        if best is None or gap < best[0]:
+            best = (gap, dict((k, day[k]) for k in slots))
+        day.update(before)
+    day.update(best[1])
+
+
+def _trim_passes(day, slots, limit_p, is_safe):
+    """‏بيقص لحد ما بروتين اليوم يوصل limit_p.
+
+    ‏لفّة واحدة كانت بتسيب البروتين ٢٢٪ فوق الهدف في المتوسط (تقييم ١٥
+    ديسمبر): وجبة مالهاش مكان للسعرات بتقص أقل من نصيبها والباقي كان بيضيع،
+    والرز والعيش اللي بيرجعوا مكان الفراخ فيهم بروتين ماكانش بيتحسب. فهنا
+    الزيادة بتتحسب من جديد كل لفّة، واللفّات الأخيرة بتوصل للبيض والأطباق
+    المخلوطة (مندي، كبسة، حمص)."""
+    owed = 0.0
+    for turn, min_density in enumerate((_DENSE, _DENSE, _DENSE_SECOND, _DENSE_SECOND)):
+        share = _meal_p(day, slots)
+        whole = sum(share.values())
+        over = whole - limit_p
+        # ‏اللفّة الأولى بتتعمل دايمًا: فيها سقف الـ٢٠٠ جم حتى لو البروتين مظبوط
+        if turn and over <= 0.5 or whole <= 0:
+            break
+        for k in slots:
+            # ‏أول لفّة بنصيب كل وجبة. بعدها الباقي كله بيتطلب من كل وجبة لحد
+            # ما يخلص: نصيب صغير زي ٢ جم بروتين = ٧ جم سمك، والقص بالعشرات
+            # كان بيصفّره. والـ_LOST_OK في أول لفّة بس: ٤ لفّات في ٣ وجبات
+            # كانوا بيبقوا ٤٨٠ سعرة.
+            want = max(0.0, over) * share[k] / whole if turn == 0 else over
+            if turn and want <= 0.5:
+                break
+            day[k], rp, lost = _meal_trim(day[k], want, is_safe, min_density,
+                                          0 if turn else _LOST_OK)
+            over -= rp
+            owed += lost
+    # ‏اللي ماترجعش في وجبته (الزيت بيتقرّب لأقرب معلقة صغيرة) بيروح نشويات وجبة تانية
     for k in slots:
-        want = over * share[k] / whole if whole > 0 else 0.0
-        day[k], _rp = _meal_trim(day[k], want, is_safe)
+        if owed <= 1:
+            break
+        day[k], back = _give_back_adult(day[k], owed)
+        owed -= back
 
 
-def _meal_trim(text, over_p, is_safe):
+def _meal_trim(text, over_p, is_safe, min_density=_DENSE, lost_ok=_LOST_OK):
     """‏سطر الزيادة (line()) بيفضل آخر الوجبة: المقارنات اللي بعد كده بتدوّر
     عليه هناك، وأول نسخة كانت بتحط الزيت بعده."""
     tail = text[len(strip_topup(text)):]
-    out, rp = _meal_trim_body(text[:len(text) - len(tail)], over_p, is_safe)
-    return out + tail, rp
+    out, rp, lost = _meal_trim_body(text[:len(text) - len(tail)], over_p, is_safe, min_density,
+                                    lost_ok)
+    return out + tail, rp, lost
