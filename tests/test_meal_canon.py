@@ -114,6 +114,33 @@ def test_generated_days_are_the_sum_of_their_food():
     assert items >= days * 0.9, "%d من %d يوم بيتحسب من أكله" % (items, days)
 
 
+def test_named_fish_and_mixed_grill_are_priced_from_the_table():
+    """‏تقييم ١٥ ديسمبر: ٦ أيام من ٧٠ رقمها تقديري، وكلهم غدا السبت: "سمك
+    هامور" و"سمك زبيدي مشوي" و"سمك سلمون" و"مشاوي مختلطة". الأسماء دي
+    مش مطابقة لصف في الجدول، فالوجبة كلها بترجع للرقم المكتوب بالإيد."""
+    for seg in ("🐟 سمك هامور 260جم", "🐟 سمك زبيدي مشوي 180جم", "🐟 سمك زبيدي 180جم",
+                "🐟 سمك سلمون 300جم", "🥩 مشاوي مختلطة 300جم", "🥩 مشاوي مشكلة 300جم"):
+        out = C.canon_meal(seg)
+        assert C._meal_ok(out), (seg, out, MM.macros(out)["unresolved"])
+
+
+def test_the_review_weeks_have_no_estimated_day():
+    import routes_plans as RP
+    from plan_engine import generate_weekly_plan
+    for seed in ("w1", "w2"):
+        with A.app.test_request_context("/"):
+            d = RP._demo_data("x")
+            d.update(age="34", gender="ذكر", height="170", weight="92", bmi="31.8",
+                     tdee="2817", goal_cal="2217", goal_type="weight_loss",
+                     protein_per_kg="1.6", activity="1.55", symptoms=[], zigzag_mode="off")
+            d["zigzag"] = RP.zigzag_from_data(d)
+            with contextlib.redirect_stdout(io.StringIO()):
+                plan = generate_weekly_plan(d, seed=seed)
+        est = [(day["day"], day.get("lunch")) for day in plan
+               if (day.get("calc") or {}).get("basis") != "items"]
+        assert not est, (seed, est)
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0
