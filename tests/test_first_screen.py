@@ -48,9 +48,10 @@ def test_booking_is_on_the_first_screen():
     assert not re.search(r"[؀-ۿ]", re.sub(r"<[^>]+>", "", hero)), "عربي في النسخة الإنجليزي"
 
 
-def _install_bar(path, seen_before, ios=True, dismissed=False):
-    """‏بيشغّل سكريبت الشريط من الصفحة نفسها في node، ويرجّع هل ظهر."""
-    html = _page(path)
+def _install_bar(path, seen_before, ios=True, dismissed=False, src=None):
+    """‏بيشغّل سكريبت الشريط من الصفحة نفسها في node، ويرجّع هل ظهر.
+    ‏src: صفحة تانية ناخد منها السكريبت لما path محتاجة تسجيل دخول."""
+    html = _page(src or path)
     start = html.index('<div id="pwaInstallBar"')
     script = html[html.index("<script>", start) + 8:html.index("</script>", start)]
     harness = """
@@ -100,6 +101,32 @@ def test_install_bar_never_covers_the_landing_or_the_analyzer():
         return
     for path in ("/", "/whey"):
         assert not _install_bar(path, seen_before=True)["shown"], path
+
+
+# ‏مراجعة ١٥ ديسمبر: الشريط كان بيطلع أول ما العميل يسجّل دخول، فوق آخر
+# كروت لوحة التحكم. دي الصفحة اللي جاي يشتغل فيها، مش وقت إعلان.
+def test_install_bar_never_covers_the_dashboard():
+    if not shutil.which("node"):
+        print("  (node not installed -- skipped)")
+        return
+    assert not _install_bar("/dashboard", seen_before=True, src="/pricing")["shown"]
+
+
+# ‏نفس المراجعة: الخدمة والسعر كانوا بيبتدوا بعد مشهد الـ3D (٥٢٠vh) -- ٥
+# شاشات تمرير على الموبايل. بلوك قصير بيطلع في تاني شاشة فوق المشهد.
+def test_service_and_price_are_on_the_second_screen():
+    from payments import PLAN_PRICES
+    egp = PLAN_PRICES["consultation"]["EGP"]
+    for lang in ("ar", "en"):
+        html = _page("/", lang)
+        story = html[html.index('id="sc3Story"'):html.index('id="services"')]
+        assert 'id="quickService"' in story, "مفيش بلوك خدمة وسعر في تاني شاشة (%s)" % lang
+        block = story[story.index('id="quickService"'):]
+        block = block[:block.index("</aside>")]
+        assert str(egp) in block, "السعر مش في البلوك (%s)" % lang
+        assert 'href="/book"' in block and 'href="/pricing"' in block
+    rule = _css_rule(_page("/"), ".sc3-quick")
+    assert re.search(r"top:\s*100vh", rule), rule
 
 
 def test_install_bar_close_button_has_a_name():
