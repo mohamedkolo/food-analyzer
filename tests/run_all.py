@@ -21,6 +21,7 @@ TEST_DB = os.environ.get("NUTRAX_TEST_DB", "/tmp/nutrax_suite.db")
 SUITES = [
     "test_db_connection.py",
     "test_first_screen.py",
+    "test_public_header_mobile.py",
     "test_adult_protein_portions.py",
     "test_food_units.py",
     "test_fruit_veg_portions.py",

@@ -1,13 +1,19 @@
 {# the header a visitor sees: no app sidebar, just a way in #}
 <style>
+  .pub-end{display:flex;align-items:center;gap:14px}
+  .pub-links{display:flex;align-items:center;gap:14px}
   {#- ‏الموبايل (٣٩٠px): اللوجو + خمس لينكات بيفيضوا عن العرض وزرار
-     «تسجيل الدخول» بيتقصّ من الحرف. الهيدر العام بيلفّ على سطرين تحت
-     ٦٠٠px و--header-h بتتظبط عشان المحتوى ينزل بمقدار السطر التاني.
+     «تسجيل الدخول» بيتقصّ من الحرف. أول حل كان إن الهيدر يلفّ، فطلع ٣
+     سطور على ٣٧٥px (تقييم ١٥ ديسمبر): الزرار لفّ لوحده في سطر تالت. دلوقتي
+     اللوجو والزرار في سطر، واللينكات في سطر واحد بيتسحب بالعرض لو ضاق.
      متقيّد بـpublic-chrome عشان هيدر التطبيق (فيه مستخدم) مايتأثرش. -#}
   @media (max-width:600px){
-    body.public-chrome .header{height:auto;min-height:60px;flex-wrap:wrap;row-gap:2px;padding-top:6px;padding-bottom:6px}
-    body.public-chrome .header > div:last-child{flex-wrap:wrap;row-gap:4px}
-    body.public-chrome{--header-h:100px}
+    body.public-chrome .header{height:auto;min-height:60px;flex-wrap:wrap;row-gap:4px;padding-top:8px;padding-bottom:6px}
+    body.public-chrome .pub-end{display:contents}
+    body.public-chrome .pub-login{order:1}
+    body.public-chrome .pub-links{order:2;flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding-bottom:2px}
+    body.public-chrome .pub-links::-webkit-scrollbar{display:none}
+    body.public-chrome{--header-h:76px}
   }
 </style>
 <header class="header">
@@ -19,7 +25,8 @@
       <img src="/static/nx-icon-v2-192.png" alt="" width="32" height="32" style="object-fit:contain"> NutraX
     </a>
   </div>
-  <div style="display:flex;align-items:center;gap:14px">
+  <div class="pub-end">
+    <nav class="pub-links" aria-label="{{ t('صفحات الموقع','Site pages') }}">
     <a href="/foods" style="color:var(--text-2);text-decoration:none;font-size:13px;font-weight:700">
       {{ t('جدول السعرات','Calorie table') }}
     </a>
@@ -33,7 +40,8 @@
        style="color:var(--text-2);text-decoration:none;font-size:13px;font-weight:700">
       <i class="fa-solid fa-globe"></i> {{ 'English' if (lang or 'ar') == 'ar' else 'عربي' }}
     </a>
-    <a href="/login" style="background:var(--nx-solid-2);color:var(--nx-on-solid);padding:8px 16px;border-radius:9px;
+    </nav>
+    <a href="/login" class="pub-login" style="background:var(--nx-solid-2);color:var(--nx-on-solid);padding:8px 16px;border-radius:9px;
        text-decoration:none;font-size:13px;font-weight:800">
       {{ t('تسجيل الدخول','Sign in') }}
     </a>
