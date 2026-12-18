@@ -29,6 +29,26 @@
   }
   .search-input::placeholder { color: var(--nx-muted); }
 
+  /* ‏بحث بالاسم في Open Food Facts */
+  .off-btn {
+    display: block;
+    inline-size: 100%;
+    margin-block: -6px 16px;
+    background: var(--nx-surface-2);
+    border: 1.5px dashed var(--nx-line);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--nx-ink-2);
+    cursor: pointer;
+    text-align: center;
+  }
+  .off-btn:hover { border-color: var(--nx-ink-2); }
+  .off-btn[hidden] { display: none; }
+  .off-btn:disabled { opacity: .6; cursor: wait; }
+
   .cat-strip {
     display: flex;
     gap: 8px;
@@ -243,6 +263,9 @@
     <input type="text" class="search-input" id="searchInput"
            placeholder="{{ t('🔍 ابحث... (مثلاً: دجاج، أرز، تفاح)','🔍 Search… (e.g. chicken, rice, apple)') }}">
   </div>
+  {# ‏بحث بالاسم في Open Food Facts: بزرار مش وانت بتكتب -- حدهم ١٠ طلبات بحث في الدقيقة #}
+  <button type="button" id="offSearchBtn" class="off-btn" hidden></button>
+  <div id="offResult" aria-live="polite"></div>
 
   <div class="search-box" style="display:flex;gap:8px;align-items:center;padding:14px 16px;">
     <input type="text" inputmode="numeric" id="barcodeInput"
@@ -333,7 +356,9 @@ const AZ = {
   bcSearching: {{ t("بدور على المنتج...", "Looking up the product…")|tojson }},
   bcNotFound:  {{ t("مش لاقيين المنتج ده", "Could not find that product")|tojson }},
   cmpLegend:   {{ t("التظليل بيوضح <b>أقل سعرات/كارب/دهون</b> و<b>أعلى بروتين</b> — الأفضل فعلياً بيعتمد على هدف المريض (تخسيس، بناء عضل، حالة مرضية معينة).", "Highlighting marks the <b>lowest calories/carbs/fats</b> and the <b>highest protein</b> — which is actually better depends on the patient’s goal (weight loss, muscle gain, a specific condition).")|tojson }},
-  bcError:     {{ t("حصلت مشكلة في الاتصال", "A connection problem occurred")|tojson }}
+  bcError:     {{ t("حصلت مشكلة في الاتصال", "A connection problem occurred")|tojson }},
+  offBtn:  {{ t("🌍 دوّر على «%s» في المنتجات المعلّبة (Open Food Facts)", "🌍 Look up “%s” in packaged products (Open Food Facts)")|tojson }},
+  offFrom: {{ t("من Open Food Facts: منتجات معلّبة، والقيم لكل 100 جرام زي ما الشركة كاتباها", "From Open Food Facts: packaged products, values per 100 grams as the maker lists them")|tojson }}
 };
 
 const searchInput = document.getElementById('searchInput');
@@ -341,6 +366,9 @@ const catStrip = document.getElementById('catStrip');
 const resultsContainer = document.getElementById('resultsContainer');
 const resultsCount = document.getElementById('resultsCount');
 const emptyState = document.getElementById('emptyState');
+
+const offSearchBtn = document.getElementById('offSearchBtn');
+const offResult = document.getElementById('offResult');
 
 let currentSearch = '';
 let currentCat = '';
@@ -467,6 +495,10 @@ function render() {
 searchInput.addEventListener('input', e => {
   currentSearch = e.target.value.trim();
   render();
+  // ‏الزرار بس اللي بيتغيّر هنا -- البحث في Open Food Facts مابيتبعتش وانت بتكتب
+  offSearchBtn.hidden = currentSearch.length < 2;
+  offSearchBtn.textContent = AZ.offBtn.replace('%s', currentSearch);
+  offResult.innerHTML = '';
 });
 
 catStrip.addEventListener('click', e => {
@@ -610,6 +642,47 @@ const barcodeInput = document.getElementById('barcodeInput');
 const barcodeBtn = document.getElementById('barcodeBtn');
 const barcodeResult = document.getElementById('barcodeResult');
 
+// ‏كروت المنتجات المعلّبة (باركود أو اسم): جرامات بس، مفيش وحدات بيتية
+function wireGramsOnly(container) {
+  container.querySelectorAll('.qty-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const food = JSON.parse(inp.dataset.food);
+      const card = inp.closest('.food-card');
+      const grams = parseFloat(inp.value) || 0;
+      const ratio = grams / 100;
+      card.querySelector('.r-cal').textContent = (food.cal * ratio).toFixed(0);
+      card.querySelector('.r-p').textContent = scaled(food.p, ratio);
+      card.querySelector('.r-c').textContent = scaled(food.c, ratio);
+      card.querySelector('.r-f').textContent = scaled(food.f, ratio);
+    });
+  });
+}
+
+// ── بحث بالاسم (Open Food Facts) ──
+async function searchOFF() {
+  const q = currentSearch;
+  if (q.length < 2) return;
+  offSearchBtn.disabled = true;
+  offResult.innerHTML = `<div class="empty-state"><div class="emoji">⏳</div><h3>${AZ.bcSearching}</h3></div>`;
+  try {
+    const res = await fetch(`/api/food/search?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (q !== currentSearch) return;   // ‏البحث اتغيّر وهو مستني: النتيجة دي قديمة
+    if (!data.ok) {
+      offResult.innerHTML = `<div class="empty-state"><div class="emoji">😕</div><h3>${data.error || AZ.bcNotFound}</h3></div>`;
+      return;
+    }
+    offResult.innerHTML = `<div class="results-count">${AZ.offFrom}</div>` + data.foods.map(makeCard).join('');
+    wireGramsOnly(offResult);
+    syncCmpButtons();
+  } catch (e) {
+    offResult.innerHTML = `<div class="empty-state"><div class="emoji">⚠️</div><h3>${AZ.bcError}</h3></div>`;
+  } finally {
+    offSearchBtn.disabled = false;
+  }
+}
+offSearchBtn.addEventListener('click', searchOFF);
+
 async function lookupBarcode() {
   const code = barcodeInput.value.trim();
   if (!code) return;
@@ -622,20 +695,7 @@ async function lookupBarcode() {
       return;
     }
     barcodeResult.innerHTML = makeCard(data.food);
-    // نفعّل حساب الكمية لنفس الكارت زي باقي النتائج
-    const inp = barcodeResult.querySelector('.qty-input');
-    if (inp) {
-      inp.addEventListener('input', () => {
-        const food = JSON.parse(inp.dataset.food);
-        const card = inp.closest('.food-card');
-        const grams = parseFloat(inp.value) || 0;
-        const ratio = grams / 100;
-        card.querySelector('.r-cal').textContent = (food.cal * ratio).toFixed(0);
-        card.querySelector('.r-p').textContent = scaled(food.p, ratio);
-        card.querySelector('.r-c').textContent = scaled(food.c, ratio);
-        card.querySelector('.r-f').textContent = scaled(food.f, ratio);
-      });
-    }
+    wireGramsOnly(barcodeResult);
     syncCmpButtons();
   } catch (e) {
     barcodeResult.innerHTML = `<div class="empty-state"><div class="emoji">⚠️</div><h3>${AZ.bcError}</h3></div>`;

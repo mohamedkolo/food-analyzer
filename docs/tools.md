@@ -11,7 +11,7 @@
 
 | الأداة | فين |
 |---|---|
-| Open Food Facts (من `public-apis/public-apis`) | `barcode_scan.py`: الباركود في محلل المكملات ومحلل الطعام |
+| Open Food Facts (من `public-apis/public-apis`) | `barcode_scan.py`: الباركود في محلل المكملات ومحلل الطعام، والبحث بالاسم في محلل الطعام (بزرار، حدهم ١٠ بحث في الدقيقة) |
 | Remotion (`remotion-dev/remotion`) | فيديو إعلان محلل المكملات، اتعمل في جلسة سحابية (Node + Chromium موجودين). مجاني للأفراد والشركات لحد ٣ موظفين |
 | Gemini (مفتاح مجاني من Google AI Studio) | `whey_vision.py`: قراية صور العلب |
 

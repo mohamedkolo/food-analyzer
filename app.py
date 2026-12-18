@@ -914,6 +914,17 @@ def _barcode_num(nutriments, key):
     return number
 
 
+def _off_name(value):
+    """‏الاسم من Open Food Facts من غير علامات HTML.
+
+    ‏الأسامي هناك بيكتبها أي حد، والكارت بيتبني بـinnerHTML وجوّه
+    data-food='...'. والبحث بالاسم بيجيب عشر منتجات غريبة مرة واحدة
+    بدل منتج واحد صوّرته بإيدك.
+    """
+    text = re.sub(r"[<>&\"'`\\]", " ", str(value or ""))
+    return " ".join(text.split())[:120]
+
+
 def _barcode_food(product, clean_code):
     """‏منتج Open Food Facts -> كارت المحلل، أو None لو مافيش سعرات."""
     nutr = product.get("nutriments") or {}
@@ -938,8 +949,8 @@ def _barcode_food(product, clean_code):
                (("بروتين", protein), ("كارب", carbs), ("دهون", fat))
                if value is None]
 
-    name_ar = product.get("product_name_ar") or ""
-    name_en = product.get("product_name") or product.get("generic_name") or ""
+    name_ar = _off_name(product.get("product_name_ar"))
+    name_en = _off_name(product.get("product_name") or product.get("generic_name"))
     note = ("من قاعدة بيانات Open Food Facts (منتج معلّب) — "
             "تأكد من مطابقة الباركود للمنتج.")
     if missing:
@@ -964,6 +975,40 @@ def _barcode_food(product, clean_code):
 @subscription_required
 def food_barcode_lookup(code):
     payload, status = _lookup_barcode(code)
+    return jsonify(payload), status
+
+
+def _search_foods(query):
+    """‏اسم منتج -> كروت من Open Food Facts. بيرجّع (payload_dict, status_code).
+
+    ‏نفس تحويل الباركود (_barcode_food): الناقص None مش صفر، واللي
+    مالوش سعرات مالوش كارت.
+    """
+    import barcode_scan
+    q = " ".join(str(query or "").split())[:60]
+    if len(q) < 2:
+        return {"ok": False, "error": "اكتب حرفين على الأقل"}, 400
+    try:
+        products = barcode_scan.search_products(q)
+    except barcode_scan.SearchBusy:
+        return {"ok": False, "error": "البحث في المنتجات المعلّبة عليه ضغط، جرّب تاني بعد دقيقة"}, 429
+    except Exception as e:  # noqa: BLE001 -- شبكة أو رد بايظ: الرسالة تقول، والصفحة تكمّل
+        print(f"[off-search] fetch error: {type(e).__name__}")
+        return {"ok": False, "error": "تعذر الاتصال بقاعدة المنتجات المعلّبة"}, 502
+    foods = []
+    for p in products:
+        food = _barcode_food(p, barcode_scan.clean_code(p.get("code")))
+        if food is not None:
+            foods.append(food)
+    if not foods:
+        return {"ok": False, "error": "مفيش منتج معلّب بالاسم ده في Open Food Facts"}, 404
+    return {"ok": True, "foods": foods[:10]}, 200
+
+
+@app.route("/api/food/search")
+@subscription_required
+def food_name_search():
+    payload, status = _search_foods(request.args.get("q", ""))
     return jsonify(payload), status
 
 
