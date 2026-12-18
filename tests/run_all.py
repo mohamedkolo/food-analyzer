@@ -66,6 +66,7 @@ SUITES = [
     "test_glp1_protein.py",
     "test_obesity_staging.py",
     "test_barcode_lookup.py",
+    "test_off_name_search.py",
     "test_client_sheet.py",
     "test_followup_board.py",
     "test_demo_link.py",

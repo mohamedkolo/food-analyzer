@@ -13,6 +13,9 @@ _barcode_food في app.py). وأرقامه لكل ١٠٠ جم بتتحوّل ل�
 import io
 import json
 import re
+import threading
+import time
+import urllib.parse
 import urllib.request
 import urllib.error
 
@@ -59,6 +62,50 @@ def fetch_product(code):
     if data.get("status") != 1 or not data.get("product"):
         return None
     return data["product"]
+
+
+# ‏البحث بالاسم. Open Food Facts كاتب في التوثيق: ١٠ طلبات في الدقيقة لكل
+# IP للبحث، و"ماتستخدموش للبحث وانت بتكتب -- هتتقفلوا بسرعة". فالصفحة
+# بتبحث بزرار، والنتيجة بتتحفظ ساعة، والسيرفر بيقف قبل الحد بنفسه
+# (عامل gunicorn واحد بالقصد، فالعدّاد اللي في الذاكرة ده هو العدّاد كله).
+_OFF_SEARCH = "https://world.openfoodfacts.org/cgi/search.pl"
+_SEARCH_FIELDS = "code,product_name,product_name_ar,generic_name,nutriments"
+SEARCH_PER_MINUTE = 8
+_SEARCH_TTL = 3600
+_SEARCH_CACHE_MAX = 300
+_search_cache = {}
+_search_times = []
+_search_lock = threading.Lock()
+
+
+class SearchBusy(Exception):
+    """‏وصلنا للحد بتاع الدقيقة: الطلب ماراحش."""
+
+
+def search_products(query, page_size=10):
+    """‏منتجات Open Food Facts اللي اسمها فيه الكلمة دي (قايمة، ممكن فاضية).
+    غلطة الشبكة بتطلع Exception، والحد بيطلع SearchBusy."""
+    key = " ".join(str(query or "").lower().split())
+    now = time.time()
+    with _search_lock:
+        hit = _search_cache.get(key)
+        if hit and now - hit[0] < _SEARCH_TTL:
+            return hit[1]
+        _search_times[:] = [t for t in _search_times if now - t < 60]
+        if len(_search_times) >= SEARCH_PER_MINUTE:
+            raise SearchBusy()
+        _search_times.append(now)
+    url = _OFF_SEARCH + "?" + urllib.parse.urlencode({
+        "search_terms": key, "search_simple": 1, "action": "process",
+        "json": 1, "page_size": page_size, "fields": _SEARCH_FIELDS})
+    req = urllib.request.Request(url, headers={"User-Agent": _UA})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        products = json.loads(r.read()).get("products") or []
+    with _search_lock:
+        if len(_search_cache) >= _SEARCH_CACHE_MAX:
+            _search_cache.clear()
+        _search_cache[key] = (now, products)
+    return products
 
 
 def _num(value):
