@@ -48,6 +48,11 @@
   text-decoration:none;color:var(--nx-ink);background:var(--nx-surface);border:1px solid var(--nx-line);min-block-size:40px}
 .st-act:hover{border-color:var(--nx-ink-2)}
 .st-act.danger{color:var(--nx-bad-ink)}
+.st-act[hidden],.st-pk-off[hidden]{display:none}
+button.st-act{font-family:inherit;cursor:pointer}
+button.st-act:disabled{opacity:.6;cursor:wait}
+.st-pk-off{font-size:12.5px;color:var(--nx-muted)}
+.st-pk-msg{color:var(--nx-bad-ink)!important}
 .st-form{padding:16px 20px 20px}
 .st-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .st-form .form-group{margin:0}
@@ -147,6 +152,33 @@
           <span><b>{{ t('كلمة السر','Password') }}</b><small>{{ t('غيّرها لو حد تاني عرفها','Change it if anyone else knows it') }}</small></span></div>
         <a class="st-act" href="/change-password">{{ t('تغيير','Change') }}</a>
       </div>
+      {# ‏الدخول بالبصمة (passkeys.py). زرار التفعيل مخفي لحد ما passkey.js
+         يتأكد إن المتصفح بيدعمه؛ لو مابيدعمش بيفضل السطر اللي تحته. #}
+      <div class="st-row">
+        <div class="st-row-k"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i>
+          <span><b>{{ t('الدخول بالبصمة أو Face ID','Face ID or fingerprint sign-in') }}</b>
+            <small>{{ t('ادخل من الجهاز ده من غير كلمة السر. البصمة بتفضل على جهازك ومابتوصلناش','Sign in on this device without your password. Your face or fingerprint never leaves your device') }}</small>
+            <small id="pkMsg" class="st-pk-msg" role="status" hidden></small></span></div>
+        <button type="button" class="st-act" data-passkey-add data-csrf="{{ csrf_token() }}" hidden
+                aria-describedby="pkMsg"
+                data-cancelled="{{ t('اتلغى. دوس تاني لما تكون جاهز','Cancelled. Tap again when ready') }}"
+                data-already="{{ t('الجهاز ده متفعّل عليه قبل كده','This device is already set up') }}"
+                data-failed="{{ t('ماقدرناش نفعّلها، جرّب تاني','Could not turn it on, try again') }}">
+          {{ t('فعّل على الجهاز ده','Turn on for this device') }}</button>
+        <small class="st-pk-off" data-passkey-unsupported>{{ t('المتصفح ده مابيدعمهاش','Not supported in this browser') }}</small>
+      </div>
+      {% for pk in passkeys %}
+      <div class="st-row" data-passkey-row>
+        <div class="st-row-k"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+          <span><b>{{ pk.label or t('جهاز','Device') }}</b>
+            <small>{{ t('اتفعّل','Added') }} {{ (pk.created_at|string)[:10] }}{% if pk.last_used_at %} · {{ t('آخر دخول','Last used') }} {{ (pk.last_used_at|string)[:10] }}{% endif %}</small></span></div>
+        <form method="POST" action="/passkey/{{ pk.id }}/delete">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="st-act danger"
+                  aria-label="{{ t('شيل البصمة من','Remove sign-in from') }} {{ pk.label or t('الجهاز ده','this device') }}">{{ t('شيل','Remove') }}</button>
+        </form>
+      </div>
+      {% endfor %}
       <div class="st-row">
         <div class="st-row-k"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
           <span><b>{{ t('تسجيل الخروج','Sign out') }}</b><small>{{ t('من الجهاز ده','From this device') }}</small></span></div>
@@ -156,3 +188,4 @@
   </div>
 </div>
 {% endblock %}
+{% block extra_script %}<script src="/static/js/passkey.js?v=1" defer></script>{% endblock %}

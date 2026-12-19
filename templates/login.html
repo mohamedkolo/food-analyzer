@@ -62,6 +62,14 @@ input[type="password"], input.has-eye{direction:ltr;text-align:left}
 .lang-switch a{color:var(--nx-muted);font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .hint{font-size:11px;color:var(--nx-muted);margin-top:4px}
 .section-divider{height:1px;background:var(--nx-line);margin:14px 0}
+.pk-or{display:flex;align-items:center;gap:10px;margin:16px 0 2px;color:var(--nx-muted);font-size:12px}
+.pk-or::before,.pk-or::after{content:"";flex:1;height:1px;background:var(--nx-line)}
+.pk-btn{background:var(--nx-surface);color:var(--nx-ink);border:1.5px solid var(--nx-line)}
+.pk-btn:hover{border-color:var(--nx-ink-2)}
+.pk-btn:focus-visible{outline:2px solid var(--nx-ink-2);outline-offset:2px}
+.pk-btn:disabled{opacity:.6;cursor:wait;transform:none}
+.pk-msg{margin-top:8px;font-size:13px;text-align:center;color:var(--nx-muted)}
+.pk-msg.bad{color:var(--nx-bad-ink)}
 .section-title{font-size:12px;font-weight:800;color:var(--nx-ink);margin-bottom:10px;letter-spacing:0.5px;text-transform:uppercase}
 </style>
 </head>
@@ -126,6 +134,20 @@ input[type="password"], input.has-eye{direction:ltr;text-align:left}
         {{ nxicon('log-in',15) }}
         {{ 'تسجيل الدخول' if is_ar else 'Sign In' }}
       </button>
+
+      {# ‏الدخول بالبصمة (passkeys.py). مخفي لحد ما passkey.js يتأكد إن
+         المتصفح بيدعمه، علشان مايبانش زرار ميت على متصفح قديم. #}
+      <div class="pk" data-passkey-wrap hidden>
+        <div class="pk-or"><span>{{ 'أو' if is_ar else 'or' }}</span></div>
+        <button type="button" class="btn pk-btn" data-passkey-login data-csrf="{{ csrf_token() }}"
+                aria-describedby="pkMsg"
+                data-cancelled="{{ 'اتلغى. دوس تاني لما تكون جاهز' if is_ar else 'Cancelled. Tap again when ready' }}"
+                data-failed="{{ 'ماقدرناش ندخلك بالبصمة، ادخل بكلمة السر' if is_ar else 'Could not sign you in, use your password' }}">
+          {{ nxicon('scan-face',18) }}
+          {{ 'ادخل بالبصمة أو Face ID' if is_ar else 'Sign in with Face ID or fingerprint' }}
+        </button>
+        <p class="pk-msg" id="pkMsg" role="status" hidden></p>
+      </div>
 
       {# ‏قبل كده كان هنا زراير واتساب بس. دلوقتي /forgot بيبعت كود على الإيميل،
          ولو الـSMTP مش متظبّط بيرجع لنفس زراير الواتساب. #}
@@ -278,5 +300,6 @@ document.addEventListener('click', function(ev){
   input.focus();
 });
 </script>
+<script src="/static/js/passkey.js?v=1" defer></script>
 </body>
 </html>

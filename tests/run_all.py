@@ -92,6 +92,7 @@ SUITES = [
     "test_daily_fixes.py",
     "test_login_afo.py",
     "test_email_codes.py",
+    "test_passkeys.py",
     "test_new_client_notice.py",
     "test_admin_dashboard.py",
     "test_speed.py",
