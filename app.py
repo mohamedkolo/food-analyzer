@@ -38,6 +38,9 @@ import client_app
 app.register_blueprint(client_app.bp)
 import email_codes  # noqa: E402
 app.register_blueprint(email_codes.bp)
+# ‏الدخول بالبصمة أو Face ID
+import passkeys  # noqa: E402
+app.register_blueprint(passkeys.bp)
 
 # how a plan is actually built -- pure logic, no routes
 from plan_engine import (              # noqa: F401
@@ -839,7 +842,8 @@ def settings():
              request.form.get("gender"), request.form.get("goal"), request.form.get("activity"), session["uid"]))
         u = get_user_by_id(session["uid"])
         saved = True
-    return render_template("settings.html", user=u, lang=session.get("lang","ar"), saved=saved)
+    return render_template("settings.html", user=u, lang=session.get("lang","ar"), saved=saved,
+                           passkeys=passkeys.user_passkeys(session["uid"]))
 
 @app.route("/privacy")
 def privacy():
