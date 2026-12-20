@@ -414,6 +414,54 @@ html[dir="ltr"] .nx-footer-contact a:hover{transform:translateX(4px)}
 </head>
 <body class="nx-glass-page {% block body_class %}{% if not user %}public-chrome{% endif %}{% endblock %}">
 <script src="/static/js/nx-splash.js?v=6"></script>
+{% if session.get('uid') %}
+{# ‏شاشة القفل بالبصمة. صاحب المشروع (٢٠ ديسمبر): "عايز كل ما اخش ياخد بصمة
+   الوش". بتظهر بس على جهاز اتفعّل عليه Face ID لنفس الحساب (passkey.js
+   بيحفظ nx_pk و nx_pk_uid في localStorage)، ومع كل فتحة جديدة للموقع زي
+   اللوجو (sessionStorage) -- مش مع كل لينك جوّه نفس الفتحة.
+   السكريبت اللي تحتها بيشتغل قبل ما باقي الصفحة يترسم، فمحتوى العميل
+   مابيبانش ولا لحظة قبل القفل. "ادخل بكلمة السر" موجود عشان Face ID لو
+   رفض محدش يتقفل برّه حسابه. #}
+<style>
+.nx-lock:not([hidden]){position:fixed;inset:0;z-index:2147482000;background:#040507;color:#f3f5f2;display:flex;align-items:center;justify-content:center;padding:24px;padding-block-end:max(24px,env(safe-area-inset-bottom))}
+.nx-lock:focus{outline:none}
+.nx-lock-card{width:min(100%,340px);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.nx-lock-mark{width:76px;height:76px;border-radius:24px;border:1.5px solid #62DF50;display:grid;place-items:center;color:#62DF50;font:800 26px system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.5px}
+.nx-lock h1{margin:6px 0 0;font-size:22px;font-weight:800}
+.nx-lock p{margin:0;color:#b8c0b6;font-size:15px;line-height:1.6}
+.nx-lock-btn{margin-block-start:10px;width:100%;min-height:52px;border:0;border-radius:14px;background:#62DF50;color:#06110a;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
+.nx-lock-btn:focus-visible,.nx-lock-alt:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.nx-lock-btn[disabled]{opacity:.6;cursor:progress}
+.nx-lock-msg{min-height:1.6em;color:#ffb4a8!important;font-size:14px!important}
+.nx-lock-alt{color:#cfd6cd;font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:8px}
+</style>
+<div id="nxLock" class="nx-lock" data-face-lock data-uid="{{ session.get('uid') }}" role="dialog" aria-modal="true" aria-labelledby="nxLockT" tabindex="-1" hidden>
+  <div class="nx-lock-card">
+    <div class="nx-lock-mark" aria-hidden="true">NX</div>
+    <h1 id="nxLockT">{{ t('افتح NutraX','Unlock NutraX') }}</h1>
+    <p>{{ t('بالبصمة أو Face ID اللي فعّلته على الجهاز ده','With the Face ID or fingerprint you set up on this device') }}</p>
+    <button type="button" class="nx-lock-btn" data-passkey-unlock data-csrf="{{ csrf_token() }}"
+            aria-describedby="nxLockMsg"
+            data-failed="{{ t('ماقدرناش نتأكد، جرّب تاني أو ادخل بكلمة السر','Could not verify, try again or use your password') }}">
+      {{ t('افتح بالبصمة أو Face ID','Unlock with Face ID') }}</button>
+    <p id="nxLockMsg" class="nx-lock-msg" role="status" hidden></p>
+    <a class="nx-lock-alt" href="/logout">{{ t('ادخل بكلمة السر بدلها','Use your password instead') }}</a>
+  </div>
+</div>
+<script>
+(function () {
+  try {
+    var l = document.getElementById('nxLock');
+    if (window.PublicKeyCredential && localStorage.getItem('nx_pk') &&
+        localStorage.getItem('nx_pk_uid') === l.dataset.uid &&
+        !sessionStorage.getItem('nx_unlocked')) {
+      l.hidden = false;
+      document.documentElement.style.overflow = 'hidden';
+    }
+  } catch (e) {}
+})();
+</script>
+{% endif %}
 
 {% set is_ar = (lang or 'ar') == 'ar' %}
 {# ‏me = اللي فاتح الصفحة. مش دايمًا user: ملف العميل عند الأدمن بيبعت
@@ -789,6 +837,7 @@ async function nxEnablePush(){
 {% endif %}
 
 {% block extra_script %}{% endblock %}
+{% if session.get('uid') %}<script src="/static/js/passkey.js?v=2" defer></script>{% endif %}
 
 <script>
 /* ── Collapsible form sections (.acc) ───────────────────────────────────────

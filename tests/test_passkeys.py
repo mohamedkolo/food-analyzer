@@ -254,6 +254,44 @@ def test_nobody_can_remove_someone_elses_device():
     assert A.db_row("SELECT id FROM passkeys WHERE id=?", (pid,)) is not None
 
 
+# ── القفل مع كل فتحة (٢٠ ديسمبر) ──
+# ‏صاحب المشروع: "عايز كل ما اخش ياخد بصمة الوش". الجهاز اللي متفعّل عليه
+# Face ID بيطلبه مع كل فتحة جديدة للموقع (زي اللوجو: sessionStorage)، مش
+# مع كل لينك جوّه نفس الفتحة.
+
+def test_signed_in_pages_carry_the_face_id_lock():
+    uid = _mk("pk-lock@t.test")
+    html = _logged_in(uid).get("/settings").get_data(as_text=True)
+    assert "data-face-lock" in html, "no lock screen on a signed-in page"
+    assert "data-passkey-unlock" in html
+    assert 'href="/logout"' in html.split("data-face-lock", 1)[1], "no way back to the password"
+    assert "/static/js/passkey.js" in html
+
+
+def test_visitors_get_no_lock():
+    html = A.app.test_client().get("/").get_data(as_text=True)
+    assert "data-face-lock" not in html
+
+
+def test_face_id_sign_in_says_which_account():
+    # ‏شاشة القفل بتقارن: لو نفس الحساب بتختفي، لو حساب تاني بتروح لصفحته.
+    uid = _mk("pk-which@t.test")
+    phone = FakePhone()
+    _enrol(uid, phone)
+    r, _ = _try_login(phone)
+    assert r.get_json().get("uid") == uid, r.get_json()
+
+
+def test_settings_rows_name_their_key():
+    # ‏لما العميل يشيل الجهاز ده من الإعدادات، القفل لازم يتشال من عليه كمان،
+    # وإلا هيفضل يطلب بصمة مابقتش متسجّلة.
+    uid = _mk("pk-rowkey@t.test")
+    phone = FakePhone()
+    c = _enrol(uid, phone)
+    html = c.get("/settings").get_data(as_text=True)
+    assert 'data-credential="%s"' % _b64(phone.cred_id) in html
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in list(globals().items())
              if n.startswith("test_") and callable(f)]
