@@ -71,7 +71,7 @@ def _bad(msg_ar, msg_en, code=400):
 
 
 def user_passkeys(uid):
-    return db_rows("SELECT id, label, created_at, last_used_at FROM passkeys"
+    return db_rows("SELECT id, credential_id, label, created_at, last_used_at FROM passkeys"
                    " WHERE user_id=? ORDER BY id", (uid,))
 
 
@@ -174,7 +174,9 @@ def login():
     session["lang"] = u.get("lang") or "ar"
     session["role"] = get_user_role(u)
     nxt = (session.pop("after_login", None) if u.get("onboarded_at") else None) or "/dashboard"
-    return jsonify(ok=True, next=nxt)
+    # ‏uid: شاشة القفل (base.html) بتقارنه بالحساب المفتوح -- نفس الحساب
+    # بتختفي وبس، حساب تاني بتروح لصفحته.
+    return jsonify(ok=True, next=nxt, uid=u["id"])
 
 
 # ── شيل جهاز ──

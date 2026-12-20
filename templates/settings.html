@@ -159,7 +159,7 @@ button.st-act:disabled{opacity:.6;cursor:wait}
           <span><b>{{ t('الدخول بالبصمة أو Face ID','Face ID or fingerprint sign-in') }}</b>
             <small>{{ t('ادخل من الجهاز ده من غير كلمة السر. البصمة بتفضل على جهازك ومابتوصلناش','Sign in on this device without your password. Your face or fingerprint never leaves your device') }}</small>
             <small id="pkMsg" class="st-pk-msg" role="status" hidden></small></span></div>
-        <button type="button" class="st-act" data-passkey-add data-csrf="{{ csrf_token() }}" hidden
+        <button type="button" class="st-act" data-passkey-add data-csrf="{{ csrf_token() }}" data-uid="{{ session.get('uid') }}" hidden
                 aria-describedby="pkMsg"
                 data-cancelled="{{ t('اتلغى. دوس تاني لما تكون جاهز','Cancelled. Tap again when ready') }}"
                 data-already="{{ t('الجهاز ده متفعّل عليه قبل كده','This device is already set up') }}"
@@ -172,7 +172,7 @@ button.st-act:disabled{opacity:.6;cursor:wait}
         <div class="st-row-k"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
           <span><b>{{ pk.label or t('جهاز','Device') }}</b>
             <small>{{ t('اتفعّل','Added') }} {{ (pk.created_at|string)[:10] }}{% if pk.last_used_at %} · {{ t('آخر دخول','Last used') }} {{ (pk.last_used_at|string)[:10] }}{% endif %}</small></span></div>
-        <form method="POST" action="/passkey/{{ pk.id }}/delete">
+        <form method="POST" action="/passkey/{{ pk.id }}/delete" data-credential="{{ pk.credential_id }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="st-act danger"
                   aria-label="{{ t('شيل البصمة من','Remove sign-in from') }} {{ pk.label or t('الجهاز ده','this device') }}">{{ t('شيل','Remove') }}</button>
@@ -188,4 +188,4 @@ button.st-act:disabled{opacity:.6;cursor:wait}
   </div>
 </div>
 {% endblock %}
-{% block extra_script %}<script src="/static/js/passkey.js?v=1" defer></script>{% endblock %}
+{# ‏passkey.js بيتحمّل من base.html لأي حد داخل (شاشة القفل). #}
