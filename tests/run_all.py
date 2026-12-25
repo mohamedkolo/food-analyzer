@@ -121,6 +121,7 @@ SUITES = [
     "test_pdf_sample_routes.py",
     "test_meal_canon.py",
     "test_diabetes_rice.py",
+    "test_colitis_bread.py",
     "test_celiac_gluten.py",
     "test_filter_synonyms.py",
     "test_no_emoji_on_sheet.py",
