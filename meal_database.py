@@ -1,5 +1,7 @@
 import re
 from functools import lru_cache
+
+from food_suggest import name_bare
 """
 NutraX - Mega Meal Database
 ==============================
@@ -2368,7 +2370,8 @@ def _contains_unsafe(meal_text, condition_key):
 # ثابتة وقت التشغيل، فالإجابة بتتحفظ.
 @lru_cache(maxsize=262144)
 def _contains_unsafe_cached(meal_text, condition_key):
-    haystack = normalize_ar(meal_text)
+    # ‏"+ 🧀" من غير اسم كانت بتعدّي لعميل اللاكتوز
+    haystack = normalize_ar(name_bare(meal_text))
     for hay in (haystack, _as_groups(haystack)):
         if _token_unsafe(hay, condition_key):
             return True

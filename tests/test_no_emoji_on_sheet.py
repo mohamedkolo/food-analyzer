@@ -236,6 +236,106 @@ def test_the_admin_email_is_sent_without_emoji():
         assert not _pictures(subject + body), subject
 
 
+BARE = "🥚 بيض مغربي 4 + 🍞 خبز أسمر 60جم + 🧀"
+
+
+def _library():
+    """‏كل نصوص الوجبات في مكتبات الموقع."""
+    import importlib
+    seen = set()
+
+    def walk(o):
+        if isinstance(o, str):
+            if "+" in o:
+                seen.add(o)
+        elif isinstance(o, dict):
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, (list, tuple, set)):
+            for v in o:
+                walk(v)
+    for name in ("meal_database", "meal_extra", "child_meals", "chemical_diet", "sleeve_diet", "diet_programs"):
+        for k, v in vars(importlib.import_module(name)).items():
+            if not k.startswith("__"):
+                walk(v)
+    return seen
+
+
+def test_an_item_written_only_as_an_emoji_shows_its_name():
+    """‏صاحب المشروع (٢٥ ديسمبر): "صلّح الأصناف المكتوبة بالإيموجي بس في ورقة
+    العميل". "... + 🧀" كانت بتتعرض "... +" والجبنة بتختفي من الورقة."""
+    import core
+    import routes_plans as RP
+    from flask import session
+    with A.app.test_request_context("/"):
+        for fn in (core.meal_sheet, core.meal_en, RP._meal_display):
+            assert fn(BARE).endswith("+ جبن"), (fn.__name__, fn(BARE))
+        assert core.meal_en("Oats (شوفان 60جم + 🥛 + 🍌 + 🥜)").endswith("+ حليب + موز + فول سوداني)")
+        # ‏اللي اسمه مكتوب مايتكررش، والإيموجي اللي مش صنف مايتسمّاش
+        assert core.meal_en("🧀 جبن قريش 60جم + 🥛 حليب 200مل") == "جبن قريش 60جم + حليب 200مل"
+        assert "أفوكادو" not in core.meal_en("🥑 Bowl (🥚 بيض 2)")
+        session["lang"] = "en"
+        for fn in (core.meal_sheet, core.meal_en, RP._meal_display):
+            assert fn(BARE).endswith("+ cheese"), (fn.__name__, fn(BARE))
+
+
+def test_no_library_meal_loses_an_item_on_the_sheet():
+    import core
+    with A.app.test_request_context("/"):
+        lost = [m for m in _library() for i in re.sub(r"\([^()]*\d[^()]*kcal\)", "", core.meal_en(m)).split("+")
+                if not re.search(r"\w", i)]
+    assert not lost, (len(lost), lost[:5])
+
+
+def test_the_named_item_gets_no_invented_amount():
+    """‏الورقة المطبوعة كتبت "جبن (≈ شريحة)" و"أرز (≈ كوب)" لصنف محدش كتب
+    كميته ومش محسوب في السعرات. الاسم لوحده."""
+    import core
+    import plan_engine as PE
+    meal = "🍗 دجاج مشوي 150جم + 🍚 + 🧀"
+    plan = [{"day": "الاحد", "meal_labels": ["breakfast"], "meal_emojis": {}, "breakfast": meal,
+             "total_cal": 400, "total_p": 40}]
+    data = {"name": "س", "goal_type": "weight_loss", "goal_cal": "1500", "tdee": "1900", "weight": "70",
+            "height": "165", "age": "30", "gender": "أنثى", "symptoms": [], "diet_plan_type": "standard",
+            "zigzag_mode": "off"}
+    with A.app.test_request_context("/"):
+        assert core.meal_sheet(meal).endswith("+ أرز + جبن"), core.meal_sheet(meal)
+        items = re.findall(r'<span class="it">(.*?)</span>', PE.plan_html(data, plan), re.S)
+    items = [re.sub(r"<[^>]+>", "", i).strip() for i in items]
+    assert items[1:] == ["أرز", "جبن"], items
+
+
+def test_the_edit_box_keeps_an_item_written_only_as_an_emoji():
+    """‏لو الخانة فتحت من غيرها، أي تعديل في الوجبة كان هيمسح الصنف من الخطة."""
+    import json
+    shown = _edit_js("console.log(JSON.stringify(nxPlain(%s)))" % json.dumps(BARE, ensure_ascii=False))
+    assert shown.endswith("+ جبن"), shown
+
+
+def test_the_medical_filter_reads_an_item_written_only_as_an_emoji():
+    """‏الفلتر بيدوّر على كلمات، فـ"🧀" لوحدها كانت بتعدّي لعميل اللاكتوز."""
+    import meal_database as M
+    import plan_engine as PE
+    import plan_tools as PT
+    for text, key in ((BARE, "لاكتوز"), ("🥩 لحم 100جم + 🍞", "جلوتين"), ("🍗 دجاج 150جم + 🥛 (410 kcal)", "لاكتوز")):
+        assert M._contains_unsafe(text, key), (text, key)
+    assert not M._contains_unsafe("🥚 بيض 2 + 🥗", "لاكتوز")
+    nuts = PE.parse_user_exclusions("", "", ["المكسرات", "الفول السوداني"])
+    safe = {"meal": "🥚 بيض 2 + 🍌 موز 1"}
+    assert PE.filter_meals_by_exclusions([{"meal": "🥣 شوفان 60جم + 🥜"}, safe], nuts) == [safe]
+    assert PE.filter_carbs([{"meal": "🥚 بيض 2 + 🍞"}] + [safe] * 3) == [safe] * 3
+    # ‏خطة قديمة محفوظة: الدكتور بيتنبّه في المعاينة
+    assert PT.meal_problems({"symptoms": ["حساسية اللاكتوز"]}, BARE)
+    assert PT.meal_problems({"allergies": ["الفول السوداني"]}, "🥣 شوفان 60جم + 🥜")
+
+
+def test_naming_the_item_does_not_change_the_calculation():
+    """‏الاسم للعرض والفلترة بس. لو اتكتب في الوجبة المتخزّنة، الحاسبة بتفترض
+    ١٠٠ جم لصنف مالوش كمية (Mass Gainer كانت هتبقى ١٥٩٠ بدل ٦٣٥)."""
+    import meal_macros
+    assert "🧀" in meal_macros.macros(BARE)["unresolved"]
+
+
 def _edit_js(case):
     """‏كود "دوس عشان تعدّل" من preview.html، شغّال على node."""
     import json
@@ -244,7 +344,9 @@ def _edit_js(case):
     src = open(os.path.join(here, "templates", "preview.html"), encoding="utf-8").read()
     a = src.index("function nxPlain(")
     b = src.index("\n}\n", a) + 3
-    code = src[a:b] + "\n" + case
+    import food_suggest
+    EMOJI_NAMES = getattr(food_suggest, "EMOJI_NAMES", {})
+    code = "const NX_BARE = %s;\n" % json.dumps(EMOJI_NAMES, ensure_ascii=False) + src[a:b] + "\n" + case
     out = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)

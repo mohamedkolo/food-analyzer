@@ -1113,7 +1113,11 @@ function showMeal(el, raw, display) {
   el.textContent = display || raw;
 }
 // ‏خانة التعديل من غير إيموجي زي العرض (صاحب المشروع، ٧ ديسمبر)؛ نفس food_suggest.no_emoji
+// ‏صنف مكتوب بالإيموجي بس بيظهر باسمه (food_suggest.name_bare)، وإلا أي تعديل كان هيمسحه من الخطة
+const NX_BARE = {{ nx_bare_names()|tojson }};
 function nxPlain(s) {
+  s = s.replace(/((?:^|[+(])\s*)(\p{Extended_Pictographic})\uFE0F?(?=\s*(?:$|[+)]|\(\s*~?\d))/gu,
+                (m, before, e) => NX_BARE[e] ? before + NX_BARE[e] : m);
   return s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/[ \t]{2,}/g, ' ').trim();
 }
 function storedMeal(el) {

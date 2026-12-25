@@ -86,11 +86,26 @@ EMOJI_RX = re.compile(
     "\U00002700-\U000027BF\U0000200D]+")
 
 
+# ‏صنف مكتوب بالإيموجي لوحده ("... + 🧀"): ٧٣ مرة في مكتبة الوجبات. الاسم من
+# نفس الإيموجي في باقي المكتبة. للقراءة بس (عرض وفلترة)، ومابيتخزّنش: الحاسبة
+# بتفترض ١٠٠ جم لأي اسم من غير كمية، فالسعرات كانت هتتقلب.
+EMOJI_NAMES = {
+    "🧀": "جبن", "🥛": "حليب", "🥚": "بيض", "🍚": "أرز", "🍞": "خبز", "🥔": "بطاطس",
+    "🥗": "سلطة", "🥦": "بروكلي", "🥬": "خضار ورقية", "🍅": "طماطم", "🥒": "خيار",
+    "🥕": "جزر", "🫘": "فاصوليا", "🍋": "ليمون", "🍌": "موز", "🫐": "توت", "🥑": "أفوكادو",
+    "🫒": "زيتون", "🥜": "فول سوداني", "🌿": "سمسم", "🍯": "عسل", "🍵": "شاي",
+}
+_BARE_RX = re.compile(r"((?:^|[+(])\s*)(%s)\uFE0F?(?=\s*(?:$|[+)]|\(\s*~?\d))" % "|".join(EMOJI_NAMES))
+
+def name_bare(text):
+    """The meal with a name beside every item written only as an emoji ("+ 🧀" -> "+ 🧀 جبن"). Never store the result."""
+    return _BARE_RX.sub(lambda m: "%s%s %s" % (m.group(1), m.group(2), EMOJI_NAMES[m.group(2)]), str(text or ""))
+
 def no_emoji(text):
     """DISPLAY ONLY: the meal without its emoji ("🍞 توست 4 + 🍌 موز" -> "توست 4 + موز")."""
     if not text:
         return text
-    return re.sub(r"[ \t]{2,}", " ", EMOJI_RX.sub("", str(text))).strip()
+    return re.sub(r"[ \t]{2,}", " ", EMOJI_RX.sub("", name_bare(text))).strip()
 
 
 def hide_ref(text):
