@@ -4,7 +4,7 @@
 {% block content %}
 {# ‏الصفحة الرئيسية للعميل — نسخة مبسّطة بطلب الدكتور (٢٦ نوفمبر، واتساب):
    ‏«الصفحة بتاعت الزبون سهلة خالص: خطة، تحليل أطعمة أو مكملات، والإعدادات
-   ‏بتاعته وخلصنا». أربع وجهات بس. كروت الوزن/المياه/الأسبوع/النصايح
+   ‏بتاعته وخلصنا». والحجز اتضاف بطلبه (٢٥ ديسمبر). كروت الوزن/المياه/الأسبوع/النصايح
    ‏اتشالت من هنا — صفحاتها لسه موجودة من القايمة (/history وغيرها).
    ‏تنبيه «مفيش اشتراك» بيفضل لأنه باب دخول، مش زحمة. #}
 <style>
@@ -13,7 +13,7 @@
   .mp-hi p { margin: 0; color: var(--nx-muted); font-size: 14px; }
   .mp-card { background: var(--nx-surface); border: 1.5px solid var(--nx-line); border-radius: 20px; padding: 20px 22px; box-shadow: var(--nx-sh); }
   .mp-card h2 { margin: 0 0 14px; font-size: 17px; font-weight: 800; color: var(--nx-ink); display: flex; align-items: center; gap: 8px; }
-  .mp-dests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .mp-dests { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .mp-dest { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 12px; border-radius: 18px; border: 1.5px solid var(--nx-line); background: var(--nx-surface); text-decoration: none; text-align: center; transition: transform .15s, border-color .15s; }
   .mp-dest:hover { transform: translateY(-2px); border-color: var(--nx-solid); }
   .mp-dest:focus-visible { outline: 3px solid var(--nx-solid); outline-offset: 2px; }
@@ -91,6 +91,11 @@
   </section>
 
   <nav class="mp-dests" aria-label="{{ t('أدواتك','Your tools') }}">
+    <a class="mp-dest" href="/book">
+      <span class="ic">{{ nxicon('calendar-days',22) }}</span>
+      <b>{{ t('احجز استشارة','Book a consultation') }}</b>
+      <small>{{ t('اختار اليوم والساعة','Pick a day and time') }}</small>
+    </a>
     <a class="mp-dest" href="/foods">
       <span class="ic">{{ nxicon('salad',22) }}</span>
       <b>{{ t('تحليل الأطعمة','Food analysis') }}</b>

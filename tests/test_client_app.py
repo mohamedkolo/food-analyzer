@@ -350,6 +350,21 @@ def test_the_home_page_does_not_repeat_the_menu_as_cards():
         assert r.status_code in (200, 302), (path, r.status_code)  # 302 = بوابة اشتراك، مش لينك ميت
 
 
+def test_a_client_can_book_from_inside_the_account():
+    """‏عميل معندوش موعد ماكانش بيلاقي أي لينك للحجز من جوّه حسابه: كارت
+    "موعدك القادم" بيظهر بعد الحجز بس. صاحب المشروع (٢٥ ديسمبر) طلب الزرار.
+    الشريط السفلي فاضل أربع وجهات زي ما قرر (٢٦ نوفمبر)."""
+    uid = _mk("nobooking@c.test")
+    html = _as(uid, "ar").get("/my-plan").data.decode()
+    side = html[html.index('id="sidebar"'):html.index('href="/logout" class="nav-item')]
+    assert 'href="/book"' in side, "no booking link in the client's menu"
+    cards = html[html.index('<nav class="mp-dests"'):]
+    cards = cards[:cards.index("</nav>")]
+    assert 'href="/book"' in cards and "احجز استشارة" in cards
+    bar = html[html.index('<nav class="cbar"'):]
+    assert bar[:bar.index("</nav>")].count("<a ") == 4
+
+
 def test_the_plan_tab_goes_to_the_plan_in_force():
     _reset()
     A.db_run("DELETE FROM plan_requests WHERE client_id=?", (ALICE,))

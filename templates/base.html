@@ -609,10 +609,15 @@ html[dir="ltr"] .nx-footer-contact a:hover{transform:translateX(4px)}
   {% else %}
     {# ‏الدكتور (٢٦ نوفمبر، واتساب): قايمة العميل أربع وجهات بس — الخطة،
        ‏تحليل الأطعمة، تحليل المكملات، الإعدادات. باقي الصفحات (الرسائل،
-       ‏الحجز، الوزن...) شغالة بروابطها، بس مش في القايمة. #}
+       ‏الوزن...) شغالة بروابطها، بس مش في القايمة.
+       ‏والحجز رجع بطلبه (٢٥ ديسمبر): من غيره عميل معندوش موعد مالوش طريق
+       ‏للحجز من حسابه. الشريط السفلي فاضل أربعة. #}
     <div class="nav-section">{{ 'القائمة' if is_ar else 'Menu' }}</div>
     <a href="/my-plan" class="nav-item {% if request.endpoint in ['my_plan','dashboard','request_plan','my_plans_history','my_plans_history_view'] %}active{% endif %} lq" data-lq="teal">{{ liquid() }}
       {{ ic('clipboard') }} {{ 'الخطة' if is_ar else 'Plan' }}
+    </a>
+    <a href="/book" class="nav-item {% if request.endpoint in ['booking.book','booking.book_status'] %}active{% endif %} lq" data-lq="teal">{{ liquid() }}
+      {{ ic('calendar') }} {{ 'احجز استشارة' if is_ar else 'Book a consultation' }}
     </a>
     <a href="/foods" class="nav-item {% if request.endpoint in ['public.public_foods','public.public_food'] %}active{% endif %} lq" data-lq="amber">{{ liquid() }}
       {{ ic('search') }} {{ 'تحليل الأطعمة' if is_ar else 'Food analysis' }}
