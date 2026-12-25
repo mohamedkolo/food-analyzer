@@ -229,6 +229,14 @@ def test_no_dark_hard_coded_text_sits_on_a_theme_background():
     assert not left, left
 
 
+def test_the_welcome_page_titles_follow_the_theme():
+    """‏عناوين الاختيارات كان لونها الغامق مكتوب بالإيد، والكارت خلفيته من
+    قاعدة تانية، فالاختبار اللي فوق ماشافهاش وفضلت غامق على غامق."""
+    dark = [c for c in re.findall(r"(?<![\w-])color\s*:\s*(#[0-9a-fA-F]{6})\b",
+                                  _read("onboarding.html")) if _lum(c) < 0.25]
+    assert not dark, dark
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in list(globals().items())
              if n.startswith("test_") and callable(f)]
