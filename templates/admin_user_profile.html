@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ user.name or t('ملف العميل','Client Profile') }}{% endblock %}
 {% block content %}
 
@@ -261,15 +262,15 @@ const MSG = {
     <div class="user-info">
       <h1 class="user-name">{{ user.name or t('بدون اسم','Unnamed') }}</h1>
       <div class="user-meta">
-        <span>📧 {{ user.email }}</span>
-        {% if user.phone %}<span>📱 {{ user.phone }}</span>{% endif %}
-        {% if user.country %}<span>🌍 {{ user.country }}</span>{% endif %}
-        {% if user.age %}<span>🎂 {{ user.age }} {{ t('سنة','yrs') }}</span>{% endif %}
-        {% if user.gender %}<span>{% if user.gender == 'ذكر' or user.gender == 'male' %}♂️{% else %}♀️{% endif %} {{ gender_names.get(user.gender, user.gender) }}</span>{% endif %}
+        <span>{{ user.email }}</span>
+        {% if user.phone %}<span>{{ user.phone }}</span>{% endif %}
+        {% if user.country %}<span>{{ user.country }}</span>{% endif %}
+        {% if user.age %}<span>{{ user.age }} {{ t('سنة','yrs') }}</span>{% endif %}
+        {% if user.gender %}<span>{{ gender_names.get(user.gender, user.gender) }}</span>{% endif %}
       </div>
     </div>
     <div class="head-actions">
-      <a href="/messages/{{ user.id }}" class="head-btn">💬 {{ t('بدء محادثة','Start a chat') }}</a>
+      <a href="/messages/{{ user.id }}" class="head-btn">{{ t('بدء محادثة','Start a chat') }}</a>
       <a href="/admin/users" class="head-btn">→ {{ t('رجوع','Back') }}</a>
     </div>
   </div>
@@ -277,32 +278,32 @@ const MSG = {
   <!-- Quick Stats -->
   <div class="quick-stats">
     <div class="qstat">
-      <div class="qstat-icon">📏</div>
+      <div class="qstat-icon">{{ nxicon('ruler',22) }}</div>
       <div class="qstat-val">{{ user.height or '-' }}</div>
       <div class="qstat-lbl">{{ t('الطول','Height') }} (cm)</div>
     </div>
     <div class="qstat">
-      <div class="qstat-icon">⚖️</div>
+      <div class="qstat-icon">{{ nxicon('scale',22) }}</div>
       <div class="qstat-val">{{ user.weight or '-' }}</div>
       <div class="qstat-lbl">{{ t('الوزن','Weight') }} (kg)</div>
     </div>
     <div class="qstat">
-      <div class="qstat-icon">📊</div>
+      <div class="qstat-icon">{{ nxicon('chart-column',22) }}</div>
       <div class="qstat-val">{{ "%.1f"|format(bmi) if bmi else '-' }}</div>
       <div class="qstat-lbl">BMI</div>
     </div>
     <div class="qstat">
-      <div class="qstat-icon">🔥</div>
+      <div class="qstat-icon">{{ nxicon('flame',22) }}</div>
       <div class="qstat-val">{{ tdee or '-' }}</div>
       <div class="qstat-lbl">TDEE (kcal)</div>
     </div>
     <div class="qstat">
-      <div class="qstat-icon">📋</div>
+      <div class="qstat-icon">{{ nxicon('clipboard-list',22) }}</div>
       <div class="qstat-val">{{ plan_requests|length }}</div>
       <div class="qstat-lbl">{{ t('خطط','Plans') }}</div>
     </div>
     <div class="qstat">
-      <div class="qstat-icon">💰</div>
+      <div class="qstat-icon">{{ nxicon('wallet',22) }}</div>
       <div class="qstat-val">{{ payments|length }}</div>
       <div class="qstat-lbl">{{ t('دفعات','Payments') }}</div>
     </div>
@@ -310,7 +311,7 @@ const MSG = {
 
   <!-- Subscription Status -->
   <div class="section">
-    <h2 class="section-title">💎 {{ t('حالة الاشتراك','Subscription status') }}</h2>
+    <h2 class="section-title">{{ t('حالة الاشتراك','Subscription status') }}</h2>
     {% if active_sub %}
       <div class="sub-card {% if active_sub.status == 'trialing' %}sub-trial{% else %}sub-active{% endif %}">
         <div class="sub-row"><span>{{ t('الخطة','Plan') }}</span><strong>{{ active_sub.plan_name or active_sub.plan_key }}</strong></div>
@@ -331,21 +332,21 @@ const MSG = {
       </div>
     {% else %}
       <div class="sub-card sub-none">
-        <strong>⚠️ {{ t('مفيش اشتراك نشط','No active subscription') }}</strong> - {{ t('العميل ده مش بيقدر يدخل الشات أو يطلب خطط جديدة.','This client cannot use the chat or request new plans.') }}
+        <strong>{{ t('مفيش اشتراك نشط','No active subscription') }}</strong> - {{ t('العميل ده مش بيقدر يدخل الشات أو يطلب خطط جديدة.','This client cannot use the chat or request new plans.') }}
       </div>
     {% endif %}
 
     <!-- Subscription Actions -->
     <div class="actions-grid">
       <button type="button" class="act-btn act-primary" onclick="document.getElementById('manualActivateBox').style.display = document.getElementById('manualActivateBox').style.display === 'none' ? 'block' : 'none';">
-        💰 {{ t('تفعيل اشتراك مدفوع','Activate a paid subscription') }}
+        {{ t('تفعيل اشتراك مدفوع','Activate a paid subscription') }}
       </button>
 
       <form method="POST" action="/admin/users/{{ user.id }}/grant-trial" style="display: contents;">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="act-btn act-warning"
                 onclick="return confirm(MSG.grantTrial)">
-          🎁 {{ t('إعطاء 7 أيام تجربة','Grant a 7-day trial') }}
+          {{ t('إعطاء 7 أيام تجربة','Grant a 7-day trial') }}
         </button>
       </form>
 
@@ -354,18 +355,18 @@ const MSG = {
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="act-btn act-danger"
                 onclick="return confirm(MSG.cancelSub)">
-          ❌ {{ t('إلغاء الاشتراك','Cancel subscription') }}
+          {{ t('إلغاء الاشتراك','Cancel subscription') }}
         </button>
       </form>
       {% endif %}
 
-      <a href="/admin/users/{{ user.id }}/payments" class="act-btn act-secondary">📊 {{ t('كل عمليات الدفع','All payment records') }}</a>
+      <a href="/admin/users/{{ user.id }}/payments" class="act-btn act-secondary">{{ t('كل عمليات الدفع','All payment records') }}</a>
     </div>
 
     <!-- ═══════════ Manual Activation Form ═══════════ -->
     <div id="manualActivateBox" style="display:none; margin-top: 16px; padding: 20px; background: var(--nx-surface-2); border: 2px solid var(--nx-ink-2); border-radius: 14px;">
       <h3 style="margin: 0 0 12px; color: var(--nx-ink); font-weight: 800; display: flex; align-items: center; gap: 8px;">
-        💰 {{ t('تفعيل اشتراك مدفوع للعميل','Activate a paid subscription for this client') }}
+        {{ t('تفعيل اشتراك مدفوع للعميل','Activate a paid subscription for this client') }}
         <span style="font-size: 12px; font-weight: 600; background: var(--nx-tint); padding: 3px 10px; border-radius: 999px;">{{ t('بعد ما العميل يدفع','after the client has paid') }}</span>
       </h3>
 
@@ -378,9 +379,9 @@ const MSG = {
             <select aria-label="{{ t('نوع الخطة','Plan type') }}" name="plan_key" required
                     style="width:100%; padding:8px 12px; border:1px solid var(--nx-line); border-radius:8px; margin-top:4px; font-family:inherit;">
               <option value="">{{ t('اختار','Select') }}</option>
-              <option value="consultation">💬 {{ t('استشارة فردية (24 ساعة)','Single consultation (24 hours)') }}</option>
-              <option value="single_plan">📋 {{ t('خطة واحدة (7 أيام متابعة)','Single plan (7 days follow-up)') }}</option>
-              <option value="monthly_subscription">👑 {{ t('اشتراك شهري (30 يوم)','Monthly subscription (30 days)') }}</option>
+              <option value="consultation">{{ t('استشارة فردية (24 ساعة)','Single consultation (24 hours)') }}</option>
+              <option value="single_plan">{{ t('خطة واحدة (7 أيام متابعة)','Single plan (7 days follow-up)') }}</option>
+              <option value="monthly_subscription">{{ t('اشتراك شهري (30 يوم)','Monthly subscription (30 days)') }}</option>
             </select>
           </div>
 
@@ -395,10 +396,10 @@ const MSG = {
             <div class="info-lbl">{{ t('العملة','Currency') }}</div>
             <select aria-label="{{ t('العملة','Currency') }}" name="currency"
                     style="width:100%; padding:8px 12px; border:1px solid var(--nx-line); border-radius:8px; margin-top:4px;">
-              <option value="EGP" selected>🇪🇬 EGP</option>
-              <option value="AED">🇦🇪 AED</option>
-              <option value="SAR">🇸🇦 SAR</option>
-              <option value="USD">🌍 USD</option>
+              <option value="EGP" selected>EGP</option>
+              <option value="AED">AED</option>
+              <option value="SAR">SAR</option>
+              <option value="USD">USD</option>
             </select>
           </div>
 
@@ -406,11 +407,11 @@ const MSG = {
             <div class="info-lbl">{{ t('طريقة الدفع','Payment method') }}</div>
             <select aria-label="{{ t('طريقة الدفع','Payment method') }}" name="payment_method"
                     style="width:100%; padding:8px 12px; border:1px solid var(--nx-line); border-radius:8px; margin-top:4px;">
-              <option value="vodafone_cash">📱 {{ t('فودافون كاش','Vodafone Cash') }}</option>
-              <option value="instapay">⚡ InstaPay</option>
-              <option value="bank_transfer_eg">🏦 {{ t('تحويل بنكي مصري','Egyptian bank transfer') }}</option>
-              <option value="bank_transfer_ae">🏦 {{ t('تحويل بنكي إماراتي','UAE bank transfer') }}</option>
-              <option value="cash">💵 {{ t('كاش','Cash') }}</option>
+              <option value="vodafone_cash">{{ t('فودافون كاش','Vodafone Cash') }}</option>
+              <option value="instapay">InstaPay</option>
+              <option value="bank_transfer_eg">{{ t('تحويل بنكي مصري','Egyptian bank transfer') }}</option>
+              <option value="bank_transfer_ae">{{ t('تحويل بنكي إماراتي','UAE bank transfer') }}</option>
+              <option value="cash">{{ t('كاش','Cash') }}</option>
               <option value="other">{{ t('أخرى','Other') }}</option>
             </select>
           </div>
@@ -424,7 +425,7 @@ const MSG = {
         </div>
 
         <div style="background: var(--nx-warn-bg); border: 1px solid #fed7aa; border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 13px; color: var(--nx-warn-ink);">
-          ℹ️ <strong>{{ t('المدة بتتحدد تلقائياً حسب نوع الخطة:','Duration is set automatically from the plan type:') }}</strong><br/>
+          <strong>{{ t('المدة بتتحدد تلقائياً حسب نوع الخطة:','Duration is set automatically from the plan type:') }}</strong><br/>
           • {{ t('استشارة فردية = 1 يوم','Single consultation = 1 day') }}<br/>
           • {{ t('خطة واحدة = 7 أيام','Single plan = 7 days') }}<br/>
           • {{ t('اشتراك شهري = 30 يوم','Monthly subscription = 30 days') }}<br/>
@@ -434,7 +435,7 @@ const MSG = {
         <div style="display: flex; gap: 10px;">
           <button type="submit" class="act-btn act-primary" style="flex: 1; padding: 12px;"
                   onclick="return confirm(MSG.activateSub)">
-            ✅ {{ t('تفعيل الاشتراك دلوقتي','Activate subscription now') }}
+            {{ t('تفعيل الاشتراك دلوقتي','Activate subscription now') }}
           </button>
           <button type="button" class="act-btn act-secondary" style="flex: 0 0 auto; padding: 12px 20px;"
                   onclick="document.getElementById('manualActivateBox').style.display = 'none';">
@@ -447,14 +448,14 @@ const MSG = {
 
   <!-- Medical Conditions & Preferences -->
   <div class="section">
-    <h2 class="section-title">🏥 {{ t('الحالات الطبية والتفضيلات','Medical conditions and preferences') }}</h2>
+    <h2 class="section-title">{{ t('الحالات الطبية والتفضيلات','Medical conditions and preferences') }}</h2>
     <div class="info-grid">
 
       <div style="grid-column: 1 / -1;">
         <div class="info-lbl">{{ t('الحالات الطبية','Medical conditions') }}</div>
         <div class="tags" style="margin-top: 6px;">
           {% if conditions %}
-            {% for c in conditions %}<span class="tag tag-medical">⚕️ {{ c }}</span>{% endfor %}
+            {% for c in conditions %}<span class="tag tag-medical">{{ c }}</span>{% endfor %}
           {% else %}<span class="tag">{{ t('مفيش حالات مسجلة','No conditions recorded') }}</span>{% endif %}
         </div>
       </div>
@@ -463,7 +464,7 @@ const MSG = {
         <div class="info-lbl">{{ t('الحساسية الغذائية','Food allergies') }}</div>
         <div class="tags" style="margin-top: 6px;">
           {% if allergies %}
-            {% for a in allergies %}<span class="tag tag-allergy">⚠️ {{ a }}</span>{% endfor %}
+            {% for a in allergies %}<span class="tag tag-allergy">{{ a }}</span>{% endfor %}
           {% else %}<span class="tag">{{ t('مفيش حساسية مسجلة','No allergies recorded') }}</span>{% endif %}
         </div>
       </div>
@@ -472,7 +473,7 @@ const MSG = {
         <div class="info-lbl">{{ t('أكلات بيحبها','Foods they like') }}</div>
         <div class="tags" style="margin-top: 6px;">
           {% if liked_foods %}
-            {% for f in liked_foods %}<span class="tag tag-liked">😋 {{ f }}</span>{% endfor %}
+            {% for f in liked_foods %}<span class="tag tag-liked">{{ f }}</span>{% endfor %}
           {% else %}<span class="tag">{{ t('مفيش بيانات','No data') }}</span>{% endif %}
         </div>
       </div>
@@ -481,7 +482,7 @@ const MSG = {
         <div class="info-lbl">{{ t('أكلات مش بيحبها','Foods they dislike') }}</div>
         <div class="tags" style="margin-top: 6px;">
           {% if disliked_foods %}
-            {% for f in disliked_foods %}<span class="tag tag-disliked">🚫 {{ f }}</span>{% endfor %}
+            {% for f in disliked_foods %}<span class="tag tag-disliked">{{ f }}</span>{% endfor %}
           {% else %}<span class="tag">{{ t('مفيش بيانات','No data') }}</span>{% endif %}
         </div>
       </div>
@@ -490,14 +491,14 @@ const MSG = {
 
   <!-- Edit User Data (Comprehensive) -->
   <div class="section">
-    <h2 class="section-title">✏️ {{ t('تعديل بيانات العميل','Edit client details') }}</h2>
+    <h2 class="section-title">{{ t('تعديل بيانات العميل','Edit client details') }}</h2>
     <form method="POST" action="/admin/users/{{ user.id }}/update">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-      <!-- 👤 {{ t('معلومات شخصية','Personal information') }} -->
+      <!-- {{ t('معلومات شخصية','Personal information') }} -->
       <div style="margin-bottom: 22px;">
         <h3 style="font-size: 15px; font-weight: 800; color: var(--nx-muted); margin: 0 0 12px; padding-inline-start: 8px; border-inline-start: 4px solid var(--nx-ink-2);">
-          👤 {{ t('معلومات شخصية','Personal information') }}
+          {{ t('معلومات شخصية','Personal information') }}
         </h3>
         <div class="info-grid">
           <div class="info-item">
@@ -536,10 +537,10 @@ const MSG = {
         </div>
       </div>
 
-      <!-- 📏 {{ t('القياسات والهدف','Measurements and goal') }} -->
+      <!-- {{ t('القياسات والهدف','Measurements and goal') }} -->
       <div style="margin-bottom: 22px;">
         <h3 style="font-size: 15px; font-weight: 800; color: var(--nx-muted); margin: 0 0 12px; padding-inline-start: 8px; border-inline-start: 4px solid var(--nx-ink-2);">
-          📏 {{ t('القياسات والهدف','Measurements and goal') }}
+          {{ t('القياسات والهدف','Measurements and goal') }}
         </h3>
         <div class="info-grid">
           <div class="info-item">
@@ -574,28 +575,36 @@ const MSG = {
         </div>
       </div>
 
-      <!-- 🏥 {{ t('الحالات الطبية والحساسية','Medical conditions and allergies') }} -->
+      <!-- {{ t('الحالات الطبية والحساسية','Medical conditions and allergies') }} -->
       <div style="margin-bottom: 22px;">
         <h3 style="font-size: 15px; font-weight: 800; color: var(--nx-muted); margin: 0 0 12px; padding-inline-start: 8px; border-inline-start: 4px solid #ef4444;">
-          🏥 {{ t('الحالات الطبية والحساسية','Medical conditions and allergies') }}
+          {{ t('الحالات الطبية والحساسية','Medical conditions and allergies') }}
         </h3>
 
         <div class="info-item" style="margin-bottom: 10px;">
-          <div class="info-lbl" style="margin-bottom: 8px;">⚕️ {{ t('الحالات الطبية','Medical conditions') }}</div>
+          <div class="info-lbl" style="margin-bottom: 8px;">{{ t('الحالات الطبية','Medical conditions') }}</div>
           <div class="chips-edit" id="editConditions">
             {# data-val is the stored value and stays Arabic; only the label is localized #}
-            {% set cond_options = [('قولون عصبي','IBS'), ('سكري النوع الثاني','Type 2 diabetes'), ('ضغط الدم المرتفع','Hypertension'), ('أمراض القلب','Heart disease'), ('مرض الكلى المزمن - مرحلة 1-2','CKD stage 1-2'), ('مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)','CKD stage 3-5 (pre-dialysis)'), ('غسيل كلوي','On dialysis'), ('ثلاسيميا','Thalassemia'), ('نقص G6PD','G6PD deficiency'), ('الحمل','Pregnancy'), ('الرضاعة الطبيعية','Breastfeeding')] %}
+            {% set cond_options = [('قولون عصبي','IBS'), ('سكري النوع الثاني','Type 2 diabetes'), ('ضغط الدم المرتفع','Hypertension'), ('امراض القلب','Heart disease'), ('مرض الكلى المزمن - مرحلة 1-2','CKD stage 1-2'), ('مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)','CKD stage 3-5 (pre-dialysis)'), ('غسيل كلوي','On dialysis'), ('ثلاسيميا','Thalassemia'), ('نقص G6PD','G6PD deficiency'), ('الحمل','Pregnancy'), ('الرضاعة الطبيعية','Breastfeeding')] %}
+            {# ‏الحفظ بياخد المربعات المتعلّم عليها بس، فأي حالة متسجّلة ومالهاش مربع لازم
+               يتعملها واحد، وإلا بتتمسح مع أول حفظ. وكذلك الحساسية تحت. #}
+            {% for c in edit_conditions if c not in cond_options|map('first')|list %}
+            <span class="chip-e selected" data-val="{{ c }}">{{ c if is_ar else c|cond_en }}</span>
+            {% endfor %}
             {% for c, c_en in cond_options %}
-            <span class="chip-e {% if c in conditions %}selected{% endif %}" data-val="{{ c }}">{{ c if is_ar else c_en }}</span>
+            <span class="chip-e {% if c in edit_conditions %}selected{% endif %}" data-val="{{ c }}">{{ c if is_ar else c_en }}</span>
             {% endfor %}
           </div>
-          <input type="hidden" name="conditions" id="conditionsHidden" value='{{ conditions|tojson }}'>
+          <input type="hidden" name="conditions" id="conditionsHidden" value='{{ edit_conditions|tojson }}'>
         </div>
 
         <div class="info-item">
-          <div class="info-lbl" style="margin-bottom: 8px;">⚠️ {{ t('الحساسية الغذائية','Food allergies') }}</div>
+          <div class="info-lbl" style="margin-bottom: 8px;">{{ t('الحساسية الغذائية','Food allergies') }}</div>
           <div class="chips-edit" id="editAllergies">
             {% set allergy_options = [('اللاكتوز','Lactose'), ('الجلوتين','Gluten'), ('المكسرات','Tree nuts'), ('البيض','Eggs'), ('الأسماك','Fish'), ('الفول السوداني','Peanuts'), ('الصويا','Soy'), ('المحار','Shellfish'), ('السمسم','Sesame')] %}
+            {% for a in allergies if a not in allergy_options|map('first')|list %}
+            <span class="chip-e selected" data-val="{{ a }}">{{ a }}</span>
+            {% endfor %}
             {% for a, a_en in allergy_options %}
             <span class="chip-e {% if a in allergies %}selected{% endif %}" data-val="{{ a }}">{{ a if is_ar else a_en }}</span>
             {% endfor %}
@@ -604,27 +613,27 @@ const MSG = {
         </div>
       </div>
 
-      <!-- 🍽️ {{ t('التفضيلات الغذائية','Food preferences') }} -->
+      <!-- {{ t('التفضيلات الغذائية','Food preferences') }} -->
       <div style="margin-bottom: 22px;">
         <h3 style="font-size: 15px; font-weight: 800; color: var(--nx-muted); margin: 0 0 12px; padding-inline-start: 8px; border-inline-start: 4px solid #f59e0b;">
-          🍽️ {{ t('التفضيلات الغذائية','Food preferences') }}
+          {{ t('التفضيلات الغذائية','Food preferences') }}
         </h3>
 
         <div class="info-item" style="margin-bottom: 10px;">
-          <div class="info-lbl" style="margin-bottom: 6px;">😋 {{ t('أكلات بيحبها (افصل بفاصلة)','Foods they like (comma separated)') }}</div>
+          <div class="info-lbl" style="margin-bottom: 6px;">{{ t('أكلات بيحبها (افصل بفاصلة)','Foods they like (comma separated)') }}</div>
           <textarea name="liked_foods_text" placeholder="{{ t('مثال: دجاج، لحمة، بيض، شوفان...','e.g. chicken, red meat, eggs, oats…') }}"
                     style="width:100%; padding:10px 12px; border:1px solid var(--nx-line); border-radius:8px; font-family:inherit; min-height:60px;">{{ liked_foods|join('، ' if is_ar else ', ') }}</textarea>
         </div>
 
         <div class="info-item">
-          <div class="info-lbl" style="margin-bottom: 6px;">🚫 {{ t('أكلات مش بيحبها (افصل بفاصلة)','Foods they dislike (comma separated)') }}</div>
+          <div class="info-lbl" style="margin-bottom: 6px;">{{ t('أكلات مش بيحبها (افصل بفاصلة)','Foods they dislike (comma separated)') }}</div>
           <textarea name="disliked_foods_text" placeholder="{{ t('مثال: كبدة، ملوخية، باميا...','e.g. liver, molokhia, okra…') }}"
                     style="width:100%; padding:10px 12px; border:1px solid var(--nx-line); border-radius:8px; font-family:inherit; min-height:60px;">{{ disliked_foods|join('، ' if is_ar else ', ') }}</textarea>
         </div>
       </div>
 
       <button type="submit" class="act-btn act-primary" style="width:100%; padding: 14px; font-size: 15px;">
-        💾 {{ t('حفظ كل التعديلات','Save all changes') }}
+        {{ t('حفظ كل التعديلات','Save all changes') }}
       </button>
     </form>
   </div>
@@ -680,7 +689,7 @@ const MSG = {
 
   <!-- Plans History -->
   <div class="section">
-    <h2 class="section-title">📋 {{ t('الخطط السابقة','Previous plans') }} ({{ plan_requests|length }})</h2>
+    <h2 class="section-title">{{ t('الخطط السابقة','Previous plans') }} ({{ plan_requests|length }})</h2>
     {% if plan_requests %}
       <div class="plans-mini-grid">
         {% for p in plan_requests %}
@@ -692,7 +701,7 @@ const MSG = {
             {% elif p.status == 'rejected' %}<span class="badge b-danger">{{ t('مرفوض','Rejected') }}</span>
             {% else %}<span class="badge b-gray">{{ p.status }}</span>{% endif %}
           </div>
-          <div class="plan-mini-date">📅 {{ p.created_date or '-' }}</div>
+          <div class="plan-mini-date">{{ p.created_date or '-' }}</div>
           {% if p.status == 'approved' %}
           <a href="/admin/requests/{{ p.id }}/generate" class="act-btn act-primary" style="display:block; font-size: 13px; padding: 8px;">{{ t('عرض الخطة','View plan') }}</a>
           {% else %}
@@ -702,13 +711,13 @@ const MSG = {
         {% endfor %}
       </div>
     {% else %}
-      <div class="empty-mini">📭 {{ t('العميل لسه ما طلبش أي خطة','This client has not requested a plan yet') }}</div>
+      <div class="empty-mini">{{ t('العميل لسه ما طلبش أي خطة','This client has not requested a plan yet') }}</div>
     {% endif %}
   </div>
 
   <!-- Payments History -->
   <div class="section">
-    <h2 class="section-title">💰 {{ t('سجل الدفعات','Payment history') }} ({{ payments|length }})</h2>
+    <h2 class="section-title">{{ t('سجل الدفعات','Payment history') }} ({{ payments|length }})</h2>
     {% if payments %}
       <div style="overflow-x:auto;">
         <table>
@@ -740,14 +749,14 @@ const MSG = {
         </table>
       </div>
     {% else %}
-      <div class="empty-mini">💸 {{ t('مفيش دفعات لسه','No payments yet') }}</div>
+      <div class="empty-mini">{{ t('مفيش دفعات لسه','No payments yet') }}</div>
     {% endif %}
   </div>
 
   {# ‏أكل برّه الخطة اللي العميل سجّله بنفسه ("أكلت حاجة برّه الخطة؟" في خطتي) #}
   {% set fl = food_log_days(user.id, 7) %}
   <div class="section" id="clientFoodLog">
-    <h2 class="section-title">🍽️ {{ t('أكل برّه الخطة (آخر 7 أيام)','Food outside the plan (last 7 days)') }}</h2>
+    <h2 class="section-title">{{ t('أكل برّه الخطة (آخر 7 أيام)','Food outside the plan (last 7 days)') }}</h2>
     {% if fl %}
     {% for day, d in fl|dictsort|reverse %}
     <div style="padding:10px 0;border-bottom:1px solid var(--nx-line)">
@@ -766,7 +775,7 @@ const MSG = {
 
   <!-- Weight Progress -->
   <div class="section">
-    <h2 class="section-title">📈 {{ t('تطور الوزن','Weight progress') }}</h2>
+    <h2 class="section-title">{{ t('تطور الوزن','Weight progress') }}</h2>
 
     <!-- Add weight form -->
     <form method="POST" action="/admin/users/{{ user.id }}/add-weight" class="inline-form" style="margin-bottom: 18px;">
@@ -810,7 +819,7 @@ const MSG = {
         </table>
       </div>
     {% else %}
-      <div class="empty-mini">⚖️ {{ t('مفيش قياسات وزن مسجلة لسه','No weight entries recorded yet') }}</div>
+      <div class="empty-mini">{{ t('مفيش قياسات وزن مسجلة لسه','No weight entries recorded yet') }}</div>
     {% endif %}
   </div>
 
@@ -822,10 +831,10 @@ const MSG = {
   <!-- Contact WhatsApp actual -->
   {% if client_whatsapp %}
   <div class="section">
-    <h2 class="section-title">💬 {{ t('تواصل مع العميل','Contact the client') }}</h2>
+    <h2 class="section-title">{{ t('تواصل مع العميل','Contact the client') }}</h2>
     <a href="{{ client_whatsapp }}" target="_blank" rel="noopener"
        style="display:inline-flex;align-items:center;gap:8px;background:#0B8043;color:#fff;padding:11px 22px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">
-      <span style="font-size:18px;">💬</span> {{ t('فتح واتساب مع','Open WhatsApp with') }} {{ user.name or t('العميل','the client') }}
+      <span style="font-size:18px;">{{ nxicon('message-circle',18) }}</span> {{ t('فتح واتساب مع','Open WhatsApp with') }} {{ user.name or t('العميل','the client') }}
     </a>
     <span style="font-size:12px;color:var(--nx-muted);margin-inline-start:10px;">({{ user.phone }})</span>
   </div>
@@ -836,7 +845,7 @@ const MSG = {
   {% if tracking and tracking.has_plan %}
   <!-- التزام العميل بالخطة -->
   <div class="section">
-    <h2 class="section-title">✅ {{ t('التزام العميل بالخطة','Client adherence to the plan') }}</h2>
+    <h2 class="section-title">{{ t('التزام العميل بالخطة','Client adherence to the plan') }}</h2>
     <div style="display:flex;gap:12px;flex-wrap:wrap;">
       <div style="flex:1;min-width:140px;background:var(--nx-surface-2);border:1px solid var(--nx-line);border-radius:12px;padding:14px;text-align:center;">
         <div style="font-size:11.5px;font-weight:700;color:var(--nx-muted);">{{ t('النهارده','Today') }} ({{ tracking.day_name }})</div>
@@ -846,7 +855,7 @@ const MSG = {
       <div style="flex:1;min-width:140px;background:{% if tracking.week_pct and tracking.week_pct >= 70 %}#F3F5F7;border:1px solid var(--nx-line){% elif tracking.week_pct and tracking.week_pct >= 40 %}#FDF6EC;border:1px solid var(--nx-warn-line){% else %}#FBEDED;border:1px solid #fecaca{% endif %};border-radius:12px;padding:14px;text-align:center;">
         <div style="font-size:11.5px;font-weight:700;color:var(--nx-muted);">{{ t('التزام آخر 7 أيام','Adherence, last 7 days') }}</div>
         <div style="font-size:26px;font-weight:900;color:var(--nx-ink);">{{ tracking.week_pct if tracking.week_pct is not none else '—' }}{% if tracking.week_pct is not none %}%{% endif %}</div>
-        <div style="font-size:11px;color:var(--nx-muted);">{% if tracking.week_pct and tracking.week_pct >= 70 %}{{ t('ملتزم ممتاز','Excellent adherence') }} 👏{% elif tracking.week_pct and tracking.week_pct >= 40 %}{{ t('محتاج تشجيع','Needs encouragement') }}{% else %}{{ t('اتواصل معاه','Reach out to them') }}{% endif %}</div>
+        <div style="font-size:11px;color:var(--nx-muted);">{% if tracking.week_pct and tracking.week_pct >= 70 %}{{ t('ملتزم ممتاز','Excellent adherence') }}{% elif tracking.week_pct and tracking.week_pct >= 40 %}{{ t('محتاج تشجيع','Needs encouragement') }}{% else %}{{ t('اتواصل معاه','Reach out to them') }}{% endif %}</div>
       </div>
     </div>
   </div>
@@ -854,13 +863,13 @@ const MSG = {
 
   <!-- Reset Password -->
   <div class="section">
-    <h2 class="section-title">🔑 {{ t('إعادة تعيين كلمة السر','Reset password') }}</h2>
+    <h2 class="section-title">{{ t('إعادة تعيين كلمة السر','Reset password') }}</h2>
     {% if request.args.get('pwreset') == 'ok' %}
-    <div style="background:var(--nx-tint);color:var(--nx-ink);border:1px solid var(--nx-line);padding:10px 14px;border-radius:8px;margin-bottom:10px;">✅ {{ t('تم تغيير كلمة سر العميل بنجاح — بلّغه بيها على واتساب أو الشات.',"The client's password was changed — send it to them on WhatsApp or in the chat.") }}</div>
+    <div style="background:var(--nx-tint);color:var(--nx-ink);border:1px solid var(--nx-line);padding:10px 14px;border-radius:8px;margin-bottom:10px;">{{ t('تم تغيير كلمة سر العميل بنجاح — بلّغه بيها على واتساب أو الشات.',"The client's password was changed — send it to them on WhatsApp or in the chat.") }}</div>
     {% elif request.args.get('pwreset') == 'short' %}
-    <div style="background:var(--nx-bad-bg);color:var(--nx-bad-ink);border:1px solid var(--nx-bad-line);padding:10px 14px;border-radius:8px;margin-bottom:10px;">⚠️ {{ t('كلمة السر لازم 6 أحرف على الأقل.','The password must be at least 6 characters.') }}</div>
+    <div style="background:var(--nx-bad-bg);color:var(--nx-bad-ink);border:1px solid var(--nx-bad-line);padding:10px 14px;border-radius:8px;margin-bottom:10px;">{{ t('كلمة السر لازم 6 أحرف على الأقل.','The password must be at least 6 characters.') }}</div>
     {% elif request.args.get('pwreset') == 'err' %}
-    <div style="background:var(--nx-bad-bg);color:var(--nx-bad-ink);border:1px solid var(--nx-bad-line);padding:10px 14px;border-radius:8px;margin-bottom:10px;">⚠️ {{ t('حصلت مشكلة — حاول تاني.','Something went wrong — try again.') }}</div>
+    <div style="background:var(--nx-bad-bg);color:var(--nx-bad-ink);border:1px solid var(--nx-bad-line);padding:10px 14px;border-radius:8px;margin-bottom:10px;">{{ t('حصلت مشكلة — حاول تاني.','Something went wrong — try again.') }}</div>
     {% endif %}
     <p style="font-size:13px;color:var(--nx-muted);margin:0 0 10px;">{{ t('لو العميل نسي كلمة سره: اكتب واحدة جديدة هنا، احفظ، وابعتهاله. يقدر يغيّرها بعدين من إعداداته.','If the client forgot their password: type a new one here, save, and send it to them. They can change it later in their settings.') }}</p>
     <form method="POST" action="/admin/users/{{ user.id }}/reset-password" style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -868,18 +877,18 @@ const MSG = {
       <input type="text" name="new_password" minlength="6" required placeholder="{{ t('كلمة السر الجديدة (6+ أحرف)','New password (6+ characters)') }}"
              style="flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--nx-line);border-radius:10px;font-family:inherit;font-size:14px;">
       <button type="submit" class="act-btn act-primary"
-              onclick="return confirm(MSG.resetPw)">🔑 {{ t('تعيين','Set') }}</button>
+              onclick="return confirm(MSG.resetPw)">{{ t('تعيين','Set') }}</button>
     </form>
   </div>
 
   <!-- Doctor's Notes -->
   <div class="section">
-    <h2 class="section-title">📝 {{ t('ملاحظاتك على العميل','Your notes on this client') }}</h2>
+    <h2 class="section-title">{{ t('ملاحظاتك على العميل','Your notes on this client') }}</h2>
     <form method="POST" action="/admin/users/{{ user.id }}/notes">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <textarea name="notes" placeholder="{{ t('اكتب ملاحظاتك عن العميل (ممنوع للعميل يشوفها)...','Write your notes about this client (never shown to them)…') }}"
                 style="width:100%; padding:12px; border:1px solid var(--nx-line); border-radius:10px; font-family:inherit; font-size: 14px;">{{ doctor_notes or '' }}</textarea>
-      <button type="submit" class="act-btn act-primary" style="margin-top: 10px;">💾 {{ t('حفظ الملاحظات','Save notes') }}</button>
+      <button type="submit" class="act-btn act-primary" style="margin-top: 10px;">{{ t('حفظ الملاحظات','Save notes') }}</button>
     </form>
   </div>
 

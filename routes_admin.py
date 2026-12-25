@@ -21,6 +21,7 @@ from datetime import datetime, timedelta
 from flask import (Blueprint, jsonify, redirect, render_template, request,
                    send_file, session)
 
+from meal_database import account_conditions
 from core import (
     DATABASE_URL, PRICING, _plan_name, admin_required, build_whatsapp_link,
     db_row, db_rows, db_run, get_all_notifications, get_diet_plan_info,
@@ -323,7 +324,7 @@ def admin_request_approve(rid):
         req = db_row("SELECT client_id FROM plan_requests WHERE id=?", (rid,))
         if req and req.get("client_id"):
             client = get_user_by_id(req["client_id"])
-            push_to_user(req["client_id"], "خطتك الغذائية جاهزة! 🎉",
+            push_to_user(req["client_id"], "خطتك الغذائية جاهزة!",
                          "د. محمد جهّزلك خطة جديدة. افتح التطبيق لمشاهدتها.",
                          url="/my-plan")
     except Exception as _e:
@@ -395,7 +396,7 @@ def admin_request_reject(rid):
     if req:
         admin = db_row("SELECT id FROM users WHERE role='admin' OR is_admin=1 LIMIT 1")
         if admin:
-            msg = f"⚠️ طلبك للخطة تم رفضه. السبب: {reason}" if reason else "⚠️ طلبك للخطة تم رفضه. تواصل معنا للمزيد."
+            msg = f"طلبك للخطة تم رفضه. السبب: {reason}" if reason else "طلبك للخطة تم رفضه. تواصل معنا للمزيد."
             db_run("INSERT INTO messages (sender_id, receiver_id, message) VALUES (?,?,?)",
                    (admin["id"], req["client_id"], msg))
     return redirect("/admin/requests")
@@ -598,6 +599,7 @@ def admin_user_profile(uid):
                            client_whatsapp=build_whatsapp_link(target_user.get("phone"), target_user.get("country")),
                            tracking=get_meal_tracking(uid),
                            conditions=conditions, allergies=allergies,
+                           edit_conditions=account_conditions(conditions),
                            liked_foods=liked_foods, disliked_foods=disliked_foods,
                            bmi=bmi, tdee=tdee,
                            active_sub=active_sub, active_payment=active_payment,
@@ -804,12 +806,12 @@ def admin_manual_activate(uid):
         try:
             admin = db_row("SELECT id FROM users WHERE role='admin' OR is_admin=1 LIMIT 1")
             if admin:
-                msg = f"""✅ تم تفعيل اشتراكك بنجاح!
+                msg = f"""تم تفعيل اشتراكك بنجاح!
 
-📋 الخطة: {plan_name}
-💰 المبلغ: {amount_value:.0f} {currency}
-💳 طريقة الدفع: {method_name}
-📅 ساري حتى: {end_date.strftime('%Y-%m-%d')}
+الخطة: {plan_name}
+المبلغ: {amount_value:.0f} {currency}
+طريقة الدفع: {method_name}
+ساري حتى: {end_date.strftime('%Y-%m-%d')}
 
 شكراً لثقتك فينا. تقدر تستخدم كل خدمات الموقع دلوقتي."""
                 db_run("INSERT INTO messages (sender_id, receiver_id, message) VALUES (?, ?, ?)",
@@ -845,7 +847,7 @@ def admin_grant_trial(uid):
                (uid, now, trial_end, trial_end, f"manual_trial_{uid}_{int(now.timestamp())}"))
         admin = db_row("SELECT id FROM users WHERE role='admin' OR is_admin=1 LIMIT 1")
         if admin:
-            msg = "🎁 تم منحك فترة تجريبية مجانية 7 أيام! تقدر تستخدم كل خدمات الموقع مجاناً."
+            msg = "تم منحك فترة تجريبية مجانية 7 أيام! تقدر تستخدم كل خدمات الموقع مجاناً."
             db_run("INSERT INTO messages (sender_id, receiver_id, message) VALUES (?, ?, ?)",
                    (admin["id"], uid, msg))
     except Exception as e:

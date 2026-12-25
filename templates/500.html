@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% set is_ar = lang == 'ar' %}
 {% block content %}
 <div style="max-width:520px;margin:12vh auto;text-align:center;padding:0 20px">
-  <div style="font-size:44px;line-height:1;margin-bottom:14px">⚠️</div>
+  <div style="font-size:44px;line-height:1;margin-bottom:14px">{{ nxicon('triangle-alert',44) }}</div>
   <h1 class="page-title" style="justify-content:center;margin-bottom:10px">
     {{ 'في حاجة وقعت' if is_ar else 'Something broke' }}
   </h1>

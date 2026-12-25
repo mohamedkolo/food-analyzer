@@ -365,6 +365,22 @@ def test_a_client_can_book_from_inside_the_account():
     assert bar[:bar.index("</nav>")].count("<a ") == 4
 
 
+def test_a_client_can_reach_the_advice_page():
+    """‏الأخصائي بيكتب توصيات للعميل، والصفحة ماكانش ليها أي لينك من حسابه.
+    صاحب المشروع (٢٥ ديسمبر) طلب زرار زي زرار الحجز."""
+    uid = _mk("advice@c.test")
+    c = _as(uid, "ar")
+    html = c.get("/my-plan").data.decode()
+    side = html[html.index('id="sidebar"'):html.index('href="/logout" class="nav-item')]
+    assert 'href="/recommendations"' in side, "no advice link in the client's menu"
+    cards = html[html.index('<nav class="mp-dests"'):]
+    cards = cards[:cards.index("</nav>")]
+    assert 'href="/recommendations"' in cards and "التوصيات" in cards
+    # ‏والقايمة بتنوّر الصفحة اللي هو فيها
+    page = c.get("/recommendations").data.decode()
+    assert re.search(r'href="/recommendations" class="nav-item active', page)
+
+
 def test_the_plan_tab_goes_to_the_plan_in_force():
     _reset()
     A.db_run("DELETE FROM plan_requests WHERE client_id=?", (ALICE,))

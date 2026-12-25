@@ -109,7 +109,8 @@ def test_no_calorie_number_reaches_the_client_sheet():
 
 def test_a_dangling_separator_is_not_printed():
     """‏٣٥ وجبة في القاعدة آخرها إيموجي لوحده، والإيموجي بيتشال من
-    المطبوع -- فكان بيفضل "سلطة كبيرة 200جم +"."""
+    المطبوع -- فكان بيفضل "سلطة كبيرة 200جم +". ومن ٢٥ ديسمبر الصنف
+    بيتطبع باسمه بدل ما يختفي (صاحب المشروع طلبها)."""
     data = dict(CLIENT, zigzag_mode="off")
     plan = [{"day": "الاحد", "diet_type": "standard",
              "meal_labels": ["breakfast"], "meal_emojis": {},
@@ -121,7 +122,7 @@ def test_a_dangling_separator_is_not_printed():
     items = [re.sub(r"<[^>]+>", "", i).strip() for i in items]
     # ‏المكيال جنب كل صنف من طلب صاحب المشروع (test_household_measures).
     # اللي بيتحرس هنا إن مفيش "+" معلّقة في الآخر.
-    assert items == ["جمبري مشوي 150جم (≈ كف اليد)", "سلطة كبيرة 200جم (≈ كوبين)"], items
+    assert items == ["جمبري مشوي 150جم (≈ كف اليد)", "سلطة كبيرة 200جم (≈ كوبين)", "ليمون"], items
 
 
 def test_what_left_the_sheet_reaches_the_specialist_instead():

@@ -20,6 +20,7 @@ import datetime as dt
 from flask import session
 
 import meal_extra
+from food_suggest import name_bare
 from core import (
     ENGLISH_DAYS, WEIGHT_LOSS, _CULTURE_EN, _GENDER_EN, t,
     filter_by_conditions, get_diet_plan_info, get_meal_pool,
@@ -100,7 +101,7 @@ def filter_meals_by_exclusions(meals, exclusions):
         return meals
     result = []
     for meal in meals:
-        meal_text = meal.get("meal", "") if isinstance(meal, dict) else str(meal)
+        meal_text = _meal_text(meal)
         if not any(ex in meal_text for ex in exclusions):
             result.append(meal)
     return result if result else meals
@@ -114,7 +115,8 @@ KETO_EXTRA_WORDS = ["فول", "حمص", "عدس", "فاصوليا", "لوبيا"
                     "موز", "تفاح", "تمر", "عسل", "مانجو", "عنب", "برتقال", "مربى", "دبس"]
 
 def _meal_text(m):
-    return m.get("meal", "") if isinstance(m, dict) else str(m)
+    """‏نص الوجبة للفلترة: الصنف المكتوب بالإيموجي بس بيتقري باسمه."""
+    return name_bare(m.get("meal", "") if isinstance(m, dict) else str(m))
 
 def filter_carbs(meals, keto=False):
     """بيشيل الوجبات اللي فيها نشويات. لو شال كله بيرجّع الأصل عشان مايفضّاش."""
@@ -442,7 +444,7 @@ def snack_queue(data, pool=None):
     if pool_snacks: snacks = list(pool_snacks)
     while len(snacks) < 7: snacks.append("فاكهة + مكسرات (120 kcal)")
 
-    snacks = [s for s in snacks if not any(ex in (s if isinstance(s, str) else s.get("meal","")) for ex in user_exclusions)] or snacks
+    snacks = [s for s in snacks if not any(ex in _meal_text(s) for ex in user_exclusions)] or snacks
 
     if diet_type == "keto":
         try:
@@ -452,7 +454,7 @@ def snack_queue(data, pool=None):
         except Exception:
             pass
     elif diet_type == "low_carb":
-        _fs = [s for s in snacks if not any(w in (s if isinstance(s, str) else s.get("meal", "")) for w in LOW_CARB_WORDS)]
+        _fs = [s for s in snacks if not any(w in _meal_text(s) for w in LOW_CARB_WORDS)]
         snacks = _fs if _fs else snacks
 
     # ‏آخر خطوة عشان تمسك كمان أسناك الكيتو اللي بتستبدل الطابور كله.
@@ -888,7 +890,7 @@ def _generate_week(data, seed=None, _shifts=None):
     def _pf_safe(text):
         """‏الزيادة لازم تعدّي حالات العميل وممنوعاته زي أي أكل تاني."""
         from meal_database import safe_for_all, unsafe_keys_for
-        if any(ex and ex in text for ex in user_exclusions):
+        if any(ex and ex in name_bare(text) for ex in user_exclusions):
             return False
         return safe_for_all(text, unsafe_keys_for(symptoms))
 
@@ -1764,9 +1766,9 @@ def plan_html(data, plan=None, clean=False):
         if _pdf_ar:
             from measures import annotate
             from food_suggest import hide_ref
-            return hide_ref(annotate(txt))
+            return hide_ref(name_bare(annotate(txt)))
         from food_suggest import hide_ref
-        return hide_ref(translate_meal(txt))
+        return hide_ref(translate_meal(name_bare(txt)))
 
     symptoms = data.get("symptoms", [])
     goal = data.get("goal_type", "weight_loss")
@@ -2282,7 +2284,7 @@ def plan_html(data, plan=None, clean=False):
             _meal_count = max(len(plan_info.get("meals", []) or []), 1)
             _carb_per_meal = round(_cg / _meal_count)
             macro_meta += (
-                f'<span><b>🩸 {_L("كارب/وجبة (نوع 1)", "Carbs per meal (type 1)")}:</b> '
+                f'<span><b>{_L("كارب/وجبة (نوع 1)", "Carbs per meal (type 1)")}:</b> '
                 f'~{_esc(_carb_per_meal)} {_L("جم", "g")} × {_meal_count} {_L("وجبات", "meals")}</span>'
             )
             try:
@@ -2297,7 +2299,7 @@ def plan_html(data, plan=None, clean=False):
                     f'1 {_L("وحدة", "unit")} / {_esc(_icr)} {_L("جم كارب", "g carbs")}</span>'
                     f'<span><b>{_L("معامل التصحيح", "Correction factor")} (1800 Rule):</b> '
                     f'1 {_L("وحدة تخفّض", "unit lowers")} ~{_esc(_cf)} {_L("مجم/دل", "mg/dL")}</span>'
-                    f'<span style="font-size:11px;color:#991b1b">⚠️ '
+                    f'<span style="font-size:11px;color:#991b1b">'
                     f'{_L("دي قواعد بداية تقديرية معيارية — لازم تأكيد وضبط من طبيب الغدد الصماء حسب استجابة المريض الفعلية", "These are standard estimated starting rules -- they must be confirmed and adjusted by an endocrinologist against the patient s actual response")}</span>'
                 )
             else:

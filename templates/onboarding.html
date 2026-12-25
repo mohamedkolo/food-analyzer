@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 {% include "_theme.html" %}
+{% from "_nx_icons.html" import nxicon %}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{ t('أهلاً بيك في NutraX','Welcome to NutraX') }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -15,7 +16,7 @@ body{background:var(--nx-surface-2);min-height:100vh;color:var(--nx-ink)}
 .step{display:none;min-height:100vh;padding:60px 22px 120px;max-width:520px;margin:0 auto;flex-direction:column;justify-content:center;animation:slideIn .35s ease}
 .step.active{display:flex}
 @keyframes slideIn{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:translateX(0)}}
-.step-emoji{font-size:56px;text-align:center;margin-bottom:14px}
+.step-emoji{color:var(--nx-ink);text-align:center;margin-bottom:14px}
 h1{font-size:26px;font-weight:900;text-align:center;color:var(--nx-ink);line-height:1.5;margin-bottom:8px}
 .sub{font-size:14.5px;color:var(--nx-muted);text-align:center;line-height:1.8;margin-bottom:28px}
 .cards{display:flex;flex-direction:column;gap:12px}
@@ -23,8 +24,8 @@ h1{font-size:26px;font-weight:900;text-align:center;color:var(--nx-ink);line-hei
 .opt{background:var(--nx-surface);border:2.5px solid var(--nx-line);border-radius:16px;padding:16px;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:14px;text-align:start}
 .opt:active{transform:scale(.97)}
 .opt.selected{border-color:var(--nx-ink-2);background:var(--nx-surface-2);box-shadow:0 4px 18px rgba(16,185,129,.18)}
-.opt .oemoji{font-size:30px;flex-shrink:0}
-.opt .otitle{font-weight:800;font-size:15.5px;color:#1e293b}
+.opt .oemoji{color:var(--nx-ink);flex-shrink:0;display:grid}
+.opt .otitle{font-weight:800;font-size:15.5px;color:var(--nx-ink)}
 .opt .odesc{font-size:12px;color:var(--nx-muted);margin-top:2px;line-height:1.5}
 .opt.center{flex-direction:column;text-align:center;gap:6px;padding:20px 12px}
 .bignum{display:flex;align-items:center;justify-content:center;gap:14px;margin:16px 0}
@@ -40,7 +41,7 @@ h1{font-size:26px;font-weight:900;text-align:center;color:var(--nx-ink);line-hei
 .btn-next:disabled{opacity:.4;box-shadow:none}
 .btn-back{padding:16px 20px;background:var(--nx-surface);color:var(--nx-muted);border:2px solid var(--nx-line);border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
 .feature{display:flex;align-items:flex-start;gap:12px;background:var(--nx-surface);border:1.5px solid var(--nx-line);border-radius:14px;padding:14px;margin-bottom:10px}
-.feature .femoji{font-size:26px}
+.feature .femoji{color:var(--nx-ink);flex-shrink:0;display:grid}
 .feature b{color:var(--nx-ink);font-size:14.5px}
 .feature p{font-size:12.5px;color:var(--nx-muted);line-height:1.6}
 .result-card{background:var(--nx-surface);border:2px solid var(--nx-line);border-radius:18px;padding:18px;margin-bottom:12px;text-align:center}
@@ -71,21 +72,21 @@ input[type=text]{width:100%;padding:14px;border:2px solid var(--nx-line);border-
 <input type="hidden" name="height" id="f_height">
 <input type="hidden" name="weight" id="f_weight">
 
-{% if error %}<div class="err" style="position:fixed;top:16px;left:22px;right:22px;z-index:200">⚠️ {{ error }}</div>{% endif %}
+{% if error %}<div class="err" style="position:fixed;top:16px;left:22px;right:22px;z-index:200">{{ error }}</div>{% endif %}
 
 <!-- ═══ 0: ترحيب ═══ -->
 <div class="step active" data-step="0">
-  <div class="step-emoji">👨‍⚕️</div>
+  <div class="step-emoji">{{ nxicon('stethoscope',48) }}</div>
   <h1>{{ t('أهلاً','Hi') }} {{ user.name.split()[0] if user.name else t('بيك','there') }}!<br>{{ t('إنت دلوقتي مع دكتور حقيقي',"You're now with a real doctor") }}</h1>
   <p class="sub">{{ t('NutraX مش مجرد تطبيق — ده عيادة تغذية إكلينيكية في جيبك','NutraX is more than an app — it is a clinical nutrition practice in your pocket') }}</p>
-  <div class="feature"><span class="femoji">🩺</span><div><b>{{ t('خطط من د. محمد شخصياً','Plans from Dr. Mohamed personally') }}</b><p>{{ t('مش خوارزمية — أخصائي تغذية إكلينيكية بيراجع حالتك بنفسه','Not an algorithm — a clinical dietitian reviews your case himself') }}</p></div></div>
-  <div class="feature"><span class="femoji">🧬</span><div><b>{{ t('بنراعي حالتك الصحية','We account for your health conditions') }}</b><p>{{ t('سكري، ضغط، قولون، فافيزم، ثلاسيميا — خطتك على مقاس جسمك','Diabetes, blood pressure, IBS, G6PD, thalassemia — your plan is built around your body') }}</p></div></div>
-  <div class="feature"><span class="femoji">💬</span><div><b>{{ t('تواصل مباشر','Direct contact') }}</b><p>{{ t('شات وواتساب مع الدكتور — مش بوت بيرد عليك','Chat and WhatsApp with the doctor — not a bot answering you') }}</p></div></div>
+  <div class="feature"><span class="femoji">{{ nxicon('stethoscope',24) }}</span><div><b>{{ t('كل خطة بيراجعها د. محمد بنفسه','Every plan is reviewed by Dr. Mohamed') }}</b><p>{{ t('أخصائي تغذية إكلينيكية بيراجع حالتك قبل ما الخطة توصلك','A clinical dietitian checks your case before the plan reaches you') }}</p></div></div>
+  <div class="feature"><span class="femoji">{{ nxicon('heart-pulse',24) }}</span><div><b>{{ t('بنراعي حالتك الصحية','We account for your health conditions') }}</b><p>{{ t('سكري، ضغط، قولون، فافيزم، ثلاسيميا — خطتك على مقاس جسمك','Diabetes, blood pressure, IBS, G6PD, thalassemia — your plan is built around your body') }}</p></div></div>
+  <div class="feature"><span class="femoji">{{ nxicon('message-circle',24) }}</span><div><b>{{ t('تواصل مباشر','Direct contact') }}</b><p>{{ t('شات وواتساب مع الدكتور — مش بوت بيرد عليك','Chat and WhatsApp with the doctor — not a bot answering you') }}</p></div></div>
 </div>
 
 <!-- ═══ 1: تاريخ الميلاد ═══ -->
 <div class="step" data-step="1">
-  <div class="step-emoji">🎂</div>
+  <div class="step-emoji">{{ nxicon('calendar-days',48) }}</div>
   <h1>{{ t('تاريخ ميلادك إيه؟',"What's your date of birth?") }}</h1>
   <p class="sub">{{ t('العمر بيدخل في حساب احتياجك اليومي من السعرات بدقة','Age feeds directly into calculating your daily calorie needs') }}</p>
   <div class="dateRow">
@@ -97,18 +98,17 @@ input[type=text]{width:100%;padding:14px;border:2px solid var(--nx-line);border-
 
 <!-- ═══ 2: النوع ═══ -->
 <div class="step" data-step="2">
-  <div class="step-emoji">🧍</div>
+  <div class="step-emoji">{{ nxicon('user',48) }}</div>
   <h1>{{ t('النوع؟','Sex?') }}</h1>
   <p class="sub">{{ t('معادلات الحرق بتختلف بين الرجالة والستات','Metabolic equations differ between men and women') }}</p>
   <div class="cards grid2">
-    <div class="opt center" data-field="gender" data-value="ذكر"><span class="oemoji">👨</span><span class="otitle">{{ t('ذكر','Male') }}</span></div>
-    <div class="opt center" data-field="gender" data-value="أنثى"><span class="oemoji">👩</span><span class="otitle">{{ t('أنثى','Female') }}</span></div>
+    <div class="opt center" data-field="gender" data-value="ذكر"><span class="otitle">{{ t('ذكر','Male') }}</span></div>
+    <div class="opt center" data-field="gender" data-value="أنثى"><span class="otitle">{{ t('أنثى','Female') }}</span></div>
   </div>
 </div>
 
 <!-- ═══ 3: الطول ═══ -->
 <div class="step" data-step="3">
-  <div class="step-emoji">📏</div>
   <h1>{{ t('طولك كام؟','How tall are you?') }}</h1>
   <p class="sub">{{ t('بالسنتيمتر','In centimetres') }}</p>
   <div class="bignum"><input type="number" id="inHeight" min="100" max="230" placeholder="170"><span class="unit">{{ t('سم','cm') }}</span></div>
@@ -116,7 +116,7 @@ input[type=text]{width:100%;padding:14px;border:2px solid var(--nx-line);border-
 
 <!-- ═══ 4: الوزن ═══ -->
 <div class="step" data-step="4">
-  <div class="step-emoji">⚖️</div>
+  <div class="step-emoji">{{ nxicon('scale',48) }}</div>
   <h1>{{ t('وزنك الحالي؟','Your current weight?') }}</h1>
   <p class="sub">{{ t('بالكيلوجرام — وهنتابعه معاك أسبوعياً','In kilograms — we will track it with you weekly') }}</p>
   <div class="bignum"><input type="number" id="inWeight" min="30" max="300" step="0.5" placeholder="80"><span class="unit">{{ t('كجم','kg') }}</span></div>
@@ -124,75 +124,75 @@ input[type=text]{width:100%;padding:14px;border:2px solid var(--nx-line);border-
 
 <!-- ═══ 5: الهدف ═══ -->
 <div class="step" data-step="5">
-  <div class="step-emoji">🎯</div>
+  <div class="step-emoji">{{ nxicon('target',48) }}</div>
   <h1>{{ t('هدفك إيه؟',"What's your goal?") }}</h1>
   <p class="sub">{{ t('اختار الأقرب ليك — وهنبني كل حاجة عليه','Pick the closest one — we build everything around it') }}</p>
   <div class="cards">
     {% for val, icon, ar_t, en_t, ar_d, en_d in [
-      ('weight_loss','🥗','تخسيس','Weight Loss','نزول وزن صحي ومستدام','Healthy, sustainable weight loss'),
-      ('cutting','🔥','تنشيف دهون','Cutting','حرق الدهون مع الحفاظ على العضل — لأهل الجيم','Burn fat while holding on to muscle — for gym-goers'),
-      ('muscle_gain','💪','زيادة عضل','Lean Muscle Gain','بناء عضل صافي بأقل دهون ممكنة','Build lean muscle with as little fat as possible'),
-      ('bulking','🏋️','تضخيم','Bulking','زيادة وزن وكتلة بشكل عام','Gain overall weight and mass'),
-      ('maintain','⚖️','تثبيت','Maintenance','محافظة على وزنك الحالي بأكل صحي','Hold your current weight with healthy eating')] %}
-    <div class="opt" data-field="goal" data-value="{{ val }}"><span class="oemoji">{{ icon }}</span><div><div class="otitle">{{ ar_t if is_ar else en_t }}</div><div class="odesc">{{ ar_d if is_ar else en_d }}</div></div></div>
+      ('weight_loss','salad','تخسيس','Weight Loss','نزول وزن صحي ومستدام','Healthy, sustainable weight loss'),
+      ('cutting','flame','تنشيف دهون','Cutting','حرق الدهون مع الحفاظ على العضل — لأهل الجيم','Burn fat while holding on to muscle — for gym-goers'),
+      ('muscle_gain','biceps-flexed','زيادة عضل','Lean Muscle Gain','بناء عضل صافي بأقل دهون ممكنة','Build lean muscle with as little fat as possible'),
+      ('bulking','dumbbell','تضخيم','Bulking','زيادة وزن وكتلة بشكل عام','Gain overall weight and mass'),
+      ('maintain','scale','تثبيت','Maintenance','محافظة على وزنك الحالي بأكل صحي','Hold your current weight with healthy eating')] %}
+    <div class="opt" data-field="goal" data-value="{{ val }}"><span class="oemoji">{{ nxicon(icon,28) }}</span><div><div class="otitle">{{ ar_t if is_ar else en_t }}</div><div class="odesc">{{ ar_d if is_ar else en_d }}</div></div></div>
     {% endfor %}
   </div>
 </div>
 
 <!-- ═══ 6: النشاط ═══ -->
 <div class="step" data-step="6">
-  <div class="step-emoji">🏃</div>
+  <div class="step-emoji">{{ nxicon('activity',48) }}</div>
   <h1>{{ t('مستوى نشاطك؟','Your activity level?') }}</h1>
   <p class="sub">{{ t('بصدق — ده بيفرق كتير في حساب سعراتك','Be honest — this changes your calorie numbers a lot') }}</p>
   <div class="cards">
-    {% for val, icon, ar_t, en_t, ar_d, en_d in [
-      ('1.2','🪑','قليل الحركة','Sedentary','شغل مكتبي ومفيش رياضة','Desk job and no exercise'),
-      ('1.375','🚶','نشاط خفيف','Lightly active','مشي أو رياضة خفيفة 1-3 أيام','Walking or light exercise 1-3 days'),
-      ('1.55','🏃','نشاط متوسط','Moderately active','تمرين 3-5 أيام في الأسبوع','Training 3-5 days a week'),
-      ('1.725','🏋️','نشاط عالي','Very active','تمرين قوي 6-7 أيام','Hard training 6-7 days')] %}
-    <div class="opt" data-field="activity" data-value="{{ val }}"><span class="oemoji">{{ icon }}</span><div><div class="otitle">{{ ar_t if is_ar else en_t }}</div><div class="odesc">{{ ar_d if is_ar else en_d }}</div></div></div>
+    {% for val, ar_t, en_t, ar_d, en_d in [
+      ('1.2','قليل الحركة','Sedentary','شغل مكتبي ومفيش رياضة','Desk job and no exercise'),
+      ('1.375','نشاط خفيف','Lightly active','مشي أو رياضة خفيفة 1-3 أيام','Walking or light exercise 1-3 days'),
+      ('1.55','نشاط متوسط','Moderately active','تمرين 3-5 أيام في الأسبوع','Training 3-5 days a week'),
+      ('1.725','نشاط عالي','Very active','تمرين قوي 6-7 أيام','Hard training 6-7 days')] %}
+    <div class="opt" data-field="activity" data-value="{{ val }}"><div><div class="otitle">{{ ar_t if is_ar else en_t }}</div><div class="odesc">{{ ar_d if is_ar else en_d }}</div></div></div>
     {% endfor %}
   </div>
 </div>
 
 <!-- ═══ 7: الحالات الصحية ═══ -->
 <div class="step" data-step="7">
-  <div class="step-emoji">🩺</div>
+  <div class="step-emoji">{{ nxicon('heart-pulse',48) }}</div>
   <h1>{{ t('عندك أي حالة صحية؟','Do you have any health conditions?') }}</h1>
   <p class="sub">{{ t('اختار كل اللي ينطبق — ودي أهم خطوة عشان خطتك تبقى آمنة ليك','Select everything that applies — this is the most important step for keeping your plan safe') }}</p>
   {# data-v is the stored value and must stay Arabic: filter_by_conditions matches on it #}
   <div class="chips" id="condChips">
-    {% for val, icon, ar, en in [
-      ('سكري','🩸','سكري','Diabetes'),
-      ('ضغط الدم','❤️','ضغط','Blood pressure'),
-      ('قولون عصبي','🌀','قولون عصبي','IBS'),
-      ('أمراض القلب','❤️‍🩹','قلب','Heart'),
-      ('كلى','🫘','كلى','Kidney'),
-      ('G6PD','🧬','فافيزم G6PD','G6PD deficiency'),
-      ('ثلاسيميا','🩹','ثلاسيميا','Thalassemia'),
-      ('حساسية اللاكتوز','🥛','حساسية لاكتوز','Lactose intolerance'),
-      ('حمل','🤰','حمل/رضاعة','Pregnancy/breastfeeding'),
-      ('كوليسترول','🫀','كوليسترول','Cholesterol'),
-      ('غدة درقية','🦋','غدة درقية','Thyroid')] %}
-    <span class="chip" data-v="{{ val }}">{{ icon }} {{ ar if is_ar else en }}</span>
+    {% for val, ar, en in [
+      ('سكري','سكري','Diabetes'),
+      ('ضغط الدم','ضغط','Blood pressure'),
+      ('قولون عصبي','قولون عصبي','IBS'),
+      ('أمراض القلب','قلب','Heart'),
+      ('كلى','كلى','Kidney'),
+      ('G6PD','فافيزم G6PD','G6PD deficiency'),
+      ('ثلاسيميا','ثلاسيميا','Thalassemia'),
+      ('حساسية اللاكتوز','حساسية لاكتوز','Lactose intolerance'),
+      ('حمل','حمل/رضاعة','Pregnancy/breastfeeding'),
+      ('كوليسترول','كوليسترول','Cholesterol'),
+      ('غدة درقية','غدة درقية','Thyroid')] %}
+    <span class="chip" data-v="{{ val }}">{{ ar if is_ar else en }}</span>
     {% endfor %}
   </div>
   <p class="sub" style="margin-top:18px;margin-bottom:10px">{{ t('وحساسية من أي أكل؟','And any food allergies?') }}</p>
   <div class="chips" id="allergyChips">
-    {% for val, icon, ar, en in [
-      ('حساسية الجلوتين','🌾','جلوتين','Gluten'),
-      ('حساسية المكسرات','🌰','مكسرات','Tree nuts'),
-      ('حساسية البيض','🥚','بيض','Eggs'),
-      ('حساسية الأسماك','🐟','أسماك','Fish'),
-      ('حساسية الفول السوداني','🥜','فول سوداني','Peanuts')] %}
-    <span class="chip" data-v="{{ val }}">{{ icon }} {{ ar if is_ar else en }}</span>
+    {% for val, ar, en in [
+      ('حساسية الجلوتين','جلوتين','Gluten'),
+      ('حساسية المكسرات','مكسرات','Tree nuts'),
+      ('حساسية البيض','بيض','Eggs'),
+      ('حساسية الأسماك','أسماك','Fish'),
+      ('حساسية الفول السوداني','فول سوداني','Peanuts')] %}
+    <span class="chip" data-v="{{ val }}">{{ ar if is_ar else en }}</span>
     {% endfor %}
   </div>
 </div>
 
 <!-- ═══ 8: أكل بتحبه/بتكرهه ═══ -->
 <div class="step" data-step="8">
-  <div class="step-emoji">😋</div>
+  <div class="step-emoji">{{ nxicon('utensils',48) }}</div>
   <h1>{{ t('آخر سؤال — ذوقك في الأكل','Last question — your taste in food') }}</h1>
   <p class="sub">{{ t('اختياري، بس بيخلي خطتك ألذ والتزامك أسهل','Optional, but it makes your plan tastier and easier to stick to') }}</p>
   <b style="font-size:14px;color:var(--nx-ink)">{{ t('أكل بتحبه:','Food you like:') }}</b>
@@ -203,13 +203,13 @@ input[type=text]{width:100%;padding:14px;border:2px solid var(--nx-line);border-
 
 <!-- ═══ 9: النتيجة ═══ -->
 <div class="step" data-step="9">
-  <div class="step-emoji">🎉</div>
+  <div class="step-emoji">{{ nxicon('circle-check',48) }}</div>
   <h1>{{ t('خطتك العلمية جاهزة!','Your evidence-based plan is ready!') }}</h1>
   <p class="sub" id="resIntro">{{ t('دي أرقامك المحسوبة بأحدث المعايير العلمية','These are your numbers, calculated to the latest scientific standards') }}</p>
   <div class="result-card"><div class="rlabel" id="calLabel">{{ t('سعراتك اليومية المستهدفة','Your daily calorie target') }}</div><div class="rvalue"><span id="resCal">0</span> <small>{{ t('سعرة','kcal') }}</small></div></div>
   <div class="result-grid">
-    <div class="result-card"><div class="rlabel">🥩 {{ t('بروتين يومي','Daily protein') }}</div><div class="rvalue"><span id="resProt">0</span><small> {{ t('جم','g') }}</small></div></div>
-    <div class="result-card"><div class="rlabel">🔥 {{ t('حرقك اليومي TDEE','Your daily burn (TDEE)') }}</div><div class="rvalue"><span id="resTdee">0</span><small> {{ t('سعرة','kcal') }}</small></div></div>
+    <div class="result-card"><div class="rlabel">{{ t('بروتين يومي','Daily protein') }}</div><div class="rvalue"><span id="resProt">0</span><small> {{ t('جم','g') }}</small></div></div>
+    <div class="result-card"><div class="rlabel">{{ t('حرقك اليومي TDEE','Your daily burn (TDEE)') }}</div><div class="rvalue"><span id="resTdee">0</span><small> {{ t('سعرة','kcal') }}</small></div></div>
   </div>
   <div class="evid" id="resEvid"></div>
 </div>
@@ -217,7 +217,7 @@ input[type=text]{width:100%;padding:14px;border:2px solid var(--nx-line);border-
 
 <div class="navBtns">
   <button type="button" class="btn-back" id="btnBack" style="display:none">{{ t('رجوع','Back') }}</button>
-  <button type="button" class="btn-next" id="btnNext">{{ t('يلا نبدأ 🚀',"Let's go 🚀") }}</button>
+  <button type="button" class="btn-next" id="btnNext">{{ t('يلا نبدأ',"Let's go") }}</button>
 </div>
 
 <script>
@@ -226,9 +226,9 @@ let cur = 0;
 
 // Strings the script writes into the DOM at runtime, resolved server-side.
 const L = {
-  start:    {{ t('يلا نبدأ 🚀',"Let's go 🚀")|tojson }},
+  start:    {{ t('يلا نبدأ',"Let's go")|tojson }},
   next:     {{ t('التالي','Next')|tojson }},
-  finish:   {{ t('✅ ابدأ رحلتك مع د. محمد','✅ Start your journey with Dr. Mohamed')|tojson }},
+  finish:   {{ t('ابدأ رحلتك مع د. محمد','Start your journey with Dr. Mohamed')|tojson }},
   calTarget:     {{ t('سعراتك اليومية المستهدفة','Your daily calorie target')|tojson }},
   labelCut:      {{ t('سعرات التنشيف (نزول 0.5-1% أسبوعياً)','Cutting calories (0.5-1% loss per week)')|tojson }},
   labelLean:     {{ t('سعرات بناء العضل الصافي','Lean muscle-building calories')|tojson }},
@@ -323,7 +323,7 @@ function computePlan(){
   document.getElementById('resProt').textContent=prot;
   document.getElementById('resTdee').textContent=tdee;
   document.getElementById('calLabel').textContent=label;
-  document.getElementById('resEvid').textContent='📚 '+evid;
+  document.getElementById('resEvid').textContent=evid;
 }
 
 function show(i){

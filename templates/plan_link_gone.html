@@ -1,3 +1,4 @@
+{% from "_nx_icons.html" import nxicon -%}
 {% set _ar = (lang or 'ar') == 'ar' %}
 <!DOCTYPE html>
 <html lang="{{ 'ar' if _ar else 'en' }}" dir="{{ 'rtl' if _ar else 'ltr' }}">
@@ -23,7 +24,7 @@
 </head>
 <body>
   <main class="card">
-    <div class="ic">🔗</div>
+    <div class="ic">{{ nxicon('link',44) }}</div>
     <h1>{{ 'اللينك ده مش شغال' if _ar else 'This link is not available' }}</h1>
     <p>{{ 'يمكن يكون انتهت مدته أو اتلغى. كلّم د. محمد وهيبعتلك لينك جديد.'
           if _ar else

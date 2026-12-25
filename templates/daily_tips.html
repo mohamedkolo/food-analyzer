@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ t('النصائح اليومية','Daily Tips') }}{% endblock %}
 {% block content %}
 
@@ -12,9 +13,8 @@
 <div class="card" style="background:var(--nx-warn-bg);border:3px solid #f59e0b;padding:24px">
   <div style="text-align:center">
     <div style="font-size:14px;color:var(--nx-warn-ink);font-weight:700;margin-bottom:10px">
-      💫 {{ t('نصيحة اليوم','Tip of the day') }}
+      {{ t('نصيحة اليوم','Tip of the day') }}
     </div>
-    <div style="font-size:64px;margin-bottom:14px">{{ today_tip.icon }}</div>
     <div style="font-size:20px;font-weight:900;color:var(--nx-warn-ink);margin-bottom:10px">{{ today_tip.title }}</div>
     <div style="font-size:15px;color:var(--nx-warn-ink);line-height:1.8;font-weight:600;max-width:400px;margin:0 auto">
       {{ today_tip.tip }}
@@ -26,7 +26,7 @@
 <!-- Notification Permission -->
 <div class="card" id="notifBanner" style="display:none;background:var(--nx-tint);border:2px solid var(--nx-ink-2)">
   <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-    <div style="font-size:38px">🔔</div>
+    <div style="font-size:38px">{{ nxicon('bell',38) }}</div>
     <div style="flex:1;min-width:200px">
       <div style="font-weight:800;color:var(--nx-ink);margin-bottom:4px">{{ t('شغل الإشعارات اليومية','Turn on daily notifications') }}</div>
       <div style="font-size:12px;color:var(--nx-ink)">{{ t('هنبعتلك نصيحة كل يوم على وقت الفطار','We will send you a tip every day at breakfast time') }}</div>
@@ -45,7 +45,6 @@
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
     {% for tip in tips %}
     <div class="tip-card">
-      <div style="font-size:32px;margin-bottom:8px">{{ tip.icon }}</div>
       <div style="font-weight:800;color:var(--nx-ink);font-size:14px;margin-bottom:6px">{{ tip.title }}</div>
       <div style="font-size:13px;color:var(--text-2);line-height:1.7">{{ tip.tip }}</div>
     </div>
@@ -66,7 +65,7 @@
     <label class="reminder-row">
       <input type="checkbox" id="rem1" checked onchange="saveReminders()">
       <div>
-        <div style="font-weight:700">🌅 {{ t('الفطار - 8:00 صباحاً','Breakfast - 8:00 AM') }}</div>
+        <div style="font-weight:700">{{ t('الفطار - 8:00 صباحاً','Breakfast - 8:00 AM') }}</div>
         <div style="font-size:11px;color:var(--muted)">{{ t('نصيحة الصباح','Morning tip') }}</div>
       </div>
     </label>
@@ -74,7 +73,7 @@
     <label class="reminder-row">
       <input type="checkbox" id="rem2" checked onchange="saveReminders()">
       <div>
-        <div style="font-weight:700">💧 {{ t('شرب الماء - 11:00 صباحاً','Drink water - 11:00 AM') }}</div>
+        <div style="font-weight:700">{{ t('شرب الماء - 11:00 صباحاً','Drink water - 11:00 AM') }}</div>
         <div style="font-size:11px;color:var(--muted)">{{ t('تذكير بالماء','Water reminder') }}</div>
       </div>
     </label>
@@ -82,7 +81,7 @@
     <label class="reminder-row">
       <input type="checkbox" id="rem3" checked onchange="saveReminders()">
       <div>
-        <div style="font-weight:700">🍽️ {{ t('الغداء - 1:30 ظهراً','Lunch - 1:30 PM') }}</div>
+        <div style="font-weight:700">{{ t('الغداء - 1:30 ظهراً','Lunch - 1:30 PM') }}</div>
         <div style="font-size:11px;color:var(--muted)">{{ t('تذكير بوقت الأكل','Mealtime reminder') }}</div>
       </div>
     </label>
@@ -90,7 +89,7 @@
     <label class="reminder-row">
       <input type="checkbox" id="rem4" onchange="saveReminders()">
       <div>
-        <div style="font-weight:700">🚶 {{ t('المشي - 5:00 مساءً','Walk - 5:00 PM') }}</div>
+        <div style="font-weight:700">{{ t('المشي - 5:00 مساءً','Walk - 5:00 PM') }}</div>
         <div style="font-size:11px;color:var(--muted)">{{ t('تذكير بالنشاط','Activity reminder') }}</div>
       </div>
     </label>
@@ -98,7 +97,7 @@
     <label class="reminder-row">
       <input type="checkbox" id="rem5" checked onchange="saveReminders()">
       <div>
-        <div style="font-weight:700">🌙 {{ t('العشاء - 8:00 مساءً','Dinner - 8:00 PM') }}</div>
+        <div style="font-weight:700">{{ t('العشاء - 8:00 مساءً','Dinner - 8:00 PM') }}</div>
         <div style="font-size:11px;color:var(--muted)">{{ t('تذكير بالعشاء','Dinner reminder') }}</div>
       </div>
     </label>
@@ -144,23 +143,23 @@
 // Tips data for notifications
 var allTips = [
   {% for tip in tips %}
-  {icon: '{{ tip.icon }}', title: '{{ tip.title }}', tip: '{{ tip.tip|e }}'}{% if not loop.last %},{% endif %}
+  {title: '{{ tip.title }}', tip: '{{ tip.tip|e }}'}{% if not loop.last %},{% endif %}
   {% endfor %}
 ];
 
 // Check notification status
 function checkNotificationStatus() {
   if (!('Notification' in window)) {
-    document.getElementById('notifStatus').innerHTML = '<span style="color:var(--nx-red)">❌ {{ t('المتصفح ده مش بيدعم الإشعارات','This browser does not support notifications') }}</span>';
+    document.getElementById('notifStatus').innerHTML = '<span style="color:var(--nx-red)">{{ t('المتصفح ده مش بيدعم الإشعارات','This browser does not support notifications') }}</span>';
     return;
   }
 
   if (Notification.permission === 'granted') {
-    document.getElementById('notifStatus').innerHTML = '<span style="color:var(--nx-ink-2);background:var(--nx-tint);padding:6px 14px;border-radius:8px">✅ الإشعارات شغالة</span>';
+    document.getElementById('notifStatus').innerHTML = '<span style="color:var(--nx-ink-2);background:var(--nx-tint);padding:6px 14px;border-radius:8px">الإشعارات شغالة</span>';
     document.getElementById('notifBanner').style.display = 'none';
     scheduleNotifications();
   } else if (Notification.permission === 'denied') {
-    document.getElementById('notifStatus').innerHTML = '<span style="color:var(--nx-red);background:var(--nx-bad-bg);padding:6px 14px;border-radius:8px">❌ الإشعارات مرفوضة - فعلها من إعدادات المتصفح</span>';
+    document.getElementById('notifStatus').innerHTML = '<span style="color:var(--nx-red);background:var(--nx-bad-bg);padding:6px 14px;border-radius:8px">الإشعارات مرفوضة - فعلها من إعدادات المتصفح</span>';
   } else {
     document.getElementById('notifBanner').style.display = 'flex';
   }

@@ -611,6 +611,74 @@ def test_english_swaps_carry_english_names():
         assert not E._ARABIC.search(o["amount"]), o
 
 
+def _onboarding_chips(group):
+    """‏القيم اللي صفحة الترحيب بتسجّلها فعلًا، من القالب نفسه."""
+    import re
+    src = open(os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "templates", "onboarding.html"),
+        encoding="utf-8").read()
+    block = src[src.index('id="%s"' % group):]
+    return re.findall(r"\('([^']+)','", block[:block.index("{% endfor")])
+
+
+def test_every_condition_on_the_welcome_page_reaches_the_swaps():
+    """‏صفحة الترحيب كانت بتسجّل "سكري" والفلتر مستني "سكري النوع الثاني"،
+    فمريض السكر كان بياخد بدائل واحد سليم."""
+    import client_app
+    want = {"سكري": {"سكري"}, "ضغط الدم": {"ضغط"}, "أمراض القلب": {"قلب"},
+            "كلى": {"كلوي"}, "حمل": {"حامل"}, "كوليسترول": {"كوليسترول"},
+            "غدة درقية": {"غدة خمول", "غدة نشاط"}}
+    chips = _onboarding_chips("condChips")
+    assert set(want) <= set(chips), chips
+    silent = []
+    for c in chips:
+        got = set(client_app.swap_profile(
+            {"id": -1, "conditions": json.dumps([c], ensure_ascii=False)})["conditions"])
+        if not got or not want.get(c, set()) <= got:
+            silent.append((c, got))
+    assert not silent, silent
+
+
+def test_a_diabetic_from_the_welcome_page_is_not_offered_white_toast():
+    uid = _mk("welcome@e.test", conditions=json.dumps(["سكري"], ensure_ascii=False))
+    _plan_for(uid)
+    got = _ask(_as(uid), "خبز اسمر 100جم").get_json()
+    assert got["options"], got
+    assert "توست أبيض" not in [o["name"] for o in got["options"]]
+
+
+def test_saving_the_client_file_keeps_what_the_client_chose():
+    """‏فورم ملف العميل بيحفظ المربعات المتعلّم عليها بس. حالة مالهاش مربع
+    كانت بتتمسح أول ما الأدمن يحفظ أي حاجة تانية، زي رقم الموبايل."""
+    import html
+    import re
+    conds, allergies = _onboarding_chips("condChips"), _onboarding_chips("allergyChips")
+    uid = _mk("file@e.test", conditions=json.dumps(conds, ensure_ascii=False),
+              allergies=json.dumps(allergies, ensure_ascii=False))
+    admin = A.db_row("SELECT id FROM users WHERE is_admin=1")["id"]
+    page = html.unescape(_as(admin).get("/admin/users/%d" % uid).get_data(as_text=True))
+
+    def ticked(box):
+        block = page[page.index('id="%s"' % box):]
+        return re.findall(r'class="chip-e selected" data-val="([^"]+)"',
+                          block[:block.index("</div>")])
+
+    kept = set(md.unsafe_keys_for(ticked("editConditions")))
+    assert kept == {"سكري", "ضغط", "قولون", "قلب", "كلوي", "g6pd", "ثلاسيميا",
+                    "لاكتوز", "حامل", "كوليسترول", "غدة خمول", "غدة نشاط"}, kept
+    assert set(ticked("editAllergies")) == set(allergies)
+
+
+def test_the_daily_tips_survive_saving_the_client_file():
+    """‏الحفظ بيكتب الاسم بصيغة الفلتر، والنصايح كانت عارفة صيغة الترحيب بس."""
+    import core
+    for c in ("سكري", "ضغط الدم", "أمراض القلب", "كلى", "حمل"):
+        def tips(names):
+            return core.get_tips_for_user(
+                {"conditions": json.dumps(names, ensure_ascii=False)})
+        assert tips(md.account_conditions([c])) == tips([c]), c
+
+
 if __name__ == "__main__":
     passed = failed = 0
     for name, fn in sorted(globals().items()):

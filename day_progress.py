@@ -99,7 +99,7 @@ def _hints(meals, target, checked, skipped, left_keys, labels, is_ar, hour, by_i
     hints = []
     if not left_keys:
         if checked and not skipped:
-            hints.append("خلّصت كل وجبات النهارده 👏" if is_ar else "All of today's meals done 👏")
+            hints.append("خلّصت كل وجبات النهارده" if is_ar else "All of today's meals done")
         elif checked:
             hints.append(("خلّصت النهارده: %d وجبة اتاكلت و%d اتخطّت." % (len(checked), len(skipped))) if is_ar
                          else "Day done: %d meals eaten, %d skipped." % (len(checked), len(skipped)))

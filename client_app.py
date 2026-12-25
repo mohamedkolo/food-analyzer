@@ -19,6 +19,7 @@ from flask import (Blueprint, jsonify, redirect, render_template, request,
                    session)
 
 import booking as B
+from meal_database import account_conditions
 from core import (
     cur_lang, db_row, db_rows, db_run, get_user_by_id, login_required,
     staff_required,
@@ -447,7 +448,8 @@ def swap_profile(user):
             data = {}
     merged = dict(data)
     merged["symptoms"] = list(dict.fromkeys(
-        list(data.get("symptoms") or []) + _json_list(user.get("conditions"))))
+        list(data.get("symptoms") or [])
+        + account_conditions(_json_list(user.get("conditions")))))
     merged["allergies"] = list(dict.fromkeys(
         (data.get("allergies") if isinstance(data.get("allergies"), list) else [])
         + _json_list(user.get("allergies"))))

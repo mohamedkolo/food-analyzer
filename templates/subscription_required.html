@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ t('محتاج اشتراك','Subscription Required') }}{% endblock %}
 {% block content %}
 
@@ -15,7 +16,7 @@
   .quick-plan:hover { border-color: var(--nx-ink-2); transform: translateY(-4px); box-shadow: 0 8px 20px rgba(16,185,129,0.15); }
   .quick-plan.recommended { background: var(--nx-warn-bg); border-color: #f59e0b; }
   .recommended-badge { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #f59e0b; color: #fff; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
-  .qp-icon { font-size: 32px; margin-bottom: 8px; }
+  .qp-icon { color: var(--nx-ink); margin-bottom: 8px; }
   .qp-name { font-size: 15px; font-weight: 700; color: var(--nx-ink); margin: 6px 0; }
   .qp-price { font-size: 20px; font-weight: 800; color: var(--nx-ink-2); }
   .qp-period { font-size: 12px; color: var(--nx-muted); }
@@ -32,14 +33,14 @@
 
 <div class="paywall-wrap">
   <div class="paywall-card">
-    <div class="lock-icon">🔒</div>
+    <div class="lock-icon">{{ nxicon('lock',36) }}</div>
     <h1 class="paywall-title">{{ t('المحتوى ده محتاج اشتراك','This content needs a subscription') }}</h1>
     <p class="paywall-msg">
       {{ t('علشان تكلم د. محمد مباشرة وتاخد متابعة شخصية، تواصل معاه عبر واتساب لإتمام الاشتراك.','To talk to Dr. Mohamed directly and get personal follow-up, reach him on WhatsApp to set up your subscription.') }}
     </p>
 
     {% if reason %}
-    <div class="reason-box">ℹ️ {{ reason }}</div>
+    <div class="reason-box">{{ reason }}</div>
     {% endif %}
 
     {# Prices come from PRICING so this page can never drift from /pricing.
@@ -51,13 +52,13 @@
       {% set plan_label = plan.name if is_ar else (plan.name_en or plan.name) %}
       <div class="quick-plan{{ ' recommended' if best }}">
         {% if plan.badge %}<div class="recommended-badge">{{ plan.badge if is_ar else (plan.badge_en or plan.badge) }}</div>{% endif %}
-        <div class="qp-icon">{{ plan.icon }}</div>
+        <div class="qp-icon">{{ nxicon(plan.icon,30) }}</div>
         <div class="qp-name">{{ plan_label }}</div>
         <div class="qp-price">{{ "%.0f"|format(plan.prices.EGP / 100) }} {{ t('ج.م','EGP') }}</div>
         <div class="qp-period">{{ plan.description if is_ar else (plan.description_en or plan.description) }}</div>
         <div class="wa-buttons">
-          <a class="wa-btn wa-btn-egypt" data-wa-egypt data-plan="{{ plan_label }}" data-price="{{ "%.0f"|format(plan.prices.EGP / 100) }} {{ t('ج.م','EGP') }}" target="_blank">🇪🇬 {{ t('مصر','Egypt') }}</a>
-          <a class="wa-btn wa-btn-uae" data-wa-uae data-plan="{{ plan_label }}" data-price="{{ "%.0f"|format(plan.prices.AED / 100) }} {{ t('د.إ','AED') }}" target="_blank">🇦🇪 {{ t('الخليج','Gulf') }}</a>
+          <a class="wa-btn wa-btn-egypt" data-wa-egypt data-plan="{{ plan_label }}" data-price="{{ "%.0f"|format(plan.prices.EGP / 100) }} {{ t('ج.م','EGP') }}" target="_blank">{{ t('مصر','Egypt') }}</a>
+          <a class="wa-btn wa-btn-uae" data-wa-uae data-plan="{{ plan_label }}" data-price="{{ "%.0f"|format(plan.prices.AED / 100) }} {{ t('د.إ','AED') }}" target="_blank">{{ t('الخليج','Gulf') }}</a>
         </div>
       </div>
       {% endfor %}
@@ -66,9 +67,9 @@
     <a href="/pricing" class="main-cta">{{ t('شوف كل التفاصيل والأسعار →','See all details and pricing →') }}</a>
 
     <div class="features-strip">
-      <span>📱 {{ t('تواصل مباشر','Direct contact') }}</span><span>•</span>
-      <span>💳 {{ t('طرق دفع متعددة','Multiple payment methods') }}</span><span>•</span>
-      <span>✅ {{ t('تفعيل فوري','Instant activation') }}</span>
+      <span>{{ t('تواصل مباشر','Direct contact') }}</span><span>•</span>
+      <span>{{ t('طرق دفع متعددة','Multiple payment methods') }}</span><span>•</span>
+      <span>{{ t('تفعيل فوري','Instant activation') }}</span>
     </div>
   </div>
 </div>
@@ -84,8 +85,8 @@
     const plan = a.dataset.plan || {{ t('الخطة','the plan')|tojson }};
     const price = a.dataset.price || '';
     // The client sends this themselves, so it follows their own language.
-    const msg = {{ t('السلام عليكم د. محمد 👋\n\nعاوز أشترك في "{plan}" بـ {price}.\n\nممكن نتفق على طريقة الدفع؟',
-                     'Hello Dr. Mohamed 👋\n\nI would like to subscribe to "{plan}" for {price}.\n\nCould we arrange payment?')|tojson }}
+    const msg = {{ t('السلام عليكم د. محمد\n\nعاوز أشترك في "{plan}" بـ {price}.\n\nممكن نتفق على طريقة الدفع؟',
+                     'Hello Dr. Mohamed\n\nI would like to subscribe to "{plan}" for {price}.\n\nCould we arrange payment?')|tojson }}
       .replace('{plan}', plan).replace('{price}', price);
     a.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
   });

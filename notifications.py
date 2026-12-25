@@ -34,25 +34,25 @@ SMTP_PASS = os.environ.get("SMTP_PASS", "")
 SMTP_FROM = os.environ.get("SMTP_FROM", "") or SMTP_USER or ADMIN_EMAIL
 
 # ═══════════════════════════════════════════════
-# أنواع الإشعارات (أيقونة + اسم للعرض)
+# أنواع الإشعارات (اسم للعرض + أيقونة خط)
 # ═══════════════════════════════════════════════
 # ‏fa: أيقونة خطوط (Font Awesome) للصفحة -- الإيموجي كانت بتطلع بأشكال
 # مختلفة على كل جهاز. cat: المجموعة اللي الفلتر فوق الصفحة بيفرز بيها.
 NOTIF_TYPES = {
-    "new_client":    {"icon": "🆕", "label": "عميل جديد", "label_en": "New client",
+    "new_client":    {"label": "عميل جديد", "label_en": "New client",
                       "fa": "fa-user-plus", "cat": "clients"},
-    "plan_request":  {"icon": "📋", "label": "طلب خطة", "label_en": "Plan request",
+    "plan_request":  {"label": "طلب خطة", "label_en": "Plan request",
                       "fa": "fa-clipboard-list", "cat": "requests"},
-    "new_message":   {"icon": "💬", "label": "رسالة جديدة", "label_en": "New message",
+    "new_message":   {"label": "رسالة جديدة", "label_en": "New message",
                       "fa": "fa-comment", "cat": "messages"},
-    "payment_click": {"icon": "💰", "label": "ضغط دفع واتساب", "label_en": "WhatsApp payment click",
+    "payment_click": {"label": "ضغط دفع واتساب", "label_en": "WhatsApp payment click",
                       "fa": "fa-hand-pointer", "cat": "payments"},
-    "booking_request": {"icon": "📅", "label": "طلب حجز", "label_en": "Booking request",
+    "booking_request": {"label": "طلب حجز", "label_en": "Booking request",
                         "fa": "fa-calendar-check", "cat": "bookings"},
-    "booking_payment": {"icon": "💵", "label": "تحويل استشارة", "label_en": "Consultation transfer",
+    "booking_payment": {"label": "تحويل استشارة", "label_en": "Consultation transfer",
                         "fa": "fa-money-bill-transfer", "cat": "payments"},
 }
-_OTHER = {"icon": "🔔", "label": "إشعار", "label_en": "Notification", "fa": "fa-bell", "cat": "other"}
+_OTHER = {"label": "إشعار", "label_en": "Notification", "fa": "fa-bell", "cat": "other"}
 
 
 def get_type_meta(type_):
@@ -270,13 +270,13 @@ def send_admin_email(type_, title, message, link=None):
     msg = MIMEMultipart("alternative")
     msg["From"] = SMTP_FROM
     msg["To"] = ADMIN_EMAIL
-    msg["Subject"] = f"NutraX {meta['icon']} {title}"
+    msg["Subject"] = f"NutraX - {title}"
 
     html = f"""\
 <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:520px;margin:auto;
      border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
   <div style="background:linear-gradient(135deg,#059669,#10b981);color:#fff;padding:18px 22px;">
-    <div style="font-size:22px;font-weight:bold;">{meta['icon']} {meta['label']}</div>
+    <div style="font-size:22px;font-weight:bold;">{meta['label']}</div>
   </div>
   <div style="padding:22px;color:#0f172a;">
     <h2 style="margin:0 0 10px;font-size:18px;">{title}</h2>
@@ -325,14 +325,14 @@ def send_plan_pdf_email(to_email, client_name, pdf_bytes, filename="meal_plan.pd
     msg = MIMEMultipart("mixed")
     msg["From"] = SMTP_FROM
     msg["To"] = to_email
-    msg["Subject"] = "🎉 خطتك الغذائية جاهزة - NutraX"
+    msg["Subject"] = "خطتك الغذائية جاهزة - NutraX"
 
     body = MIMEMultipart("alternative")
     html = f"""\
 <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:520px;margin:auto;
      border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
   <div style="background:linear-gradient(135deg,#059669,#10b981);color:#fff;padding:18px 22px;">
-    <div style="font-size:22px;font-weight:bold;">🎉 خطتك الغذائية جاهزة</div>
+    <div style="font-size:22px;font-weight:bold;">خطتك الغذائية جاهزة</div>
   </div>
   <div style="padding:22px;color:#0f172a;">
     <p style="margin:0 0 18px;color:#475569;line-height:1.7;font-size:15px;">

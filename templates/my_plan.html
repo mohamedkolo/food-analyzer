@@ -13,7 +13,7 @@
   .mp-hi p { margin: 0; color: var(--nx-muted); font-size: 14px; }
   .mp-card { background: var(--nx-surface); border: 1.5px solid var(--nx-line); border-radius: 20px; padding: 20px 22px; box-shadow: var(--nx-sh); }
   .mp-card h2 { margin: 0 0 14px; font-size: 17px; font-weight: 800; color: var(--nx-ink); display: flex; align-items: center; gap: 8px; }
-  .mp-dests { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .mp-dests { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
   .mp-dest { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 12px; border-radius: 18px; border: 1.5px solid var(--nx-line); background: var(--nx-surface); text-decoration: none; text-align: center; transition: transform .15s, border-color .15s; }
   .mp-dest:hover { transform: translateY(-2px); border-color: var(--nx-solid); }
   .mp-dest:focus-visible { outline: 3px solid var(--nx-solid); outline-offset: 2px; }
@@ -29,7 +29,7 @@
   .mp-sub strong { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
   .mp-sub p { margin: 4px 0 0; font-size: 13px; color: var(--nx-muted); }
   .mp-sub .btn { margin-inline-start: auto; }
-  @media (max-width: 560px) { .mp-dests { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .mp-dests { grid-template-columns: 1fr 1fr; } .mp-dest:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 </style>
 
 <div class="mp">
@@ -95,6 +95,11 @@
       <span class="ic">{{ nxicon('calendar-days',22) }}</span>
       <b>{{ t('احجز استشارة','Book a consultation') }}</b>
       <small>{{ t('اختار اليوم والساعة','Pick a day and time') }}</small>
+    </a>
+    <a class="mp-dest" href="/recommendations">
+      <span class="ic">{{ nxicon('target',22) }}</span>
+      <b>{{ t('التوصيات والأهداف','Advice & goals') }}</b>
+      <small>{{ t('اللي الأخصائي كتبهولك','Notes from your nutritionist') }}</small>
     </a>
     <a class="mp-dest" href="/foods">
       <span class="ic">{{ nxicon('salad',22) }}</span>

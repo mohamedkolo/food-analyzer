@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ t('إدارة المستخدمين','Manage Users') }}{% endblock %}
 {% block content %}
 
@@ -206,29 +207,29 @@
 <div class="users-wrap">
 
   <div class="page-head">
-    <h1 class="page-title">👥 {{ t('إدارة العملاء','Manage Clients') }}</h1>
+    <h1 class="page-title">{{ t('إدارة العملاء','Manage Clients') }}</h1>
     <a href="/admin/users/new" class="add-btn">+ {{ t('إضافة عميل جديد','Add New Client') }}</a>
   </div>
 
   <!-- Quick Stats -->
   <div class="quick-stats">
     <div class="qstat" style="--c: #3A4A5C">
-      <div class="qstat-icon">👥</div>
+      <div class="qstat-icon">{{ nxicon('users',22) }}</div>
       <div class="qstat-val">{{ users|length }}</div>
       <div class="qstat-lbl">{{ t('إجمالي المستخدمين','Total Users') }}</div>
     </div>
     <div class="qstat" style="--c: #3A4A5C">
-      <div class="qstat-icon">✅</div>
+      <div class="qstat-icon">{{ nxicon('circle-check',22) }}</div>
       <div class="qstat-val">{{ users|selectattr('active', 'eq', 1)|list|length }}</div>
       <div class="qstat-lbl">{{ t('حسابات نشطة','Active Accounts') }}</div>
     </div>
     <div class="qstat" style="--c: #f59e0b">
-      <div class="qstat-icon">👨‍⚕️</div>
+      <div class="qstat-icon">{{ nxicon('stethoscope',22) }}</div>
       <div class="qstat-val">{{ users|selectattr('role', 'eq', 'nutritionist')|list|length }}</div>
       <div class="qstat-lbl">{{ t('أخصائيين تغذية','Nutritionists') }}</div>
     </div>
     <div class="qstat" style="--c: #ef4444">
-      <div class="qstat-icon">🚫</div>
+      <div class="qstat-icon">{{ nxicon('ban',22) }}</div>
       <div class="qstat-val">{{ users|selectattr('active', 'eq', 0)|list|length }}</div>
       <div class="qstat-lbl">{{ t('محظورين','Blocked') }}</div>
     </div>
@@ -236,7 +237,7 @@
 
   <!-- Filters -->
   <div class="filters-bar">
-    <input aria-label="{{ t('بحث','Search') }}" type="text" id="searchInput" class="filter-input" placeholder="{{ t('🔍 ابحث بالاسم أو الإيميل أو التليفون...','🔍 Search by name, email or phone...') }}">
+    <input aria-label="{{ t('بحث','Search') }}" type="text" id="searchInput" class="filter-input" placeholder="{{ t('ابحث بالاسم أو الإيميل أو التليفون...','Search by name, email or phone...') }}">
     <select aria-label="{{ t('فلترة بالدور','Filter by role') }}" id="roleFilter" class="filter-select">
       <option value="">{{ t('كل الأدوار','All roles') }}</option>
       <option value="client">{{ t('عملاء','Clients') }}</option>
@@ -250,7 +251,7 @@
     </select>
     <a href="/admin/users/export"
        style="display:inline-flex;align-items:center;gap:6px;background:var(--nx-solid);color:var(--nx-on-solid);padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap;">
-      📥 {{ t('تصدير Excel','Export Excel') }}
+      {{ t('تصدير Excel','Export Excel') }}
     </a>
     {# ‏النسخة الاحتياطية جنب التصدير بالقصد: التصدير ده **جدول العملاء
        بس**، والمتابعات والخطط مش فيه. اللي جنبه بياخد القاعدة كلها.
@@ -260,9 +261,7 @@
        title="{{ t('كل القاعدة: العملاء والمتابعات والخطط والروابط',
                    'The whole database: clients, follow-ups, plans and links') }}"
        style="display:inline-flex;align-items:center;gap:6px;background:var(--nx-surface);color:var(--nx-ink);border:1.5px solid var(--nx-ink-2);padding:9px 18px;border-radius:10px;text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap;">
-      {# ‏💾 مش 🗄️: التاني مش موجود في كل الخطوط وبيطلع مربع فاضي --
-         اتشاف في الرندر. والأول نفس عيلة 📥 اللي جنبه وبيتعرض في كل مكان. #}
-      💾 {{ t('نسخة احتياطية كاملة','Full backup') }}
+      {{ t('نسخة احتياطية كاملة','Full backup') }}
     </a>
   </div>
 
@@ -316,14 +315,14 @@
           <td>{{ u.country or '-' }}</td>
 
           <td>
-            {% if u.role == 'admin' or u.is_admin %}<span class="badge b-purple">👑 Admin</span>
-            {% elif u.role == 'nutritionist' %}<span class="badge b-info">👨‍⚕️ {{ t('أخصائي','Nutritionist') }}</span>
-            {% else %}<span class="badge b-gray">👤 {{ t('عميل','Client') }}</span>{% endif %}
+            {% if u.role == 'admin' or u.is_admin %}<span class="badge b-purple">Admin</span>
+            {% elif u.role == 'nutritionist' %}<span class="badge b-info">{{ t('أخصائي','Nutritionist') }}</span>
+            {% else %}<span class="badge b-gray">{{ t('عميل','Client') }}</span>{% endif %}
           </td>
 
           <td>
             {% if is_active %}<span class="badge b-success">● {{ t('نشط','Active') }}</span>
-            {% else %}<span class="badge b-danger">🚫 {{ t('محظور','Blocked') }}</span>{% endif %}
+            {% else %}<span class="badge b-danger">{{ t('محظور','Blocked') }}</span>{% endif %}
           </td>
 
           <td style="font-size: 13px; color: var(--nx-muted)">
@@ -336,7 +335,7 @@
             {% if not is_admin %}
             <div class="row-actions">
               <!-- View profile - the new button! -->
-              <a href="/admin/users/{{ u.id }}" class="act-icon-btn act-view" title="{{ t('عرض الملف الشامل','View full profile') }}">👁️</a>
+              <a href="/admin/users/{{ u.id }}" class="act-icon-btn act-view" title="{{ t('عرض الملف الشامل','View full profile') }}">{{ nxicon('eye',16) }}</a>
 
               <!-- Toggle active -->
               <form method="POST" action="/admin/users/{{ u.id }}/toggle" style="display: contents;"
@@ -344,7 +343,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="act-icon-btn act-toggle"
                         title="{% if is_active %}{{ t('إيقاف','Deactivate') }}{% else %}{{ t('تفعيل','Activate') }}{% endif %}">
-                  {% if is_active %}⏸️{% else %}▶️{% endif %}
+                  {% if is_active %}{{ nxicon('pause',16) }}{% else %}{{ nxicon('play',16) }}{% endif %}
                 </button>
               </form>
 
@@ -353,7 +352,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <select aria-label="{{ t('تغيير دور العميل','Change client role') }}" onchange="if(this.value){this.form.action='/admin/users/{{ u.id }}/role/'+this.value;this.form.submit()}"
                       style="padding: 5px 8px; border-radius: 7px; border: 1px solid var(--nx-line); font-size: 12px; background: var(--nx-surface);">
-                <option value="">📝 {{ t('دور','Role') }}</option>
+                <option value="">{{ t('دور','Role') }}</option>
                 <option value="client">{{ t('عميل','Client') }}</option>
                 <option value="nutritionist">{{ t('أخصائي','Nutritionist') }}</option>
               </select>
@@ -365,7 +364,7 @@
                     onsubmit="return confirm('{{ t('حظر العميل؟ مش هيقدر يدخل تاني.','Block this client? They will not be able to sign in again.') }}')">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="reason" value="حظر إداري">
-                <button type="submit" class="act-icon-btn act-block" title="{{ t('حظر','Block') }}">🚫</button>
+                <button type="submit" class="act-icon-btn act-block" title="{{ t('حظر','Block') }}">{{ nxicon('ban',16) }}</button>
               </form>
               {% else %}
               <form method="POST" action="/admin/users/{{ u.id }}/unblock" style="display: contents;">
@@ -376,9 +375,9 @@
 
               <!-- Delete -->
               <form method="POST" action="/admin/users/{{ u.id }}/delete" style="display: contents;"
-                    onsubmit="return confirm('{{ t('⚠️ حذف العميل نهائياً؟ ده مش هيرجع تاني!','⚠️ Permanently delete this client? This cannot be undone!') }}')">
+                    onsubmit="return confirm('{{ t('حذف العميل نهائياً؟ ده مش هيرجع تاني!','Permanently delete this client? This cannot be undone!') }}')">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="act-icon-btn act-delete" title="{{ t('حذف نهائي','Delete permanently') }}">🗑️</button>
+                <button type="submit" class="act-icon-btn act-delete" title="{{ t('حذف نهائي','Delete permanently') }}">{{ nxicon('trash-2',16) }}</button>
               </form>
             </div>
             {% else %}
@@ -391,7 +390,7 @@
     </table>
     {% else %}
     <div class="empty-state">
-      <div class="icon">👥</div>
+      <div class="icon">{{ nxicon('users',48) }}</div>
       <p><strong>{{ t('مفيش عملاء لسه','No clients yet') }}</strong></p>
       <p style="font-size: 14px; margin-top: 6px;">{{ t('العملاء اللي هيسجلوا هيظهروا هنا','Clients who register will show up here') }}</p>
     </div>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ t('خططي السابقة','My Previous Plans') }}{% endblock %}
 {% block content %}
 
@@ -159,7 +160,7 @@
     margin-bottom: 14px;
   }
 
-  .plan-emoji {
+  .plan-icon {
     font-size: 38px;
     line-height: 1;
   }
@@ -305,7 +306,7 @@
 
   <div class="history-head">
     <div>
-      <h1 class="history-title">📚 {{ t('خططك السابقة','Your Previous Plans') }}</h1>
+      <h1 class="history-title">{{ t('خططك السابقة','Your Previous Plans') }}</h1>
       <p class="history-subtitle">{{ t('شوف كل الخطط اللي اتعملت ليك من قبل وأعد تفعيل أو عدّل أي منها','See every plan made for you before, and reactivate or edit any of them') }}</p>
     </div>
     <a href="/request-plan" class="new-plan-btn">+ {{ t('اطلب خطة جديدة','Request a new plan') }}</a>
@@ -344,7 +345,7 @@
     {% for plan in plans %}
     {% set goal = plan.goal_type or 'weight_loss' %}
     {% set is_active = plan.is_currently_active %}
-    {% set emoji_map = {'weight_loss': '🥗', 'muscle_gain': '💪', 'bulking': '🔥', 'maintenance': '🍽️'} %}
+    {% set goal_icons = {'weight_loss': 'salad', 'muscle_gain': 'biceps-flexed', 'bulking': 'dumbbell', 'maintenance': 'scale'} %}
     {% set color_map = {'weight_loss': '#3A4A5C', 'muscle_gain': '#3A4A5C', 'bulking': '#f59e0b', 'maintenance': '#8b5cf6'} %}
     {% set name_map = {'weight_loss': t('خطة تخسيس','Weight Loss Plan'), 'muscle_gain': t('زيادة عضل','Muscle Gain'), 'bulking': t('خطة تضخيم','Bulking Plan'), 'maintenance': t('خطة مكتنز','Maintenance Plan')} %}
 
@@ -353,7 +354,7 @@
          style="--accent: {{ color_map.get(goal, '#3A4A5C') }}">
 
       <div class="plan-card-head">
-        <span class="plan-emoji">{{ emoji_map.get(goal, '📋') }}</span>
+        <span class="plan-icon">{{ nxicon(goal_icons.get(goal, 'clipboard-list'),32) }}</span>
         {% if is_active %}
         <span class="plan-status status-active">● {{ t('نشطة دلوقتي','Active now') }}</span>
         {% else %}
@@ -363,7 +364,7 @@
 
       <h3 class="plan-name">{{ name_map.get(goal, t('خطة غذائية','Meal Plan')) }}</h3>
       <div class="plan-date">
-        📅 {{ plan.created_date or t('تاريخ غير محدد','Date not set') }}
+        {{ plan.created_date or t('تاريخ غير محدد','Date not set') }}
       </div>
 
       <div class="plan-meta">
@@ -389,11 +390,11 @@
 
       <div class="plan-actions">
         <a href="/my-plans-history/{{ plan.id }}" class="action-btn btn-view">
-          👁️ {{ t('عرض الخطة كاملة','View full plan') }}
+          {{ t('عرض الخطة كاملة','View full plan') }}
         </a>
 
         <a href="/my-plans-history/{{ plan.id }}/pdf" class="action-btn btn-pdf">
-          📄 PDF
+          PDF
         </a>
 
         {% if not is_active %}
@@ -405,7 +406,7 @@
         </form>
         {% else %}
         <a href="/my-plans-history/{{ plan.id }}/edit" class="action-btn btn-edit">
-          ✏️ {{ t('تعديل','Edit') }}
+          {{ t('تعديل','Edit') }}
         </a>
         {% endif %}
       </div>
@@ -416,7 +417,7 @@
 
   {% else %}
   <div class="empty-state">
-    <div class="empty-icon">📋</div>
+    <div class="empty-icon">{{ nxicon('clipboard-list',48) }}</div>
     <h2 class="empty-title">{{ t('لسه ماعملتش أي خطط','No plans yet') }}</h2>
     <p class="empty-desc">{{ t('أول خطة هتيجي ليك بعد ما تطلبها من د. محمد. كل الخطط بعد كده هتظهر هنا.','Your first plan arrives once you request it from Dr. Mohamed. Every plan after that shows up here.') }}</p>
     <a href="/request-plan" class="new-plan-btn">+ {{ t('اطلب أول خطة دلوقتي','Request your first plan now') }}</a>

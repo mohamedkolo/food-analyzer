@@ -1,5 +1,7 @@
 import re
 from functools import lru_cache
+
+from food_suggest import name_bare
 """
 NutraX - Mega Meal Database
 ==============================
@@ -2224,6 +2226,14 @@ UNSAFE_PATTERNS = {
                          r"(?!(?:\s+[\u0600-\u06FF]+){0,2}\s+ابيض(?![\u0600-\u06FF]))")],
 }
 
+# ‏"فلافل ٣" و"طعمية" من غير نوع = مقلية (جدول الأكل بيحسبها كده)، فتتقفل على كل
+# حالة قايمتها بتمنع "مقلي". صاحب المشروع (٢٥ ديسمبر)؛ المشوية وبالفرن بيعدّوا.
+_PLAIN_FALAFEL = re.compile(r"(?<![\u0600-\u06FF])(?:[وبلف])?(?:ال)?(?:فلافل|طعميه)(?![\u0600-\u06FF])"
+                            r"(?!\s*\(?(?:مشوي|بالفرن|في الفرن))")
+for _k, _banned in UNSAFE_FOODS.items():
+    if "مقلي" in _banned:
+        UNSAFE_PATTERNS.setdefault(_k, []).append(_PLAIN_FALAFEL)
+
 
 # ‏تبديل صنف بدل ما الوجبة كلها تتشال: بس لما الصنف الممنوع **طبق جانبي
 # لوحده بكمية** ("🍚 ارز 100جم")، مش جوه طبق ("ملوخية بالأرز"). قفل الرز
@@ -2280,6 +2290,12 @@ INGREDIENT_SWAPS = {
     "سكري": [_RICE_TO_BROWN],
     "امساك": [_RICE_TO_BROWN],      # ‏الرز البني ألياف أكتر، وده المطلوب في الإمساك
 }
+
+# ‏والفلافل الجانبية بمشوية (٢٥ ديسمبر)، لنفس الحالات اللي اتقفلت عليها
+_FALAFEL_TO_GRILLED = (re.compile(r"^(\W*)(فلافل|طعمية)(\s+\d+(?:\s*(?:قطع|جم|جرام))?)\s*$"), r"\1\2 مشوية\3")
+for _k, _banned in UNSAFE_FOODS.items():
+    if "مقلي" in _banned:
+        INGREDIENT_SWAPS.setdefault(_k, []).append(_FALAFEL_TO_GRILLED)
 
 
 def _swap_ingredient(meal, active_conditions):
@@ -2354,7 +2370,8 @@ def _contains_unsafe(meal_text, condition_key):
 # ثابتة وقت التشغيل، فالإجابة بتتحفظ.
 @lru_cache(maxsize=262144)
 def _contains_unsafe_cached(meal_text, condition_key):
-    haystack = normalize_ar(meal_text)
+    # ‏"+ 🧀" من غير اسم كانت بتعدّي لعميل اللاكتوز
+    haystack = normalize_ar(name_bare(meal_text))
     for hay in (haystack, _as_groups(haystack)):
         if _token_unsafe(hay, condition_key):
             return True
@@ -2465,6 +2482,29 @@ CONDITION_MAP = {
     "تكيس المبايض (PCOS/PMOS)": "تكيس", "تكيس المبايض": "تكيس",
     "PCOS": "تكيس", "PMOS": "تكيس",
 }
+
+
+# ‏صفحة الترحيب بتسأل العميل بكلام بسيط ("سكري"، "كلى")، والأسامي دي مش في
+# CONDITION_MAP، فالحالة كانت بتتسجّل في حسابه والفلتر مايعرفهاش.
+# ‏اللي مالوش تفاصيل بياخد الأشد (صاحب المشروع، ٢٥ ديسمبر): الكلى مرحلة ٣-٥،
+# والغدة ممنوعات الخمول والنشاط مع بعض، لحد ما يتحدد في ملف العميل.
+_ACCOUNT_CONDITIONS = {
+    "سكري": ["سكري النوع الثاني"],
+    "ضغط الدم": ["ضغط الدم المرتفع"],
+    "أمراض القلب": ["امراض القلب"],
+    "كلى": [KIDNEY_LATE],
+    "حمل": ["الحمل"],
+    "كوليسترول": ["ارتفاع الكوليسترول"],
+    "غدة درقية": ["قصور الغدة الدرقية", "نشاط الغدة الدرقية"],
+}
+
+
+def account_conditions(conditions):
+    """Conditions as stored on a client's account, in the names CONDITION_MAP knows."""
+    out = []
+    for c in conditions or []:
+        out += [n for n in _ACCOUNT_CONDITIONS.get(c, [c]) if n not in out]
+    return out
 
 
 def unsafe_keys_for(conditions):

@@ -781,11 +781,11 @@ def meal_en(text):
     Arabic for the safety filtering to work. Translation happens here, on the
     way to the page.
     """
-    from food_suggest import hide_ref, no_emoji
+    from food_suggest import hide_ref, name_bare, no_emoji
     try:
         if session.get("lang", "ar") == "ar":
             return no_emoji(hide_ref(text))
-        return no_emoji(hide_ref(translate_meal(text)))
+        return no_emoji(hide_ref(translate_meal(name_bare(text))))
     except Exception:
         return no_emoji(hide_ref(text))
 
@@ -800,6 +800,12 @@ def nx_ref_names():
     and put it back on save. Display helper only; the stored text and the calculation are unchanged."""
     import food_suggest as _fs
     return {clean: full for full, clean in _fs._ref_names()}
+
+
+@app.template_global('nx_bare_names')
+def nx_bare_names():
+    from food_suggest import EMOJI_NAMES
+    return EMOJI_NAMES
 
 
 @app.template_global('meal_items')
@@ -1674,6 +1680,8 @@ def get_tips_for_user(user):
                 "أمراض القلب": "قلب", "قلب": "قلب",
                 "حمل": "حامل", "رضاعة": "حامل",
                 "G6PD": "g6pd", "نقص G6PD": "g6pd",
+                "سكري النوع الثاني": "سكري", "ضغط الدم المرتفع": "ضغط",
+                "امراض القلب": "قلب", "الحمل": "حامل",
                 "ثلاسيميا": "ثلاسيميا",
                 "حساسية اللاكتوز": "لاكتوز", "lactose": "لاكتوز",
             }

@@ -507,7 +507,6 @@ def send_meal_time_reminders():
             plan_info = get_diet_plan_info(diet_type)
             meal_hours = plan_info.get("meal_hours", {})
             labels = plan_info.get("meal_labels", {})
-            emojis = plan_info.get("meal_emojis", {})
 
             idx = (now.weekday() + 1) % 7
             idx = min(idx, len(plan) - 1)
@@ -524,7 +523,7 @@ def send_meal_time_reminders():
                 hour = meal_hours.get(meal_key)
                 if hour is None or now.hour < hour:
                     continue
-                push_to_user(uid, f"{emojis.get(meal_key, '🍽️')} فاتك تسجّل {labels.get(meal_key, meal_key)}؟",
+                push_to_user(uid, f"فاتك تسجّل {labels.get(meal_key, meal_key)}؟",
                             "متنساش تاخد وجبتك حسب خطتك — سجّلها من التطبيق.",
                             url="/my-plan")
                 db_run("INSERT INTO meal_reminders_sent (user_id, check_date, meal_key) VALUES (?,?,?)",
@@ -603,12 +602,12 @@ def send_weekly_summaries():
             if tracking.get("week_pct") is not None:
                 parts.append(f"التزامك بالوجبات {tracking['week_pct']}%")
             if streak.get("current_streak", 0) > 0:
-                parts.append(f"تتابع {streak['current_streak']} يوم 🔥")
+                parts.append(f"تتابع {streak['current_streak']} يوم")
 
             if not parts:
                 continue
 
-            push_to_user(uid, "📊 ملخص أسبوعك", "، ".join(parts) + ". كمّل كده!", url="/my-plan")
+            push_to_user(uid, "ملخص أسبوعك", "، ".join(parts) + ". كمّل كده!", url="/my-plan")
             db_run("INSERT INTO weekly_summary_sent (user_id, week_key) VALUES (?,?)", (uid, week_key))
         except Exception as e:
             print(f"[weekly summary] user {uid} error: {e}")

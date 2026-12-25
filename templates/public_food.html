@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {# is_ar is set inside base.html's body, so it is not in scope out here #}
 {% set fname = food.n if (lang or 'ar') == 'ar' else food.en %}
 {% block title %}{{ t('سعرات ' ~ food.n ~ ' والقيم الغذائية', fname ~ ' — Calories & Nutrition') }}{% endblock %}
@@ -113,7 +114,7 @@
   {% if tip %}
   <div class="fd-box">
     <strong>{{ t('نصيحة','Tip') }}</strong>
-    <p>{{ tip }}</p>
+    <p>{% if tip.startswith('\u26A0') %}{{ nxicon('triangle-alert',15) }} {% endif %}{{ tip|no_emoji }}</p>
   </div>
   {% endif %}
 

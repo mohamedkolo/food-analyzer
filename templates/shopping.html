@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ t('قايمة المشتريات','Shopping list') }}{% endblock %}
 {% block content %}
 <style>
@@ -46,7 +47,7 @@
 
 {% if not items.groups %}
 <div class="card" style="text-align:center;padding:40px 24px">
-  <div style="font-size:38px;margin-bottom:10px">🧺</div>
+  <div style="font-size:38px;margin-bottom:10px">{{ nxicon('clipboard-list',38) }}</div>
   <p style="color:var(--muted);font-size:13.5px;margin:0">
     {{ t('مفيش أصناف بكميات مكتوبة في الجدول ده.',
          'No items with written quantities in this plan.') }}
