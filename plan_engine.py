@@ -446,6 +446,7 @@ def snack_queue(data, pool=None):
 
     snacks = [s for s in snacks if not any(ex in _meal_text(s) for ex in user_exclusions)] or snacks
 
+    ordinary = snacks
     if diet_type == "keto":
         try:
             from meal_extra import KETO_SNACKS
@@ -461,6 +462,14 @@ def snack_queue(data, pool=None):
     # ومن غير "or snacks": طابور فضي بعد الفلترة بيتملى من بدايل خانة
     # السناك الآمنة جوه filter_by_conditions، مش من الأسناك اللي اتشالت.
     snacks = filter_by_conditions(snacks, symptoms, "snack")
+    # ‏والحساسية تاني هنا: أسناك الكيتو وبدايل الحالات بييجوا بعد الفلتر اللي
+    # فوق، فعميل حساسية المكسرات كان بياخد "جبن + مكسرات". ولو ولا سناك كيتو
+    # ينفعه، بياخد من العادي الآمن ليه: الحساسية أهم من الكيتو.
+    def _allowed(queue):
+        return [s for s in queue if not any(ex in _meal_text(s) for ex in user_exclusions)]
+    snacks = (_allowed(snacks)
+              or _allowed(filter_by_conditions(filter_carbs(ordinary, True), symptoms, "snack"))
+              or snacks)
     # ‏الكلى: أسناكنا لو الحالات التانية سابت منها ٧ (زي وجبات الكلى).
     import protein_need
     if diet_type != "keto" and protein_need.kidney_rate(

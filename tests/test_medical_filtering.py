@@ -1506,6 +1506,49 @@ def test_the_doctors_own_meals_still_come_first():
     # ‏أول حاجة في النتيجة لازم تكون من طابور الدكتور
     assert _meal_text(out[0]) == survivors[0], [_meal_text(m) for m in out[:3]]
 
+def _snack_hits(allergies, symptoms=(), diet="keto", disliked=""):
+    """‏(الطابور، اللي فيه حاجة ممنوعة على العميل)."""
+    import app as _A
+    import plan_engine as PE
+    with _A.app.test_request_context("/"):
+        queue = PE.snack_queue({"goal_type": "weight_loss", "culture": "مصري", "age": "30",
+                                "diet_plan_type": diet, "symptoms": list(symptoms),
+                                "allergies": list(allergies), "disliked_foods": disliked})
+    words = PE.parse_user_exclusions("", disliked, list(allergies))
+    return queue, [s for s in queue if any(w in PE._meal_text(s) for w in words)]
+
+
+def test_keto_snacks_respect_every_food_allergy():
+    """‏صاحب المشروع (٢٥ ديسمبر): "اقفل سناكات الكيتو". أسناك الكيتو كانت بتستبدل
+    الطابور **بعد** فلتر الحساسية، فعميل حساسية المكسرات خد "جبن + مكسرات"."""
+    import itertools
+    import plan_engine as PE
+    names = list(PE.ALLERGY_KEYWORDS)
+    for combo in [(n,) for n in names] + list(itertools.combinations(names, 2)) + [tuple(names)]:
+        queue, bad = _snack_hits(combo)
+        assert queue and not bad, (combo, bad[:3])
+
+
+def test_snacks_added_for_a_condition_respect_the_allergy_too():
+    """‏لما الحالة تسيب أقل من ٤ أسناك بتتضاف بدايل آمنة للحالة، ومحدش كان بيعدّيها على الحساسية."""
+    for diet in ("keto", "standard", "low_carb"):
+        for condition in ("حساسية اللاكتوز", "سكري النوع الثاني", "الفشل الكلوي المزمن", "قولون عصبي", "G6PD"):
+            for allergy in ("المكسرات", "البيض", "اللاكتوز"):
+                queue, bad = _snack_hits([allergy], [condition], diet)
+                assert queue and not bad, (diet, condition, allergy, bad[:3])
+
+
+def test_a_keto_client_without_allergies_keeps_every_keto_snack():
+    from meal_extra import KETO_SNACKS
+    assert _snack_hits([])[0] == KETO_SNACKS
+
+
+def test_no_keto_snack_left_falls_back_to_safe_ordinary_ones():
+    """‏الحساسية أهم من الكيتو: لو ولا سناك كيتو ينفع، ياخد من العادي اللي ينفع."""
+    queue, bad = _snack_hits(["اللاكتوز", "المكسرات", "البيض"], disliked="أفوكادو")
+    assert queue and not bad, bad[:3]
+
+
 if __name__ == "__main__":
     passed = failed = 0
     for name, fn in sorted(globals().items()):
