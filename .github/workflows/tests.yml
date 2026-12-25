@@ -1,0 +1,63 @@
+# ‏الطقم كله على كل PR، قبل الدمج.
+#
+# ‏ليه: الطقم كان بيتشغّل بس في الجلسة اللي عملت التعديل، والرقم اللي
+# ‏بيتكتب في الـPR كان كلامها هي. في #105 مكتبات المشروع ماكانتش
+# متركّبة في الجلسة، فالاختبارات اللي بتستورد app مااشتغلتش، والـPR
+# قال "محتاج run_all قبل الدمج" -- واتدمج. دلوقتي GitHub هو اللي
+# بيشغّله، والنتيجة على الـPR نفسه.
+#
+# ‏rapidocr-onnxruntime وopencv-python-headless مش في requirements.txt
+# بالقصد (requirements-ocr.txt بيقول ليه)، بس test_report_reading.py
+# بيقع من غيرهم. فبيتركّبوا هنا بس، مش في النشر.
+#
+# ‏مفيش أسرار هنا ولا قاعدة حقيقية: الاختبارات على SQLite في /tmp.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run_all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # ‏نفس نسخة Python اللي في Dockerfile (النشر).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # ‏WeasyPrint محتاج pango/cairo (نفس اللي في Dockerfile)، وopencv
+      # اللي rapidocr بتجرّه محتاج libGL. node موجود على الـrunner، ومحتاجينه
+      # لاختبارات السكريبتات (test_inline_scripts، test_first_screen).
+      - name: System libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libcairo2 \
+            libfontconfig1 shared-mime-info fonts-noto-core libgl1 libglib2.0-0
+
+      - name: Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install rapidocr-onnxruntime opencv-python-headless
+
+      - name: python3 tests/run_all.py
+        env:
+          SECRET_KEY: ci-test-key
+          NUTRAX_TEST_DB: /tmp/nutrax_suite.db
+        run: python tests/run_all.py
