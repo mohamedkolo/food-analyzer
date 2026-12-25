@@ -2481,6 +2481,29 @@ CONDITION_MAP = {
 }
 
 
+# ‏صفحة الترحيب بتسأل العميل بكلام بسيط ("سكري"، "كلى")، والأسامي دي مش في
+# CONDITION_MAP، فالحالة كانت بتتسجّل في حسابه والفلتر مايعرفهاش.
+# ‏اللي مالوش تفاصيل بياخد الأشد (صاحب المشروع، ٢٥ ديسمبر): الكلى مرحلة ٣-٥،
+# والغدة ممنوعات الخمول والنشاط مع بعض، لحد ما يتحدد في ملف العميل.
+_ACCOUNT_CONDITIONS = {
+    "سكري": ["سكري النوع الثاني"],
+    "ضغط الدم": ["ضغط الدم المرتفع"],
+    "أمراض القلب": ["امراض القلب"],
+    "كلى": [KIDNEY_LATE],
+    "حمل": ["الحمل"],
+    "كوليسترول": ["ارتفاع الكوليسترول"],
+    "غدة درقية": ["قصور الغدة الدرقية", "نشاط الغدة الدرقية"],
+}
+
+
+def account_conditions(conditions):
+    """Conditions as stored on a client's account, in the names CONDITION_MAP knows."""
+    out = []
+    for c in conditions or []:
+        out += [n for n in _ACCOUNT_CONDITIONS.get(c, [c]) if n not in out]
+    return out
+
+
 def unsafe_keys_for(conditions):
     """The UNSAFE_FOODS keys active for this patient, in the order given."""
     active = []

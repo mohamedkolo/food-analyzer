@@ -21,6 +21,7 @@ from datetime import datetime, timedelta
 from flask import (Blueprint, jsonify, redirect, render_template, request,
                    send_file, session)
 
+from meal_database import account_conditions
 from core import (
     DATABASE_URL, PRICING, _plan_name, admin_required, build_whatsapp_link,
     db_row, db_rows, db_run, get_all_notifications, get_diet_plan_info,
@@ -598,6 +599,7 @@ def admin_user_profile(uid):
                            client_whatsapp=build_whatsapp_link(target_user.get("phone"), target_user.get("country")),
                            tracking=get_meal_tracking(uid),
                            conditions=conditions, allergies=allergies,
+                           edit_conditions=account_conditions(conditions),
                            liked_foods=liked_foods, disliked_foods=disliked_foods,
                            bmi=bmi, tdee=tdee,
                            active_sub=active_sub, active_payment=active_payment,
