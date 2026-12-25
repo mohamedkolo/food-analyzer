@@ -69,7 +69,7 @@ Design، Writing Plans، Test-Driven Development. لو المهارة متركّ
 
 - **التقنيات:** Flask + Jinja، Postgres (Neon) في النشر و SQLite محليًا،
   على Render. عربي RTL وإنجليزي — أي نص ظاهر يتكتب `t('عربي','English')`.
-- **الاختبارات:** `python3 tests/run_all.py` (حوالي ٤ دقايق). ملف واحد:
+- **الاختبارات:** `python3 tests/run_all.py` (حوالي ٢٠ دقيقة). ملف واحد:
   `python3 tests/test_<اسم>.py`. أي ملف اختبار جديد لازم يتضاف لقايمة
   `SUITES` في `tests/run_all.py` وإلا الطقم بيقع.
 - **`tests/test_report_reading.py` بيقع من غير `rapidocr-onnxruntime`**،

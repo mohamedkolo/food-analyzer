@@ -10,7 +10,9 @@
 # بالقصد (requirements-ocr.txt بيقول ليه)، بس test_report_reading.py
 # بيقع من غيرهم. فبيتركّبوا هنا بس، مش في النشر.
 #
-# ‏مفيش أسرار هنا ولا قاعدة حقيقية: الاختبارات على SQLite في /tmp.
+# ‏مفيش أسرار هنا ولا قاعدة حقيقية: الاختبارات على SQLite في /tmp،
+# وtest_db_connection.py على Postgres فاضي بيتعمل للتشغيلة دي وبيتمسح بعدها
+# (أول تشغيلة على #108 وقع منها ٩ اختبارات من غيره).
 name: Tests
 
 on:
@@ -29,7 +31,17 @@ concurrency:
 jobs:
   run_all:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40          # الطقم لوحده ~٢٠ دقيقة
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: testpw
+          POSTGRES_DB: nutrax_dbtest
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -60,4 +72,5 @@ jobs:
         env:
           SECRET_KEY: ci-test-key
           NUTRAX_TEST_DB: /tmp/nutrax_suite.db
+          TEST_DATABASE_URL: postgresql://postgres:testpw@127.0.0.1:5432/nutrax_dbtest
         run: python tests/run_all.py
