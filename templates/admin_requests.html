@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ t('طلبات العملاء','Client Requests') }}{% endblock %}
 {% block content %}
 
@@ -95,7 +96,7 @@
 <div style="margin-top:20px">
   <button onclick="toggleDone()" id="doneToggle" style="width:100%;padding:14px 18px;background:var(--nx-surface-2);border:2px solid var(--nx-line);border-radius:12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-family:'Cairo',sans-serif">
     <div style="display:flex;align-items:center;gap:10px">
-      <div style="font-size:22px">✅</div>
+      <div style="font-size:22px">{{ nxicon('circle-check',22) }}</div>
       <div style="text-align:{{ 'right' if is_ar else 'left' }}">
         <div style="font-weight:800;font-size:15px;color:var(--nx-ink)">{{ t('الطلبات المكتملة','Completed Requests') }}</div>
         <div style="font-size:12px;color:var(--nx-ok-ink);margin-top:2px">{{ t('اضغط للعرض','Tap to view') }}</div>
@@ -149,7 +150,7 @@
 <div id="phoneModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;padding:20px">
   <div style="background:var(--nx-surface);border-radius:16px;padding:24px;max-width:420px;width:100%">
     <div style="text-align:center;margin-bottom:16px">
-      <div style="font-size:48px">📱</div>
+      <div style="font-size:48px">{{ nxicon('message-circle',48) }}</div>
       <h3 style="color:var(--nx-ink);margin-top:8px">{{ t('رقم العميل','Client number') }}</h3>
       <p style="color:var(--muted);font-size:13px;margin-top:4px">{{ t('اكتب رقم واتساب مع كود الدولة','Enter the WhatsApp number with country code') }}</p>
     </div>

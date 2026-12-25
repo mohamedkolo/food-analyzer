@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ 'الحسابات المحظورة' if (lang or 'ar') == 'ar' else 'Blocked Users' }}{% endblock %}
 {% block content %}
 
@@ -15,7 +16,7 @@
 
 {% if blocked|length == 0 %}
 <div class="card" style="text-align:center;padding:40px">
-  <div style="font-size:64px;margin-bottom:14px">✅</div>
+  <div style="font-size:64px;margin-bottom:14px">{{ nxicon('circle-check',48) }}</div>
   <h2 style="color:var(--text);margin-bottom:6px">{{ 'مفيش حسابات محظورة' if is_ar else 'No blocked accounts' }}</h2>
   <p style="color:var(--muted);font-size:14px">{{ 'القائمة فاضية - كله تمام' if is_ar else 'List is empty - all good' }}</p>
 </div>

@@ -2282,7 +2282,7 @@ def plan_html(data, plan=None, clean=False):
             _meal_count = max(len(plan_info.get("meals", []) or []), 1)
             _carb_per_meal = round(_cg / _meal_count)
             macro_meta += (
-                f'<span><b>🩸 {_L("كارب/وجبة (نوع 1)", "Carbs per meal (type 1)")}:</b> '
+                f'<span><b>{_L("كارب/وجبة (نوع 1)", "Carbs per meal (type 1)")}:</b> '
                 f'~{_esc(_carb_per_meal)} {_L("جم", "g")} × {_meal_count} {_L("وجبات", "meals")}</span>'
             )
             try:
@@ -2297,7 +2297,7 @@ def plan_html(data, plan=None, clean=False):
                     f'1 {_L("وحدة", "unit")} / {_esc(_icr)} {_L("جم كارب", "g carbs")}</span>'
                     f'<span><b>{_L("معامل التصحيح", "Correction factor")} (1800 Rule):</b> '
                     f'1 {_L("وحدة تخفّض", "unit lowers")} ~{_esc(_cf)} {_L("مجم/دل", "mg/dL")}</span>'
-                    f'<span style="font-size:11px;color:#991b1b">⚠️ '
+                    f'<span style="font-size:11px;color:#991b1b">'
                     f'{_L("دي قواعد بداية تقديرية معيارية — لازم تأكيد وضبط من طبيب الغدد الصماء حسب استجابة المريض الفعلية", "These are standard estimated starting rules -- they must be confirmed and adjusted by an endocrinologist against the patient s actual response")}</span>'
                 )
             else:

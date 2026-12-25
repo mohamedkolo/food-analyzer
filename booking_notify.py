@@ -26,28 +26,28 @@ from notifications import send_client_email
 # event -> (Arabic, English). {when} {service} {reason} {ref} are filled in.
 _TEXTS = {
     "accepted": (
-        "✅ موعدك اتأكد: {service} يوم {when}.",
-        "✅ Your appointment is confirmed: {service} on {when}."),
+        "موعدك اتأكد: {service} يوم {when}.",
+        "Your appointment is confirmed: {service} on {when}."),
     "rejected": (
-        "⚠️ طلب الحجز بتاعك ({service} يوم {when}) اترفض.{reason}",
-        "⚠️ Your booking request ({service} on {when}) was declined.{reason}"),
+        "طلب الحجز بتاعك ({service} يوم {when}) اترفض.{reason}",
+        "Your booking request ({service} on {when}) was declined.{reason}"),
     "expired": (
-        "⌛ طلب الحجز بتاعك ({service} يوم {when}) انتهت مهلته من غير رد، "
+        "طلب الحجز بتاعك ({service} يوم {when}) انتهت مهلته من غير رد، "
         "والموعد اتفتح تاني. تقدر تحجز موعد غيره.",
-        "⌛ Your booking request ({service} on {when}) expired without a "
+        "Your booking request ({service} on {when}) expired without a "
         "reply and the slot is open again. You can book another time."),
     "paid": (
-        "💵 استلمنا تحويل استشارتك ({service} يوم {when}). شكرًا.",
-        "💵 We received your payment for {service} on {when}. Thank you."),
+        "استلمنا تحويل استشارتك ({service} يوم {when}). شكرًا.",
+        "We received your payment for {service} on {when}. Thank you."),
     "refunded": (
         "↩️ اترد لك مبلغ استشارة {service} يوم {when}.",
         "↩️ Your payment for {service} on {when} has been refunded."),
     "day": (
-        "🔔 تذكير: استشارتك ({service}) بكرة — {when}.",
-        "🔔 Reminder: your consultation ({service}) is tomorrow — {when}."),
+        "تذكير: استشارتك ({service}) بكرة — {when}.",
+        "Reminder: your consultation ({service}) is tomorrow — {when}."),
     "hour": (
-        "🔔 استشارتك ({service}) كمان شوية — {when}.",
-        "🔔 Your consultation ({service}) starts soon — {when}."),
+        "استشارتك ({service}) كمان شوية — {when}.",
+        "Your consultation ({service}) starts soon — {when}."),
 }
 _SUBJECTS = {
     "accepted": ("موعدك اتأكد", "Appointment confirmed"),

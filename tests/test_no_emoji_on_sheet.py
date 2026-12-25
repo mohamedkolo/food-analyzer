@@ -102,6 +102,140 @@ def test_the_welcome_page_says_the_doctor_reviews_every_plan():
     assert "كل خطة بيراجعها د. محمد بنفسه" in src
 
 
+def _pictures(text):
+    """‏الإيموجي بس. ✓ ✕ ✎ → حروف في الخط بتاخد لون الكلام، مش صور."""
+    return sorted(set(re.sub("[✓✕✎\ufe0f]", "", c) for c in EMOJI.findall(text)) - {""})
+
+
+def test_no_template_has_emoji():
+    """‏صاحب المشروع (٢٥ ديسمبر): "شيل الإيموجي من باقي الصفحات".
+
+    ‏meal_plan.html برّه: مفيش ولا مسار بيفتحها."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    left = {}
+    for name in sorted(os.listdir(os.path.join(root, "templates"))):
+        if name.endswith(".html") and name != "meal_plan.html":
+            src = re.sub(r"^\s*//.*$", "", _template(name), flags=re.M)
+            found = _pictures(src)
+            if found:
+                left[name] = "".join(found)[:30]
+    assert not left, left
+
+
+def test_no_page_shows_emoji():
+    """‏القالب ممكن يبقى نضيف والإيموجي جاية من البيانات (النصايح، الإشعارات)،
+    فالصفحات نفسها بتتفتح: كل صفحة من غير رقم في عنوانها، باللغتين."""
+    import json
+    from datetime import datetime
+    now = datetime.now()
+    # ‏ملف القاعدة بيفضل بين التشغيلات
+    A.db_run("DELETE FROM users WHERE email='nopic@example.test'")
+    A.db_run("INSERT INTO users (name, email, password, role, active, email_verified, "
+             "onboarded_at, conditions) VALUES (?,?,?,'client',1,1,?,?)",
+             ("ندى", "nopic@example.test", "x", now, json.dumps(["سكري", "ضغط الدم", "G6PD"])))
+    client = A.db_row("SELECT id FROM users WHERE email='nopic@example.test'")["id"]
+    admin = A.db_row("SELECT id FROM users WHERE is_admin=1")["id"]
+    skip = ("/logout", "/demo", "/static", "/admin/backup", "/admin/users/export")
+    pages = sorted({r.rule for r in A.app.url_map.iter_rules()
+                    if "GET" in r.methods and not r.arguments and not r.rule.startswith(skip)})
+    bad, opened = {}, 0
+    for uid in (None, client, admin):
+        for lang in ("ar", "en"):
+            for url in pages + (["/admin/users/%d" % client] if uid == admin else []):
+                c = A.app.test_client()
+                with c.session_transaction() as s:
+                    s["lang"] = lang
+                    if uid:
+                        s["uid"] = uid
+                with contextlib.redirect_stdout(io.StringIO()):
+                    r = c.get(url)
+                if r.status_code != 200 or r.mimetype != "text/html":
+                    continue
+                opened += 1
+                html = re.sub(r"(?m)^\s*//.*$|^const FOODS = .*$", "",
+                              re.sub(r"(?s)<!--.*?-->", "", r.get_data(as_text=True)))
+                found = _pictures(html)
+                if found:
+                    bad[(url, lang)] = "".join(found)[:30]
+    assert opened > 60, opened
+    assert not bad, bad
+
+
+def test_messages_to_clients_have_no_emoji():
+    """‏رسايل الشات والإشعارات والإيميل بتتبني في البايثون، مش في القوالب."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    left = []
+    for name in ("booking_notify.py", "notifications.py", "day_progress.py", "routes_admin.py", "app.py"):
+        src = open(os.path.join(root, name), encoding="utf-8").read()
+        # ‏get_starter: وجبات بتتخزّن بإيموجيها، والعرض بيشيله (test_the_stored_meal_keeps_its_text)
+        src = re.sub(r"(?s)    def get_starter\(.*?\n    empty_plan = ", lambda m: "\n" * m.group(0).count("\n"), src)
+        for i, line in enumerate(src.split("\n"), 1):
+            code = "" if line.lstrip().startswith(("#", '"""')) else line
+            # ‏message_icon بيتعرض في meal_plan.html بس، ودي محدش بيفتحها
+            if "message_icon" not in code and '"badge"' not in code and _pictures(code):
+                left.append("%s:%d" % (name, i))
+    assert not left, left
+
+
+def test_every_template_that_draws_an_icon_imports_it():
+    """‏أيقونة من غير import بتوقّع الصفحة ٥٠٠ ساعة ما تتفتح (حصلت في المعاينة)."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    bad = []
+    for name in sorted(os.listdir(os.path.join(root, "templates"))):
+        src = _template(name) if name.endswith(".html") else ""
+        if name != "_nx_icons.html" and "nxicon(" in src and not re.search(
+                r'from "_nx_icons.html" import nxicon|import "_nx_icons.html"', src):
+            bad.append(name)
+    assert not bad, bad
+
+
+def test_the_reference_meals_keep_every_item():
+    """‏صنف كان مكتوب بالإيموجي لوحده ("+ 🥗 +") بيختفي من الوجبة لو اتشال."""
+    meals = re.findall(r"\{m:'(.*?)',me:'(.*?)',c:", _template("knowledge_hub.html"))
+    assert len(meals) > 200, len(meals)
+    gone = [m for pair in meals for m in pair
+            if any(not re.search(r"[A-Za-z\u0600-\u06FF]", i) for i in re.sub(r"\(.*?\)", "", m).split("+"))]
+    assert not gone, gone
+
+
+def test_the_admin_email_is_sent_without_emoji():
+    """‏الإيميل بيتبعت من thread والخطأ فيه بيتاكل، فلو وقع محدش هيعرف."""
+    import email
+    import email.header
+    import notifications as N
+    sent = []
+
+    class Box:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def ehlo(self, *a): pass
+        def starttls(self, *a, **k): pass
+        def login(self, *a): pass
+        def quit(self): pass
+        def sendmail(self, _from, _to, raw): sent.append(raw)
+        def send_message(self, m, *a, **k): sent.append(m.as_string())
+
+    names = ("SMTP_HOST", "SMTP_USER", "SMTP_PASS")
+    old, real = [getattr(N, n) for n in names], (N.smtplib.SMTP, N.smtplib.SMTP_SSL)
+    try:
+        for n in names:
+            setattr(N, n, "x")
+        N.smtplib.SMTP = N.smtplib.SMTP_SSL = Box
+        for kind in list(N.NOTIF_TYPES) + ["unknown"]:
+            N.send_admin_email(kind, "عنوان", "رسالة")
+    finally:
+        for n, v in zip(names, old):
+            setattr(N, n, v)
+        N.smtplib.SMTP, N.smtplib.SMTP_SSL = real
+    assert len(sent) == len(N.NOTIF_TYPES) + 1, len(sent)
+    for raw in sent:
+        m = email.message_from_string(raw)
+        subject = str(email.header.make_header(email.header.decode_header(m["Subject"])))
+        body = m.get_payload()[0].get_payload(decode=True).decode("utf-8")
+        assert not _pictures(subject + body), subject
+
+
 def _edit_js(case):
     """‏كود "دوس عشان تعدّل" من preview.html، شغّال على node."""
     import json

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ t('إنشاء حساب','Create Account') }}{% endblock %}
 {% block content %}
 
@@ -61,7 +62,7 @@
 
 <div class="reg-wrap">
 
-  {% if error %}<div class="error-msg">⚠️ {{ error }}</div>{% endif %}
+  {% if error %}<div class="error-msg">{{ error }}</div>{% endif %}
 
   <div class="prog-section">
     <div class="prog-info">
@@ -76,7 +77,7 @@
 
     <!-- STEP 1: ACCOUNT -->
     <div class="step active" data-step="1">
-      <div class="step-icon">👋</div>
+      <div class="step-icon">{{ nxicon('user',44) }}</div>
       <h2 class="step-title">{{ t('يلا نعمل حسابك',"Let's create your account") }}</h2>
       <p class="step-sub">{{ t('معلوماتك الأساسية - 30 ثانية بس','Your basic details — takes 30 seconds') }}</p>
       <div class="field"><label class="field-label">{{ t('الاسم الكامل','Full name') }} <span class="req">*</span></label><input type="text" name="name" required minlength="2" placeholder="{{ t('مثال: أحمد محمد','e.g. Ahmed Mohamed') }}"></div>
@@ -89,7 +90,7 @@
 
     <!-- STEP 2: PERSONAL -->
     <div class="step" data-step="2">
-      <div class="step-icon">📋</div>
+      <div class="step-icon">{{ nxicon('clipboard-list',44) }}</div>
       <h2 class="step-title">{{ t('بياناتك الشخصية','Your personal details') }}</h2>
       <p class="step-sub">{{ t('مهمة عشان نحسب احتياجاتك من السعرات','We need these to calculate your calorie needs') }}</p>
       <div class="row-2">
@@ -97,8 +98,8 @@
           <select id="rg_country" name="country" required>
             <option value="">{{ t('اختار','Select') }}</option>
             {# option values are stored as-is; only the labels are localized #}
-            {% for code, flag, en in [('مصر','🇪🇬','Egypt'),('السعودية','🇸🇦','Saudi Arabia'),('الإمارات','🇦🇪','UAE'),('الكويت','🇰🇼','Kuwait'),('قطر','🇶🇦','Qatar'),('البحرين','🇧🇭','Bahrain'),('عمان','🇴🇲','Oman'),('الأردن','🇯🇴','Jordan'),('لبنان','🇱🇧','Lebanon'),('المغرب','🇲🇦','Morocco'),('الجزائر','🇩🇿','Algeria'),('تونس','🇹🇳','Tunisia')] %}
-            <option value="{{ code }}">{{ flag }} {{ code if is_ar else en }}</option>
+            {% for code, en in [('مصر','Egypt'),('السعودية','Saudi Arabia'),('الإمارات','UAE'),('الكويت','Kuwait'),('قطر','Qatar'),('البحرين','Bahrain'),('عمان','Oman'),('الأردن','Jordan'),('لبنان','Lebanon'),('المغرب','Morocco'),('الجزائر','Algeria'),('تونس','Tunisia')] %}
+            <option value="{{ code }}">{{ code if is_ar else en }}</option>
             {% endfor %}
             <option value="other">{{ t('دولة أخرى','Other country') }}</option>
           </select>
@@ -115,12 +116,12 @@
 
     <!-- STEP 3: GOAL -->
     <div class="step" data-step="3">
-      <div class="step-icon">🎯</div>
+      <div class="step-icon">{{ nxicon('target',44) }}</div>
       <h2 class="step-title">{{ t('إيه هدفك؟',"What's your goal?") }}</h2>
       <p class="step-sub">{{ t('عشان نفصّل خطتك على هدفك بالظبط','So we can tailor your plan to exactly that') }}</p>
       <div class="goal-cards" id="goalCards">
-        {% for val, icon, ar, en in [('weight_loss','🥗','تخسيس','Weight Loss'),('muscle_gain','💪','عضل','Muscle'),('bulking','🔥','تضخيم','Bulking'),('maintenance','🍽️','مكتنز','Maintenance')] %}
-        <label class="goal-card" data-value="{{ val }}"><input type="radio" name="goal" value="{{ val }}"><div class="icon">{{ icon }}</div><div class="name">{{ ar if is_ar else en }}</div></label>
+        {% for val, icon, ar, en in [('weight_loss','salad','تخسيس','Weight Loss'),('muscle_gain','biceps-flexed','عضل','Muscle'),('bulking','dumbbell','تضخيم','Bulking'),('maintenance','scale','مكتنز','Maintenance')] %}
+        <label class="goal-card" data-value="{{ val }}"><input type="radio" name="goal" value="{{ val }}"><div class="icon">{{ nxicon(icon,28) }}</div><div class="name">{{ ar if is_ar else en }}</div></label>
         {% endfor %}
       </div>
       <div class="field" style="margin-top: 22px;"><label class="field-label" for="rg_activity">{{ t('مستوى نشاطك اليومي','Your daily activity level') }} <span class="req">*</span></label>
@@ -137,12 +138,12 @@
 
     <!-- STEP 4: LIFESTYLE (جديد) -->
     <div class="step" data-step="4">
-      <div class="step-icon">🌙</div>
+      <div class="step-icon">{{ nxicon('moon',44) }}</div>
       <h2 class="step-title"><span class="opt-tag">{{ t('اختياري','Optional') }}</span>{{ t('نمط حياتك','Your lifestyle') }}</h2>
       <p class="step-sub">{{ t('عشان نقدر نديك نصايح أدق عن نومك ومستوى التوتر','So we can give you sharper advice on sleep and stress') }}</p>
 
       <div class="field">
-        <label for="f_sleep_hours" class="field-label">😴 {{ t('ساعات النوم يومياً','Hours of sleep per day') }}</label>
+        <label for="f_sleep_hours" class="field-label">{{ t('ساعات النوم يومياً','Hours of sleep per day') }}</label>
         <div class="slider-wrap">
           <div class="slider-row"><span style="font-size:12px; color:var(--nx-muted);">{{ t('من 3 لـ 12 ساعة','3 to 12 hours') }}</span><span class="slider-val"><span id="sleepVal">7</span> {{ t('ساعات','hrs') }}</span></div>
           <input id="f_sleep_hours" type="range" name="sleep_hours" min="3" max="12" value="7" oninput="document.getElementById('sleepVal').textContent = this.value">
@@ -150,7 +151,7 @@
       </div>
 
       <div class="field">
-        <label for="f_water_cups" class="field-label">💧 {{ t('شرب المياه يومياً (كوب)','Water per day (cups)') }}</label>
+        <label for="f_water_cups" class="field-label">{{ t('شرب المياه يومياً (كوب)','Water per day (cups)') }}</label>
         <div class="slider-wrap">
           <div class="slider-row"><span style="font-size:12px; color:var(--nx-muted);">{{ t('من 0 لـ 15 كوب','0 to 15 cups') }}</span><span class="slider-val"><span id="waterVal">6</span> {{ t('كوب','cups') }}</span></div>
           <input id="f_water_cups" type="range" name="water_cups" min="0" max="15" value="6" oninput="document.getElementById('waterVal').textContent = this.value">
@@ -158,7 +159,7 @@
       </div>
 
       <div class="field">
-        <label for="f_stress_level" class="field-label">😰 {{ t('مستوى التوتر (1 = هادي / 10 = توتر شديد)','Stress level (1 = calm / 10 = very stressed)') }}</label>
+        <label for="f_stress_level" class="field-label">{{ t('مستوى التوتر (1 = هادي / 10 = توتر شديد)','Stress level (1 = calm / 10 = very stressed)') }}</label>
         <div class="slider-wrap">
           <div class="slider-row"><span style="font-size:12px; color:var(--nx-muted);">{{ t('من 1 لـ 10','1 to 10') }}</span><span class="slider-val"><span id="stressVal">5</span> / 10</span></div>
           <input id="f_stress_level" type="range" name="stress_level" min="1" max="10" value="5" oninput="document.getElementById('stressVal').textContent = this.value">
@@ -167,7 +168,7 @@
 
       <div class="row-2">
         <div class="field">
-          <label class="field-label" for="rg_caffeine">☕ {{ t('كافيين يومياً','Caffeine per day') }}</label>
+          <label class="field-label" for="rg_caffeine">{{ t('كافيين يومياً','Caffeine per day') }}</label>
           <select id="rg_caffeine" name="caffeine">
             <option value="none">{{ t('لا شيء','None') }}</option>
             <option value="low" selected>{{ t('قليل (1-2 كوب)','Low (1-2 cups)') }}</option>
@@ -176,7 +177,7 @@
           </select>
         </div>
         <div class="field">
-          <label class="field-label" for="rg_smoking">🚬 {{ t('التدخين','Smoking') }}</label>
+          <label class="field-label" for="rg_smoking">{{ t('التدخين','Smoking') }}</label>
           <select id="rg_smoking" name="smoking">
             <option value="no" selected>{{ t('لا','No') }}</option>
             <option value="light">{{ t('خفيف (أقل من 10 سجائر)','Light (under 10 cigarettes)') }}</option>
@@ -196,38 +197,38 @@
 
     <!-- STEP 5: MEDICAL HISTORY (جديد) -->
     <div class="step" data-step="5">
-      <div class="step-icon">⚕️</div>
+      <div class="step-icon">{{ nxicon('heart-pulse',44) }}</div>
       <h2 class="step-title"><span class="opt-tag">{{ t('اختياري','Optional') }}</span>{{ t('تاريخك المرضي','Your medical history') }}</h2>
       <p class="step-sub">{{ t('معلوماتك دي سرية تماماً وبتساعدنا نديك خطة أمن لحالتك','This is kept strictly confidential and helps us build a plan that is safe for you') }}</p>
 
-      <div class="info-tip">🔒 {{ t('كل البيانات دي محفوظة وسرية. د. محمد بس اللي يقدر يشوفها.','All of this is stored confidentially. Only Dr. Mohamed can see it.') }}</div>
+      <div class="info-tip">{{ t('كل البيانات دي محفوظة وسرية. د. محمد بس اللي يقدر يشوفها.','All of this is stored confidentially. Only Dr. Mohamed can see it.') }}</div>
 
       <div class="field">
-        <label class="field-label">💊 {{ t('الأدوية اللي بتاخدها حالياً','Medications you currently take') }}</label>
+        <label class="field-label">{{ t('الأدوية اللي بتاخدها حالياً','Medications you currently take') }}</label>
         <textarea name="medications" placeholder="{{ t('مثال: ميتفورمين للسكر، ادول للصداع... لو مفيش، سيب فاضي.','e.g. Metformin for diabetes, paracetamol for headaches… leave blank if none.') }}"></textarea>
       </div>
 
       <div class="field">
-        <label class="field-label">🏥 {{ t('عمليات جراحية سابقة','Past surgeries') }}</label>
+        <label class="field-label">{{ t('عمليات جراحية سابقة','Past surgeries') }}</label>
         <textarea name="past_surgeries" placeholder="{{ t('مثال: عملية مرارة سنة 2020... لو مفيش، سيب فاضي.','e.g. Gallbladder removal in 2020… leave blank if none.') }}"></textarea>
       </div>
 
       {# data-val is the stored value and stays Arabic; only the label is localized #}
       <div class="field">
-        <label class="field-label">👨‍👩‍👧 {{ t('أمراض في العائلة (وراثية)','Family (hereditary) conditions') }}</label>
+        <label class="field-label">{{ t('أمراض في العائلة (وراثية)','Family (hereditary) conditions') }}</label>
         <div class="chips-group" id="familyChips">
-          {% for val, icon, en in [('سكري','🩸','Diabetes'),('ضغط','❤️','Blood pressure'),('قلب','💓','Heart disease'),('سرطان','⚠️','Cancer'),('كولسترول','🔴','Cholesterol'),('سمنة','⚖️','Obesity'),('غدة درقية','🦋','Thyroid'),('كلى','🟤','Kidney')] %}
-          <span class="chip" data-val="{{ val }}">{{ icon }} {{ val if is_ar else en }}</span>
+          {% for val, en in [('سكري','Diabetes'),('ضغط','Blood pressure'),('قلب','Heart disease'),('سرطان','Cancer'),('كولسترول','Cholesterol'),('سمنة','Obesity'),('غدة درقية','Thyroid'),('كلى','Kidney')] %}
+          <span class="chip" data-val="{{ val }}">{{ val if is_ar else en }}</span>
           {% endfor %}
         </div>
         <input type="hidden" name="family_diseases" id="familyHid">
       </div>
 
       <div class="field">
-        <label class="field-label">💉 {{ t('المكملات والفيتامينات','Supplements and vitamins') }}</label>
+        <label class="field-label">{{ t('المكملات والفيتامينات','Supplements and vitamins') }}</label>
         <div class="chips-group" id="suppChips">
-          {% for val, icon, en in [('فيتامين د','☀️','Vitamin D'),('حديد','🩸','Iron'),('أوميجا 3','🐟','Omega 3'),('كالسيوم','🦴','Calcium'),('ماغنسيوم','💊','Magnesium'),('زنك','🛡️','Zinc'),('ملتي فيتامين','🌈','Multivitamin'),('بروتين','💪','Protein'),('كرياتين','⚡','Creatine')] %}
-          <span class="chip" data-val="{{ val }}">{{ icon }} {{ val if is_ar else en }}</span>
+          {% for val, en in [('فيتامين د','Vitamin D'),('حديد','Iron'),('أوميجا 3','Omega 3'),('كالسيوم','Calcium'),('ماغنسيوم','Magnesium'),('زنك','Zinc'),('ملتي فيتامين','Multivitamin'),('بروتين','Protein'),('كرياتين','Creatine')] %}
+          <span class="chip" data-val="{{ val }}">{{ val if is_ar else en }}</span>
           {% endfor %}
         </div>
         <input type="hidden" name="supplements" id="suppHid">
@@ -242,42 +243,42 @@
 
     <!-- STEP 6: PREFERENCES -->
     <div class="step" data-step="6">
-      <div class="step-icon">🍽️</div>
+      <div class="step-icon">{{ nxicon('utensils',44) }}</div>
       <h2 class="step-title"><span class="opt-tag">{{ t('اختياري','Optional') }}</span>{{ t('تفضيلاتك الغذائية','Your food preferences') }}</h2>
       <p class="step-sub">{{ t('قولنا أي حاجة بتحبها أو بتتحساس منها','Tell us anything you love or react badly to') }}</p>
 
       <div class="field">
-        <label class="field-label">😋 {{ t('أكلات بتحبها','Foods you like') }}</label>
+        <label class="field-label">{{ t('أكلات بتحبها','Foods you like') }}</label>
         <div class="chips-group" id="likedChips">
-          {% for val, icon, en in [('دجاج','🍗','Chicken'),('لحمة','🥩','Red meat'),('سمك','🐟','Fish'),('بيض','🥚','Eggs'),('جبن','🧀','Cheese'),('فول','🥘','Fava beans'),('ارز','🍚','Rice'),('مكرونة','🍝','Pasta'),('بطاطا','🍠','Sweet potato'),('شوفان','🥣','Oats'),('مكسرات','🌰','Nuts'),('فاكهة','🍎','Fruit')] %}
-          <span class="chip" data-val="{{ val }}">{{ icon }} {{ val if is_ar else en }}</span>
+          {% for val, en in [('دجاج','Chicken'),('لحمة','Red meat'),('سمك','Fish'),('بيض','Eggs'),('جبن','Cheese'),('فول','Fava beans'),('ارز','Rice'),('مكرونة','Pasta'),('بطاطا','Sweet potato'),('شوفان','Oats'),('مكسرات','Nuts'),('فاكهة','Fruit')] %}
+          <span class="chip" data-val="{{ val }}">{{ val if is_ar else en }}</span>
           {% endfor %}
         </div>
         <input type="hidden" name="liked_foods" id="likedHid">
       </div>
 
       <div class="field">
-        <label class="field-label">🚫 {{ t('أكلات مش بتحبها',"Foods you don't like") }}</label>
+        <label class="field-label">{{ t('أكلات مش بتحبها',"Foods you don't like") }}</label>
         <div class="chips-group" id="dislikedChips">
-          {% for val, icon, en in [('كبدة','🥩','Liver'),('ملوخية','🥬','Molokhia'),('باميا','🌶️','Okra'),('كرنب','🥬','Cabbage'),('سمك','🐟','Fish'),('بيض','🥚','Eggs'),('جبن','🧀','Cheese'),('مأكولات بحرية','🦐','Seafood')] %}
-          <span class="chip" data-val="{{ val }}">{{ icon }} {{ val if is_ar else en }}</span>
+          {% for val, en in [('كبدة','Liver'),('ملوخية','Molokhia'),('باميا','Okra'),('كرنب','Cabbage'),('سمك','Fish'),('بيض','Eggs'),('جبن','Cheese'),('مأكولات بحرية','Seafood')] %}
+          <span class="chip" data-val="{{ val }}">{{ val if is_ar else en }}</span>
           {% endfor %}
         </div>
         <input type="hidden" name="disliked_foods" id="dislikedHid">
       </div>
 
       <div class="field">
-        <label class="field-label">⚠️ {{ t('حساسية غذائية','Food allergies') }}</label>
+        <label class="field-label">{{ t('حساسية غذائية','Food allergies') }}</label>
         <div class="chips-group" id="allergiesChips">
-          {% for val, icon, ar, en in [('اللاكتوز','🥛','لاكتوز','Lactose'),('الجلوتين','🍞','جلوتين','Gluten'),('المكسرات','🌰','مكسرات','Tree nuts'),('البيض','🥚','بيض','Eggs'),('الأسماك','🐟','أسماك','Fish'),('الفول السوداني','🥜','فول سوداني','Peanuts'),('الصويا','🫘','صويا','Soy'),('المحار','🦐','محار','Shellfish'),('السمسم','🌱','سمسم','Sesame')] %}
-          <span class="chip" data-val="{{ val }}">{{ icon }} {{ ar if is_ar else en }}</span>
+          {% for val, ar, en in [('اللاكتوز','لاكتوز','Lactose'),('الجلوتين','جلوتين','Gluten'),('المكسرات','مكسرات','Tree nuts'),('البيض','بيض','Eggs'),('الأسماك','أسماك','Fish'),('الفول السوداني','فول سوداني','Peanuts'),('الصويا','صويا','Soy'),('المحار','محار','Shellfish'),('السمسم','سمسم','Sesame')] %}
+          <span class="chip" data-val="{{ val }}">{{ ar if is_ar else en }}</span>
           {% endfor %}
         </div>
         <input type="hidden" name="allergies" id="allergiesHid">
       </div>
 
       <div class="field">
-        <label class="field-label">⚕️ {{ t('حالات طبية حالية','Current medical conditions') }}</label>
+        <label class="field-label">{{ t('حالات طبية حالية','Current medical conditions') }}</label>
         <div class="chips-group" id="condChips">
           {% for val, ar, en in [('قولون عصبي','قولون عصبي','IBS'),('سكري النوع الثاني','سكري','Diabetes'),('ضغط الدم المرتفع','ضغط','Hypertension'),('أمراض القلب','قلب','Heart'),('مرض الكلى المزمن - مرحلة 1-2','كلى - مرحلة 1-2','Kidney - stage 1-2'),('مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)','كلى - مرحلة 3-5','Kidney - stage 3-5'),('غسيل كلوي','غسيل كلوي','On dialysis'),('ثلاسيميا','ثلاسيميا','Thalassemia'),('نقص G6PD','G6PD','G6PD'),('الحمل','حمل','Pregnancy'),('الرضاعة الطبيعية','رضاعة','Breastfeeding')] %}
           <span class="chip" data-val="{{ val }}">{{ ar if is_ar else en }}</span>
@@ -288,7 +289,7 @@
 
       <div class="nav">
         <button type="button" class="btn btn-prev" onclick="prevStep()">{{ t('← رجوع','← Back') }}</button>
-        <button type="submit" class="btn btn-submit">✅ {{ t('إنشاء الحساب','Create account') }}</button>
+        <button type="submit" class="btn btn-submit">{{ t('إنشاء الحساب','Create account') }}</button>
       </div>
     </div>
 

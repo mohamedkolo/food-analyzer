@@ -58,8 +58,8 @@ const CONDITIONS = [
     overview_en: 'An autoimmune disease that destroys insulin-producing pancreatic cells - the patient needs insulin for life (not insulin resistance like Type 2). The dietary approach is fundamentally different: not "avoid carbs" but **precise carb counting** to determine the right insulin dose per meal.',
     macros: [
       {label: 'عدّ الكارب / Carb counting', val: 'حساب جرامات الكارب بدقة في كل وجبة — الموقع بيعرضها تلقائياً — precise carb grams per meal, shown automatically by this app'},
-      {label: 'نسبة الأنسولين للكارب (ICR) / Insulin-to-carb ratio', val: '⚠️ بيحددها طبيب الغدد الصماء فردياً — مش معادلة عامة — set individually by an endocrinologist, not a general formula'},
-      {label: 'معامل التصحيح / Correction factor', val: '⚠️ بيحدده الطبيب برضه بناءً على تتبع دقيق — also physician-determined based on individual tracking'},
+      {label: 'نسبة الأنسولين للكارب (ICR) / Insulin-to-carb ratio', val: 'بيحددها طبيب الغدد الصماء فردياً — مش معادلة عامة — set individually by an endocrinologist, not a general formula'},
+      {label: 'معامل التصحيح / Correction factor', val: 'بيحدده الطبيب برضه بناءً على تتبع دقيق — also physician-determined based on individual tracking'},
       {label: 'التوقيت / Timing', val: 'ثبات نسبي في مواعيد وكميات الوجبات يسهّل ضبط الجرعات — relatively consistent meal timing/amounts eases dose adjustment'},
     ],
     good_ar: ['كارب معقّد موزون بدقة','بروتين وألياف مع كل وجبة (يبطّئ ارتفاع السكر)','سناك متاح لتجنب هبوط السكر المفاجئ'],
@@ -258,8 +258,8 @@ const CONDITIONS = [
   {
     icon: 'fa-dna', color: '#7c3aed',
     name_ar: 'نقص إنزيم G6PD (الفول المصري)', name_en: 'G6PD Deficiency (Favism)',
-    overview_ar: 'نقص وراثي في انزيم G6PD يخلي كريات الدم الحمراء حساسة لمواد معينة في الاكل والادوية، وممكن يسبب انحلال دم حاد ("نوبة الفوال") خصوصاً بعد اكل الفول. ⚠️ إرشادات طبية عامة — الكتاب المرجعي الحالي مش بيغطي الحالة دي بالتفصيل، لأنها اكتر انتشاراً في منطقتنا من الغرب.',
-    overview_en: 'An inherited G6PD enzyme deficiency makes red blood cells sensitive to certain foods/drugs, potentially causing acute hemolysis ("favism attack"), especially after eating fava beans. ⚠️ General medical guidance - the current reference textbook does not cover this condition in detail, as it is more prevalent regionally than in Western populations.',
+    overview_ar: 'نقص وراثي في انزيم G6PD يخلي كريات الدم الحمراء حساسة لمواد معينة في الاكل والادوية، وممكن يسبب انحلال دم حاد ("نوبة الفوال") خصوصاً بعد اكل الفول. إرشادات طبية عامة — الكتاب المرجعي الحالي مش بيغطي الحالة دي بالتفصيل، لأنها اكتر انتشاراً في منطقتنا من الغرب.',
+    overview_en: 'An inherited G6PD enzyme deficiency makes red blood cells sensitive to certain foods/drugs, potentially causing acute hemolysis ("favism attack"), especially after eating fava beans. General medical guidance - the current reference textbook does not cover this condition in detail, as it is more prevalent regionally than in Western populations.',
     macros: [
       {label: 'الممنوع الاهم / Key restriction', val: 'الفول بكل اشكاله — fava beans in any form (most common regional trigger)'},
       {label: 'حذر ايضاً / Also caution', val: 'بقوليات حمراء بكميات كبيرة — large amounts of red legumes'},
@@ -275,8 +275,8 @@ const CONDITIONS = [
   {
     icon: 'fa-vial', color: 'var(--nx-red)',
     name_ar: 'الثلاسيميا', name_en: 'Thalassemia',
-    overview_ar: 'اضطراب وراثي في تكوين الهيموجلوبين يسبب فقر دم مزمن. المرضى غالباً بياخدوا نقل دم متكرر، وده بيسبب تراكم زيادة حديد خطيرة في الجسم (اخطر من نقص الحديد نفسه). ⚠️ إرشادات طبية عامة — الكتاب المرجعي الحالي مش بيغطي الحالة دي بالتفصيل.',
-    overview_en: 'A genetic hemoglobin disorder causing chronic anemia. Patients often receive repeated blood transfusions, which causes dangerous iron overload (more dangerous than iron deficiency itself). ⚠️ General medical guidance - the current reference textbook does not cover this condition in detail.',
+    overview_ar: 'اضطراب وراثي في تكوين الهيموجلوبين يسبب فقر دم مزمن. المرضى غالباً بياخدوا نقل دم متكرر، وده بيسبب تراكم زيادة حديد خطيرة في الجسم (اخطر من نقص الحديد نفسه). إرشادات طبية عامة — الكتاب المرجعي الحالي مش بيغطي الحالة دي بالتفصيل.',
+    overview_en: 'A genetic hemoglobin disorder causing chronic anemia. Patients often receive repeated blood transfusions, which causes dangerous iron overload (more dangerous than iron deficiency itself). General medical guidance - the current reference textbook does not cover this condition in detail.',
     macros: [
       {label: 'الحديد / Iron', val: 'تجنب مكملات ومنتجات مدعّمة بالحديد الا بأمر طبيب — avoid iron supplements/fortified foods unless doctor-directed'},
       {label: 'فيتامين C / Vitamin C', val: 'بحذر مع الوجبات — بيزود امتصاص الحديد — use cautiously with meals, increases iron absorption'},
@@ -377,8 +377,8 @@ const CONDITIONS = [
   {
     icon: 'fa-brain', color: '#7c3aed',
     name_ar: 'اضطرابات الأكل (فقدان الشهية والشره العصبي)', name_en: 'Eating Disorders (Anorexia & Bulimia Nervosa)',
-    overview_ar: 'اضطرابات نفسية خطيرة، مش مجرد "حمية قاسية". فقدان الشهية العصبي: رفض الحفاظ على وزن طبيعي مع تشويه في إدراك شكل الجسم. الشره العصبي: نوبات أكل شره متبعة بتقيؤ أو إسهال دوائي. ⚠️ تحتاج فريق طبي متعدد التخصصات (طبيب نفسي + طبيب + أخصائي تغذية) — مش علاج غذائي فقط.',
-    overview_en: 'Serious psychiatric disorders, not just an extreme diet. Anorexia: refusal to maintain normal weight with distorted body image. Bulimia: binge-eating episodes followed by vomiting/laxative misuse. ⚠️ Requires a multidisciplinary medical team (psychiatrist + physician + dietitian), not diet therapy alone.',
+    overview_ar: 'اضطرابات نفسية خطيرة، مش مجرد "حمية قاسية". فقدان الشهية العصبي: رفض الحفاظ على وزن طبيعي مع تشويه في إدراك شكل الجسم. الشره العصبي: نوبات أكل شره متبعة بتقيؤ أو إسهال دوائي. تحتاج فريق طبي متعدد التخصصات (طبيب نفسي + طبيب + أخصائي تغذية) — مش علاج غذائي فقط.',
+    overview_en: 'Serious psychiatric disorders, not just an extreme diet. Anorexia: refusal to maintain normal weight with distorted body image. Bulimia: binge-eating episodes followed by vomiting/laxative misuse. Requires a multidisciplinary medical team (psychiatrist + physician + dietitian), not diet therapy alone.',
     macros: [
       {label: 'علامات خطر / Warning signs', val: 'فقدان وزن شديد، انقطاع الدورة، هوس بالسعرات، تمرين مفرط — severe weight loss, amenorrhea, calorie obsession, excessive exercise'},
       {label: 'الهدف الأول / First goal', val: 'وقف فقدان الوزن وتثبيت أنماط أكل منتظمة — stop weight loss, establish regular eating patterns'},
@@ -411,8 +411,8 @@ const CONDITIONS = [
   {
     icon: 'fa-child-reaching', color: '#0891b2',
     name_ar: 'سمنة الأطفال والمراهقين', name_en: 'Childhood & Adolescent Obesity',
-    overview_ar: 'بتُقيّم بمنحنيات BMI-للعمر (مش نفس معايير الكبار): فوق المئين 85 = خطر زيادة وزن، فوق 95 = زيادة وزن. عامل خطر جيني قوي (طفل والديه سمينين خطره أكبر من 80%)، وعوامل بيئية (وجبات جاهزة، قلة حركة، شاشات). ⚠️ لا يستخدم أبداً نفس عجز السعرات القاسي بتاع الكبار — الهدف الأساسي إبطاء زيادة الوزن مع النمو الطبيعي، مش نزول وزن سريع.',
-    overview_en: 'Assessed with BMI-for-age growth charts (not adult cutoffs): above the 85th percentile = at risk, above the 95th = overweight. Strong genetic risk (child of two obese parents has >80% risk) plus environmental factors (convenience food, inactivity, screen time). ⚠️ Never apply an adult-style aggressive calorie deficit — the goal is slowing weight gain relative to normal growth, not rapid loss.',
+    overview_ar: 'بتُقيّم بمنحنيات BMI-للعمر (مش نفس معايير الكبار): فوق المئين 85 = خطر زيادة وزن، فوق 95 = زيادة وزن. عامل خطر جيني قوي (طفل والديه سمينين خطره أكبر من 80%)، وعوامل بيئية (وجبات جاهزة، قلة حركة، شاشات). لا يستخدم أبداً نفس عجز السعرات القاسي بتاع الكبار — الهدف الأساسي إبطاء زيادة الوزن مع النمو الطبيعي، مش نزول وزن سريع.',
+    overview_en: 'Assessed with BMI-for-age growth charts (not adult cutoffs): above the 85th percentile = at risk, above the 95th = overweight. Strong genetic risk (child of two obese parents has >80% risk) plus environmental factors (convenience food, inactivity, screen time). Never apply an adult-style aggressive calorie deficit — the goal is slowing weight gain relative to normal growth, not rapid loss.',
     macros: [
       {label: 'الهدف / Goal', val: 'إبطاء زيادة الوزن مع استمرار النمو الطبيعي في الطول — slow weight gain while normal height growth continues'},
       {label: 'النشاط / Activity', val: 'تقليل وقت الشاشات، زيادة اللعب الحركي — reduce screen time, increase active play'},
@@ -462,8 +462,8 @@ const CONDITIONS = [
   {
     icon: 'fa-droplet', color: 'var(--nx-bad-ink)',
     name_ar: 'فقر الدم المصاحب للمرض المزمن', name_en: 'Anemia of Chronic Disease',
-    overview_ar: 'مختلف عن فقر الدم بنقص الحديد العادي — بيحصل مع أمراض مزمنة (فشل كلوي، التهابات مزمنة، سرطان) حتى لو مخازن الحديد في الجسم كافية. شائع جداً في المستشفيات (20-40% من المرضى المنومين عندهم درجة من فقر الدم). ⚠️ إعطاء مكملات حديد هنا غالباً ملوش فايدة ومش الحل، لازم علاج المرض الأساسي أولاً.',
-    overview_en: 'Different from ordinary iron-deficiency anemia - occurs alongside chronic illness (kidney failure, chronic inflammation, cancer) even when iron stores are adequate. Very common in hospitals (20-40% of inpatients show some degree of anemia). ⚠️ Iron supplements are usually not the answer here - the underlying disease needs treatment first.',
+    overview_ar: 'مختلف عن فقر الدم بنقص الحديد العادي — بيحصل مع أمراض مزمنة (فشل كلوي، التهابات مزمنة، سرطان) حتى لو مخازن الحديد في الجسم كافية. شائع جداً في المستشفيات (20-40% من المرضى المنومين عندهم درجة من فقر الدم). إعطاء مكملات حديد هنا غالباً ملوش فايدة ومش الحل، لازم علاج المرض الأساسي أولاً.',
+    overview_en: 'Different from ordinary iron-deficiency anemia - occurs alongside chronic illness (kidney failure, chronic inflammation, cancer) even when iron stores are adequate. Very common in hospitals (20-40% of inpatients show some degree of anemia). Iron supplements are usually not the answer here - the underlying disease needs treatment first.',
     macros: [
       {label: 'التمييز / Distinction', val: 'لازم فحوصات دم تفرّق بينه وبين نقص الحديد الحقيقي — blood tests needed to distinguish from true iron deficiency'},
       {label: 'حديد إضافي / Extra iron', val: 'غالباً مش مفيد ولا مطلوب هنا — usually not helpful or needed here'},

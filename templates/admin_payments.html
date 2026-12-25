@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ t('لوحة المدفوعات','Payments') }}{% endblock %}
 {% block content %}
 
@@ -235,8 +236,8 @@
 <div class="admin-pay">
 
   <div class="page-head">
-    <h1 class="page-title">💰 {{ t('لوحة المدفوعات','Payments Dashboard') }}</h1>
-    <a href="/admin/payments" class="refresh-btn">🔄 {{ t('تحديث','Refresh') }}</a>
+    <h1 class="page-title">{{ t('لوحة المدفوعات','Payments Dashboard') }}</h1>
+    <a href="/admin/payments" class="refresh-btn">{{ t('تحديث','Refresh') }}</a>
   </div>
 
   <!-- Stats Cards -->
@@ -269,7 +270,7 @@
   <!-- Revenue Trend Chart -->
   {% if analytics %}
   <div class="stat-card" style="--c:#3A4A5C;margin-bottom:16px;">
-    <div class="stat-label">📈 {{ t('الإيرادات اليومية (آخر','Daily revenue (last') }} {{ analytics.revenue_chart|length }} {{ t('يوم) — جنيه مصري','days) — Egyptian pounds') }}</div>
+    <div class="stat-label">{{ t('الإيرادات اليومية (آخر','Daily revenue (last') }} {{ analytics.revenue_chart|length }} {{ t('يوم) — جنيه مصري','days) — Egyptian pounds') }}</div>
     {% if analytics.revenue_chart and analytics.revenue_max > 0 %}
     <svg viewBox="0 0 700 170" style="width:100%;height:170px;margin-top:10px;" preserveAspectRatio="none">
       <line x1="0" y1="150" x2="700" y2="150" stroke="#D5DAE0" stroke-width="1"/>
@@ -296,7 +297,7 @@
   <!-- Renewals soon / Recently lost -->
   <div class="analytics-cols" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px;">
     <div class="stat-card" style="--c:#f59e0b;">
-      <div class="stat-label">🔔 {{ t('تجديدات قريبة (خلال 7 أيام)','Renewals due soon (within 7 days)') }}</div>
+      <div class="stat-label">{{ t('تجديدات قريبة (خلال 7 أيام)','Renewals due soon (within 7 days)') }}</div>
       {% if analytics.renewals_soon %}
       <div style="margin-top:10px;">
         {% for r in analytics.renewals_soon %}
@@ -311,7 +312,7 @@
       {% endif %}
     </div>
     <div class="stat-card" style="--c:#dc2626;">
-      <div class="stat-label">⚠️ {{ t('فقدوا الوصول مؤخراً (آخر 7 أيام)','Recently lost access (last 7 days)') }}</div>
+      <div class="stat-label">{{ t('فقدوا الوصول مؤخراً (آخر 7 أيام)','Recently lost access (last 7 days)') }}</div>
       {% if analytics.recently_lost %}
       <div style="margin-top:10px;">
         {% for r in analytics.recently_lost %}
@@ -322,7 +323,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <div style="color:var(--nx-muted);font-size:13px;padding:16px 0;">{{ t('مفيش حد فقد الوصول مؤخراً','Nobody has lost access recently') }} 🎉</div>
+      <div style="color:var(--nx-muted);font-size:13px;padding:16px 0;">{{ t('مفيش حد فقد الوصول مؤخراً','Nobody has lost access recently') }}</div>
       {% endif %}
     </div>
   </div>
@@ -332,7 +333,7 @@
      ‏دي مش من Stripe: العميل بيحوّل InstaPay أو محفظة ويكتب رقم العملية،
      وإنت اللي بتأكّد إن الفلوس وصلت. "بلّغ بالتحويل" مش "مدفوع". #}
   <div class="stat-card" id="consults" style="--c:#3A4A5C;margin-bottom:16px;">
-    <h2 style="font-size:16px;font-weight:800;color:var(--nx-ink);margin:0 0 6px">💵 {{ t('تحويلات الاستشارات','Consultation transfers') }}</h2>
+    <h2 style="font-size:16px;font-weight:800;color:var(--nx-ink);margin:0 0 6px">{{ t('تحويلات الاستشارات','Consultation transfers') }}</h2>
     {% if msg == 'pay_confirmed' %}<p class="badge badge-success" role="status">{{ t('اتسجّل إن المبلغ وصل.','Recorded as received.') }}</p>
     {% elif msg == 'pay_refunded' %}<p class="badge badge-info" role="status">{{ t('اتسجّل إن المبلغ اترد.','Recorded as refunded.') }}</p>
     {% elif msg == 'pay_stale' %}<p class="badge badge-warning" role="alert">{{ t('الحالة اتغيّرت قبل كده.','That was already updated.') }}</p>
@@ -389,13 +390,13 @@
 
   <!-- Tabs -->
   <div class="tabs">
-    <button class="tab-btn active" onclick="showTab('subs')">📋 {{ t('الاشتراكات','Subscriptions') }} ({{ subscriptions|length }})</button>
-    <button class="tab-btn" onclick="showTab('pays')">💳 {{ t('الدفعات','Payments') }} ({{ payments|length }})</button>
+    <button class="tab-btn active" onclick="showTab('subs')">{{ t('الاشتراكات','Subscriptions') }} ({{ subscriptions|length }})</button>
+    <button class="tab-btn" onclick="showTab('pays')">{{ t('الدفعات','Payments') }} ({{ payments|length }})</button>
   </div>
 
   <!-- Filters -->
   <div class="filters">
-    <input aria-label="{{ t('بحث','Search') }}" type="text" id="searchInput" class="filter-input" placeholder="{{ t('🔍 ابحث بإسم العميل أو الإيميل...','🔍 Search by client name or email…') }}">
+    <input aria-label="{{ t('بحث','Search') }}" type="text" id="searchInput" class="filter-input" placeholder="{{ t('ابحث بإسم العميل أو الإيميل...','Search by client name or email…') }}">
     <select aria-label="{{ t('فلترة بالحالة','Filter by status') }}" id="statusFilter" class="filter-input">
       <option value="">{{ t('كل الحالات','All statuses') }}</option>
       <option value="active">{{ t('نشط','Active') }}</option>
@@ -441,9 +442,9 @@
               </div>
             </td>
             <td><span class="plan-{{ sub.plan_key }}">
-              {% if sub.plan_key == 'monthly_subscription' %}👑 {{ t('اشتراك شهري','Monthly subscription') }}
-              {% elif sub.plan_key == 'single_plan' %}📋 {{ t('خطة واحدة','Single plan') }}
-              {% elif sub.plan_key == 'consultation' %}💬 {{ t('استشارة','Consultation') }}
+              {% if sub.plan_key == 'monthly_subscription' %}{{ t('اشتراك شهري','Monthly subscription') }}
+              {% elif sub.plan_key == 'single_plan' %}{{ t('خطة واحدة','Single plan') }}
+              {% elif sub.plan_key == 'consultation' %}{{ t('استشارة','Consultation') }}
               {% else %}{{ sub.plan_key }}{% endif %}
             </span></td>
             <td>
@@ -466,7 +467,7 @@
     {% else %}
     <div class="table-wrap">
       <div class="empty-state">
-        <div class="icon">📋</div>
+        <div class="icon">{{ nxicon('clipboard-list',48) }}</div>
         <p><strong>{{ t('مفيش اشتراكات لسه','No subscriptions yet') }}</strong></p>
         <p style="font-size: 14px; margin-top: 6px;">{{ t('أول اشتراك هيظهر هنا تلقائياً','The first subscription will appear here automatically') }}</p>
       </div>
@@ -502,9 +503,9 @@
               </div>
             </td>
             <td><span class="plan-{{ pay.plan_key }}">
-              {% if pay.plan_key == 'monthly_subscription' %}👑 {{ t('اشتراك شهري','Monthly subscription') }}
-              {% elif pay.plan_key == 'single_plan' %}📋 {{ t('خطة واحدة','Single plan') }}
-              {% elif pay.plan_key == 'consultation' %}💬 {{ t('استشارة','Consultation') }}
+              {% if pay.plan_key == 'monthly_subscription' %}{{ t('اشتراك شهري','Monthly subscription') }}
+              {% elif pay.plan_key == 'single_plan' %}{{ t('خطة واحدة','Single plan') }}
+              {% elif pay.plan_key == 'consultation' %}{{ t('استشارة','Consultation') }}
               {% else %}{{ pay.plan_key }}{% endif %}
             </span></td>
             <td>
@@ -526,7 +527,7 @@
     {% else %}
     <div class="table-wrap">
       <div class="empty-state">
-        <div class="icon">💳</div>
+        <div class="icon">{{ nxicon('credit-card',48) }}</div>
         <p><strong>{{ t('مفيش دفعات لسه','No payments yet') }}</strong></p>
         <p style="font-size: 14px; margin-top: 6px;">{{ t('أول دفعة هتظهر هنا تلقائياً','The first payment will appear here automatically') }}</p>
       </div>

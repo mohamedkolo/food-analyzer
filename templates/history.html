@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ 'سجل الوزن' if (lang or 'ar') == 'ar' else 'Weight Log' }}{% endblock %}
 {% block extra_style %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -16,7 +17,7 @@
 <div class="card" style="text-align:center;padding:40px">
   <i class="fa-solid fa-weight-scale" style="font-size:64px;color:var(--muted-2);margin-bottom:16px"></i>
   <h2 style="color:var(--text);margin-bottom:8px">
-    {{ 'مرحباً في رحلة التقدم! 🚀' if is_ar else 'Welcome to your progress journey! 🚀' }}
+    {{ 'مرحباً في رحلة التقدم!' if is_ar else 'Welcome to your progress journey!' }}
   </h2>
   <p style="color:var(--muted);margin-bottom:20px;line-height:1.7">
     {{ 'سجل وزنك دلوقتي عشان نتابع تقدمك' if is_ar else 'Log your weight now to track your progress' }}<br>
@@ -112,7 +113,7 @@
       <label class="form-label">{{ 'الوزن (كجم)' if is_ar else 'Weight (kg)' }}</label>
       <input class="form-input" type="number" name="weight" step="0.1" required placeholder="70" style="font-size:18px;text-align:center">
       <div style="font-size:11px;color:var(--muted);margin-top:6px;text-align:center">
-        💡 {{ 'الأحسن تقيس صباحاً على الريق بعد دخول الحمام' if is_ar else 'Best to measure in the morning before breakfast' }}
+        {{ 'الأحسن تقيس صباحاً على الريق بعد دخول الحمام' if is_ar else 'Best to measure in the morning before breakfast' }}
       </div>
     </div>
     <button type="submit" class="btn btn-success btn-full" style="font-size:15px;padding:12px">
@@ -123,7 +124,7 @@
 {% else %}
 <div class="card" style="background:var(--nx-warn-bg);border:2px solid #f59e0b">
   <div style="text-align:center;padding:20px 10px">
-    <div style="font-size:48px;margin-bottom:10px">⏰</div>
+    <div style="font-size:48px;margin-bottom:10px">{{ nxicon('clock',48) }}</div>
     <h3 style="color:var(--nx-warn-ink);margin-bottom:6px;font-weight:800">
       {{ 'قياس الوزن القادم' if is_ar else 'Next Weight Check' }}
     </h3>
@@ -132,7 +133,7 @@
     </p>
     <div style="background:var(--nx-surface);border-radius:12px;padding:14px;display:inline-block;min-width:240px">
       <div style="font-size:11px;color:var(--nx-warn-ink);font-weight:700;margin-bottom:6px">
-        ⏳ {{ 'متبقي:' if is_ar else 'Remaining:' }}
+        {{ 'متبقي:' if is_ar else 'Remaining:' }}
       </div>
       <div style="font-size:26px;font-weight:900;color:var(--nx-warn-ink)">
         {% if days_left > 0 %}{{ days_left }} {{ 'يوم' if is_ar else 'days' }}{% endif %}

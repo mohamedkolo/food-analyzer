@@ -1856,7 +1856,7 @@ if(genderSel) genderSel.addEventListener('change',recomputeTdee);
     }
     busy = false;
     if(!data || !data.ok){
-      show('bad', '⚠️ ' + ((data && data.error) ||
+      show('bad', ((data && data.error) ||
         T('مقدرتش أقرا الملف','Could not read the file')));
       input.value = '';
       return;
@@ -1931,7 +1931,7 @@ if(genderSel) genderSel.addEventListener('change',recomputeTdee);
     busy = false;
 
     if(!data || !data.ok){
-      show('bad', '⚠️ ' + ((data && data.error) ||
+      show('bad', ((data && data.error) ||
         T('مقدرتش أقرا الصورة','Could not read the image')));
       input.value = '';
       return;
@@ -2091,11 +2091,11 @@ if(genderSel) genderSel.addEventListener('change',recomputeTdee);
       .filter(k => ELS[k] && String(ELS[k].value || '').trim() === '')
       .map(k => ALL_LBL[k] || k);
     if(left.length){
-      out += '<br>⚠️ ' + T('لسه ناقص: ','Still missing: ') + left.join('، ')
+      out += '<br>' + T('لسه ناقص: ','Still missing: ') + left.join('، ')
            + ' — ' + T('اكتبهم إنت.','type these yourself.');
     }
     if(confKeys.length){
-      out += '<br>ℹ️ '
+      out += '<br>'
            + confKeys.map(function(k){
                return '<b>' + (ALL_LBL[k] || k) + '</b> '
                     + (WHY[CONF[k]] || CONF[k]);
@@ -2106,7 +2106,7 @@ if(genderSel) genderSel.addEventListener('change',recomputeTdee);
     // قبل كده كان بيطلع "height, muscle_mass, body_water" وبس -- أسماء
     // إنجليزية مالهاش معنى، ومافيش طريقة تعرف القراية شافت إيه.
     if((data.dropped || []).length){
-      out += '<br>⚠️ ' + T('قريت الأرقام دي ومصدّقتهاش: ','I read these and did not trust them: ')
+      out += '<br>' + T('قريت الأرقام دي ومصدّقتهاش: ','I read these and did not trust them: ')
            + data.dropped.map(function(d){
                const label = ALL_LBL[d.field] || d.field;
                const range = (d.low !== null && d.low !== undefined)
@@ -2253,7 +2253,7 @@ if(genderSel) genderSel.addEventListener('change',recomputeTdee);
       return;
     }
     if(!data || !data.ok){
-      out.innerHTML = '<span style="color:#991b1b">⚠️ '
+      out.innerHTML = '<span style="color:#991b1b">'
         + esc((data && data.error) || T('مقدرتش أجهّز الشرح','Could not prepare the explanation'))
         + '</span>';
       return;
@@ -2574,7 +2574,7 @@ function renderZigzag(){
     zzWarn.hidden = !noRoom;
     /* ‏تحذير جوه صندوق مقفول مش تحذير: بيفتحه. */
     if(noRoom && zzFold) zzFold.open = true;
-    if(noRoom) zzWarn.textContent = '⚠️ ' + T(
+    if(noRoom) zzWarn.textContent = T(
       'الهدف اليومي ('+Math.round(target)+' سعر) عند الحد الآمن الأدنى ('
         +floor+' '+zzFloorWho()+') أو تحته، فمفيش مساحة ننزّل أي يوم عنه — '
         +'الأيام هتطلع متساوية والتدوير مش هيعمل حاجة. ارفع الهدف اليومي، '
