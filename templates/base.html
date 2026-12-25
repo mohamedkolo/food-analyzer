@@ -619,6 +619,9 @@ html[dir="ltr"] .nx-footer-contact a:hover{transform:translateX(4px)}
     <a href="/book" class="nav-item {% if request.endpoint in ['booking.book','booking.book_status'] %}active{% endif %} lq" data-lq="teal">{{ liquid() }}
       {{ ic('calendar') }} {{ 'احجز استشارة' if is_ar else 'Book a consultation' }}
     </a>
+    <a href="/recommendations" class="nav-item {% if request.endpoint=='clientapp.recommendations' %}active{% endif %} lq" data-lq="teal">{{ liquid() }}
+      {{ ic('target') }} {{ 'التوصيات والأهداف' if is_ar else 'Advice & goals' }}
+    </a>
     <a href="/foods" class="nav-item {% if request.endpoint in ['public.public_foods','public.public_food'] %}active{% endif %} lq" data-lq="amber">{{ liquid() }}
       {{ ic('search') }} {{ 'تحليل الأطعمة' if is_ar else 'Food analysis' }}
     </a>

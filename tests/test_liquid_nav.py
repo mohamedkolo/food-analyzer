@@ -82,8 +82,8 @@ def test_every_staff_menu_item_is_a_liquid_pill():
 def test_every_client_menu_item_is_a_liquid_pill():
     nav = _sidebar(_page(CLIENT, "/my-plan"))
     items = _items(nav)
-    # ‏الدكتور: أربع وجهات (٢٦ نوفمبر) + الحجز (٢٥ ديسمبر) + خروج.
-    assert len(items) == 6, len(items)
+    # ‏الدكتور: أربع وجهات (٢٦ نوفمبر) + الحجز والتوصيات (٢٥ ديسمبر) + خروج.
+    assert len(items) == 7, len(items)
     for tag in items:
         m = re.search(r'data-lq="(\w+)"', tag)
         assert m and m.group(1) in COLOURS, tag

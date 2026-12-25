@@ -114,11 +114,11 @@
 
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
     <button onclick="filterByCulture('all')" class="filter-btn active" id="cf-all">{{ 'الكل' if is_ar else 'All' }}</button>
-    <button onclick="filterByCulture('مصري')" class="filter-btn" id="cf-eg">🇪🇬 {{ 'مصري' if is_ar else 'Egyptian' }}</button>
-    <button onclick="filterByCulture('خليجي')" class="filter-btn" id="cf-gulf">🇸🇦 {{ 'خليجي' if is_ar else 'Gulf' }}</button>
-    <button onclick="filterByCulture('شامي')" class="filter-btn" id="cf-sham">🇱🇧 {{ 'شامي' if is_ar else 'Levantine' }}</button>
-    <button onclick="filterByCulture('مغربي')" class="filter-btn" id="cf-mor">🇲🇦 {{ 'مغربي' if is_ar else 'Moroccan' }}</button>
-    <button onclick="filterByCulture('عالمي')" class="filter-btn" id="cf-int">🌍 {{ 'عالمي' if is_ar else 'International' }}</button>
+    <button onclick="filterByCulture('مصري')" class="filter-btn" id="cf-eg">{{ 'مصري' if is_ar else 'Egyptian' }}</button>
+    <button onclick="filterByCulture('خليجي')" class="filter-btn" id="cf-gulf">{{ 'خليجي' if is_ar else 'Gulf' }}</button>
+    <button onclick="filterByCulture('شامي')" class="filter-btn" id="cf-sham">{{ 'شامي' if is_ar else 'Levantine' }}</button>
+    <button onclick="filterByCulture('مغربي')" class="filter-btn" id="cf-mor">{{ 'مغربي' if is_ar else 'Moroccan' }}</button>
+    <button onclick="filterByCulture('عالمي')" class="filter-btn" id="cf-int">{{ 'عالمي' if is_ar else 'International' }}</button>
   </div>
 
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
@@ -397,7 +397,6 @@ var CULTURE_NAMES = {{ ({'مصري':'مصري','خليجي':'خليجي','شام
                        {'مصري':'Egyptian','خليجي':'Gulf','شامي':'Levantine','مغربي':'Moroccan','عالمي':'International'})|tojson }};
 var GOAL_NAMES = {{ ({'تخسيس':'تخسيس','عضل':'عضل'} if is_ar
                     else {'تخسيس':'Weight loss','عضل':'Muscle'})|tojson }};
-var cultureFlags = { 'مصري':'🇪🇬', 'خليجي':'🇸🇦', 'شامي':'🇱🇧', 'مغربي':'🇲🇦', 'عالمي':'🌍' };
 
 function filterByCulture(c) {
   currentCultureFilter = c;
@@ -435,11 +434,10 @@ function renderPlanMeals() {
   var html = '';
   displayed.forEach(function(m) {
     var typeLabel = typeLabels[m.t] || (m.t.includes('snack') ? typeLabels.snack : '');
-    var flag = cultureFlags[m.cu] || '';
     html += '<div class="plan-meal-card">' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;flex-wrap:wrap">' +
         '<div style="font-size:11px;color:var(--muted);font-weight:700">' +
-          flag + ' ' + (CULTURE_NAMES[m.cu] || m.cu) + ' • ' +
+          (CULTURE_NAMES[m.cu] || m.cu) + ' • ' +
           (GOAL_NAMES[m.g] || m.g) + ' • ' + typeLabel +
         '</div>' +
         '<div style="background:var(--nx-tint);color:var(--nx-ink);padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700">' +

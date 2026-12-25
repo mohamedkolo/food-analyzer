@@ -71,6 +71,37 @@ def test_the_pdf_has_no_emoji():
             assert not found, (tok, found)
 
 
+def _template(name):
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src = open(os.path.join(root, "templates", name), encoding="utf-8").read()
+    return re.sub(r"\{#.*?#\}|<!--.*?-->", "", src, flags=re.S)
+
+
+def test_pricing_and_welcome_have_no_emoji():
+    """‏صاحب المشروع (٢٥ ديسمبر): شيل الإيموجي من الأسعار والترحيب وأعلام
+    المطابخ. علامة ✓ حرف في الخط، مش إيموجي."""
+    from payments import PRICING
+    for name in ("pricing.html", "subscription_required.html", "onboarding.html", "request_plan.html"):
+        found = sorted(set(EMOJI.findall(_template(name).replace("✓", ""))))
+        assert not found, (name, found)
+    assert not EMOJI.search(repr(PRICING)), EMOJI.findall(repr(PRICING))
+
+
+def test_cuisines_have_no_flags():
+    flags = re.compile("[\U0001F1E6-\U0001F1FF\U0001F30D]")
+    for name in ("generate.html", "preview.html", "knowledge_hub.html"):
+        lines = [l.strip()[:80] for l in _template(name).splitlines()
+                 if flags.search(l) and re.search("مصري|خليجي|شامي|مغربي|عالمي", l)]
+        assert not lines, (name, lines)
+
+
+def test_the_welcome_page_says_the_doctor_reviews_every_plan():
+    """‏الموقع بيعمل مسودة ود. محمد بيراجعها، فـ"مش خوارزمية" ماكانتش دقيقة."""
+    src = _template("onboarding.html")
+    assert "خوارزمية" not in src and "algorithm" not in src
+    assert "كل خطة بيراجعها د. محمد بنفسه" in src
+
+
 def _edit_js(case):
     """‏كود "دوس عشان تعدّل" من preview.html، شغّال على node."""
     import json

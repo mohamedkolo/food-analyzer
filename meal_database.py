@@ -2224,6 +2224,14 @@ UNSAFE_PATTERNS = {
                          r"(?!(?:\s+[\u0600-\u06FF]+){0,2}\s+ابيض(?![\u0600-\u06FF]))")],
 }
 
+# ‏"فلافل ٣" و"طعمية" من غير نوع = مقلية (جدول الأكل بيحسبها كده)، فتتقفل على كل
+# حالة قايمتها بتمنع "مقلي". صاحب المشروع (٢٥ ديسمبر)؛ المشوية وبالفرن بيعدّوا.
+_PLAIN_FALAFEL = re.compile(r"(?<![\u0600-\u06FF])(?:[وبلف])?(?:ال)?(?:فلافل|طعميه)(?![\u0600-\u06FF])"
+                            r"(?!\s*\(?(?:مشوي|بالفرن|في الفرن))")
+for _k, _banned in UNSAFE_FOODS.items():
+    if "مقلي" in _banned:
+        UNSAFE_PATTERNS.setdefault(_k, []).append(_PLAIN_FALAFEL)
+
 
 # ‏تبديل صنف بدل ما الوجبة كلها تتشال: بس لما الصنف الممنوع **طبق جانبي
 # لوحده بكمية** ("🍚 ارز 100جم")، مش جوه طبق ("ملوخية بالأرز"). قفل الرز
@@ -2280,6 +2288,12 @@ INGREDIENT_SWAPS = {
     "سكري": [_RICE_TO_BROWN],
     "امساك": [_RICE_TO_BROWN],      # ‏الرز البني ألياف أكتر، وده المطلوب في الإمساك
 }
+
+# ‏والفلافل الجانبية بمشوية (٢٥ ديسمبر)، لنفس الحالات اللي اتقفلت عليها
+_FALAFEL_TO_GRILLED = (re.compile(r"^(\W*)(فلافل|طعمية)(\s+\d+(?:\s*(?:قطع|جم|جرام))?)\s*$"), r"\1\2 مشوية\3")
+for _k, _banned in UNSAFE_FOODS.items():
+    if "مقلي" in _banned:
+        INGREDIENT_SWAPS.setdefault(_k, []).append(_FALAFEL_TO_GRILLED)
 
 
 def _swap_ingredient(meal, active_conditions):

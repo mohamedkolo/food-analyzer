@@ -57,7 +57,7 @@ PRICING = {
         "description_en": "24-hour chat consultation",
         "duration_days": 1,
         "type": "one_time",
-        "icon": "💬",
+        "icon": "message-circle",
         "color": "#2c5a4a",
         "prices": build_prices("consultation"),
         "features_ar": [
@@ -80,7 +80,7 @@ PRICING = {
         "description_en": "Full diet plan + 7-day follow-up",
         "duration_days": 7,
         "type": "one_time",
-        "icon": "📋",
+        "icon": "clipboard-list",
         "color": "#1e4a3d",
         "prices": build_prices("single_plan"),
         "features_ar": [
@@ -106,26 +106,26 @@ PRICING = {
         "duration_days": 30,
         "type": "subscription",
         "trial_days": 7,
-        "icon": "👑",
+        "icon": "calendar-days",
         "color": "#c9a961",
         "badge": "الأكثر توفيراً",
         "badge_en": "Best Value",
         "prices": build_prices("monthly_subscription"),
         "features_ar": [
-            "✅ خطط غذائية غير محدودة",
-            "✅ شات مفتوح طوال الشهر",
-            "✅ متابعة دائمة من د. محمد",
-            "✅ تحديثات أسبوعية للخطة",
-            "✅ 7 أيام تجربة مجانية",
-            "✅ إلغاء أي وقت بدون التزام"
+            "خطط غذائية غير محدودة",
+            "شات مفتوح طوال الشهر",
+            "متابعة دائمة من د. محمد",
+            "تحديثات أسبوعية للخطة",
+            "7 أيام تجربة مجانية",
+            "إلغاء أي وقت بدون التزام"
         ],
         "features_en": [
-            "✅ Unlimited diet plans",
-            "✅ Open chat all month",
-            "✅ Ongoing support from Dr. Mohamed",
-            "✅ Weekly plan updates",
-            "✅ 7-day free trial",
-            "✅ Cancel anytime"
+            "Unlimited diet plans",
+            "Open chat all month",
+            "Ongoing support from Dr. Mohamed",
+            "Weekly plan updates",
+            "7-day free trial",
+            "Cancel anytime"
         ]
     }
 }

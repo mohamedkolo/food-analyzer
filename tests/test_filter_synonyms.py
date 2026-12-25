@@ -119,6 +119,29 @@ def test_rice_without_a_type_is_white_rice_for_pcos_and_constipation():
     assert out == ["🍗 صدر دجاج 150جم + 🍚 أرز بني مطبوخ 100جم + 🥗 سلطة 150جم"], out
 
 
+def test_falafel_without_a_type_is_fried():
+    """‏صاحب المشروع (٢٥ ديسمبر): "فلافل ٣" من غير نوع مقلية (جدول الأكل بيحسبها
+    كده)، فتتقفل على كل حالة بتمنع المقلي. المشوية وبالفرن يفضلوا مسموحين."""
+    keys = [k for k, banned in M.UNSAFE_FOODS.items() if "مقلي" in banned]
+    assert {"قلب", "كوليسترول", "مرارة"} <= set(keys), keys
+    for key in keys:
+        for text in ("🫓 فلافل 3", "🧆 طعمية 4 قطع", "🥚 شكشوكة بالفلافل 4 قطع", "🥗 سلطة + 🫓 الفلافل 2"):
+            assert M._contains_unsafe(text, key), (key, text)
+    # ‏الحالات اللي بتمنع البقوليات نفسها بتمنع المشوية برضه، وده زي ما هو
+    for key in ("قلب", "كوليسترول", "مرارة"):
+        for text in ("🫓 فلافل مشوية 4", "🫓 طعمية مشوية بالفرن 4", "🧆 طعمية بالفرن 5", "🥗 سلطة بدون فلافل"):
+            assert not M._contains_unsafe(text, key), (key, text)
+    assert not M._contains_unsafe("🫓 فلافل 3", "ضغط")
+
+
+def test_a_falafel_side_becomes_grilled():
+    meals = [{"meal": "🥚 بيض 2 + 🫓 فلافل 3 + 🥗 سلطة 150جم", "cal": 400, "p": 25},
+             {"meal": "🥚 شكشوكة بالفلافل 4 قطع + 🥗 سلطة 150جم", "cal": 400, "p": 25}]
+    out = [m["meal"] for m in M.filter_by_conditions(meals, ["امراض القلب"])]
+    assert "🥚 بيض 2 + 🫓 فلافل مشوية 3 + 🥗 سلطة 150جم" in out, out
+    assert not any("شكشوكة" in t for t in out), out
+
+
 def test_a_plain_red_meat_side_becomes_chicken():
     """‏غدا التكيس للتضخيم نزل لـ٧ وجبات آمنة بعد ما اللحمة الحمرا اتقفلت."""
     meals = [{"meal": "🥩 لحم بقرى مشوى 200جم + 🍠 بطاطا حلوة 150جم + 🥗 سلطة خضراء 150جم", "cal": 600, "p": 50},

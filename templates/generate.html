@@ -187,14 +187,13 @@
     <h2 class="wz-card-title">
       {{ 'اختر المطبخ المفضل' if is_ar else 'Preferred Cuisine' }}</h2>
     <div class="wz-card-body">    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:9px">
-      {% for cul in [('مصري','🇪🇬','Egyptian'),('خليجي','🇸🇦','Gulf'),('شامي','🇱🇧','Levantine'),('مغربي','🇲🇦','Moroccan'),('عالمي','🌍','International')] %}
+      {% for cul in [('مصري','Egyptian'),('خليجي','Gulf'),('شامي','Levantine'),('مغربي','Moroccan'),('عالمي','International')] %}
       <label class="nx-opt">
         <input type="radio" name="culture" value="{{ cul[0] }}" class="nx-opt-in culture-radio"
                {% if prev.culture == cul[0] or (not prev.culture and loop.first) %}checked{% endif %}>
         <span class="nx-opt-b">
-          <span class="nx-opt-ic" aria-hidden="true">{{ cul[1] }}</span>
           <span class="nx-opt-tx">
-            <span class="nx-opt-t">{{ cul[0] if is_ar else cul[2] }}</span>
+            <span class="nx-opt-t">{{ cul[0] if is_ar else cul[1] }}</span>
           </span>
         </span>
       </label>

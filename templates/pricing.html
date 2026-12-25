@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_nx_icons.html" import nxicon %}
 {% block title %}{{ t('الأسعار','Pricing') }}{% endblock %}
 {% block content %}
 
@@ -12,7 +13,7 @@
   .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
   .step { background: var(--nx-surface); border-radius: 12px; padding: 20px 16px 16px; text-align: center; position: relative; }
   .step-num { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--nx-solid-2); color:var(--nx-on-solid); width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; }
-  .step-emoji { font-size: 32px; margin: 4px 0 6px; }
+  .step-emoji { color: var(--nx-ink); margin: 4px 0 6px; }
   .step-text { font-size: 13px; color: var(--nx-ink); font-weight: 600; line-height: 1.5; }
   .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; align-items: stretch; }
   .pricing-card { background: var(--nx-surface); border-radius: 24px; padding: 36px 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); border: 2px solid var(--nx-info-line); position: relative; transition: all 0.3s ease; display: flex; flex-direction: column; overflow: hidden; }
@@ -22,7 +23,7 @@
   .pricing-card.featured:hover { transform: scale(1.04) translateY(-6px); }
   .badge { position: absolute; top: 16px; inset-inline-end: 16px; background: #8A4B1C; color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; box-shadow: 0 4px 12px rgba(245,158,11,0.4); animation: badgePulse 2s infinite; }
   @keyframes badgePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
-  .card-icon { font-size: 48px; margin-bottom: 18px; display: inline-block; }
+  .card-icon { color: var(--nx-ink); margin-bottom: 18px; display: inline-block; }
   .card-title { font-size: 24px; font-weight: 800; color: var(--nx-ink); margin: 0 0 8px; }
   .card-desc { font-size: 15px; color: var(--nx-muted); margin: 0 0 24px; line-height: 1.5; min-height: 45px; }
   .card-price { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -43,7 +44,7 @@
   .currency-btn.active { background: var(--nx-surface); color: var(--nx-ink-2); box-shadow: 0 4px 12px rgba(5,150,105,0.2); }
   .trust-strip { margin: 40px auto 30px; padding: 20px; background: var(--nx-surface-2); border-radius: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; text-align: center; max-width: 900px; }
   .trust-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .trust-icon { font-size: 24px; }
+  .trust-icon { color: var(--nx-ink); }
   .trust-text { font-size: 12px; color: var(--nx-muted); font-weight: 600; }
   .access-banner { background: var(--nx-tint); border: 2px solid var(--nx-ink-2); border-radius: 16px; padding: 18px 24px; margin-bottom: 30px; text-align: center; color: var(--nx-ink); font-weight: 700; font-size: 16px; }
   @media (max-width: 768px) { .pricing-card.featured { transform: scale(1); } .price-amount { font-size: 40px; } }
@@ -53,7 +54,7 @@
 
   {% if active_access and active_access.has_access %}
   <div class="access-banner">
-    ✅ {{ t('عندك اشتراك نشط','You have an active subscription') }}: <strong>{{ active_access.plan_name }}</strong> — {{ t('متبقي','remaining') }} {{ active_access.days_left }} {{ t('يوم','days') }}
+    {{ t('عندك اشتراك نشط','You have an active subscription') }}: <strong>{{ active_access.plan_name }}</strong> — {{ t('متبقي','remaining') }} {{ active_access.days_left }} {{ t('يوم','days') }}
   </div>
   {% endif %}
 
@@ -63,19 +64,19 @@
   </div>
 
   <div class="how-it-works">
-    <h2 class="how-title">🚀 {{ t('إزاي تبدأ في 3 خطوات','How to start in 3 steps') }}</h2>
+    <h2 class="how-title">{{ t('إزاي تبدأ في 3 خطوات','How to start in 3 steps') }}</h2>
     <div class="steps">
-      <div class="step"><div class="step-num">1</div><div class="step-emoji">👇</div><div class="step-text">{{ t('اختار الخطة المناسبة واضغط واتساب','Pick the right plan and tap WhatsApp') }}</div></div>
-      <div class="step"><div class="step-num">2</div><div class="step-emoji">💬</div><div class="step-text">{{ t('د. محمد يرد عليك ويتفق معاك على الدفع','Dr. Mohamed replies and arranges payment with you') }}</div></div>
-      <div class="step"><div class="step-num">3</div><div class="step-emoji">✅</div><div class="step-text">{{ t('بعد الدفع، اشتراكك يتفعل فوراً','Once paid, your subscription activates immediately') }}</div></div>
+      <div class="step"><div class="step-num">1</div><div class="step-emoji">{{ nxicon('clipboard-list',28) }}</div><div class="step-text">{{ t('اختار الخطة المناسبة واضغط واتساب','Pick the right plan and tap WhatsApp') }}</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-emoji">{{ nxicon('message-circle',28) }}</div><div class="step-text">{{ t('د. محمد يرد عليك ويتفق معاك على الدفع','Dr. Mohamed replies and arranges payment with you') }}</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-emoji">{{ nxicon('circle-check',28) }}</div><div class="step-text">{{ t('بعد الدفع، اشتراكك يتفعل فوراً','Once paid, your subscription activates immediately') }}</div></div>
     </div>
   </div>
 
   <div class="currency-switcher" id="currencySwitcher">
-    <button class="currency-btn" data-currency="EGP">🇪🇬 {{ t('جنيه','EGP') }}</button>
-    <button class="currency-btn" data-currency="AED">🇦🇪 {{ t('درهم','AED') }}</button>
-    <button class="currency-btn" data-currency="SAR">🇸🇦 {{ t('ريال','SAR') }}</button>
-    <button class="currency-btn" data-currency="USD">🌍 {{ t('دولار','USD') }}</button>
+    <button class="currency-btn" data-currency="EGP">{{ t('جنيه','EGP') }}</button>
+    <button class="currency-btn" data-currency="AED">{{ t('درهم','AED') }}</button>
+    <button class="currency-btn" data-currency="SAR">{{ t('ريال','SAR') }}</button>
+    <button class="currency-btn" data-currency="USD">{{ t('دولار','USD') }}</button>
   </div>
 
   <div class="pricing-grid">
@@ -83,7 +84,7 @@
     {% set is_sub = plan.type == 'subscription' %}
     <div class="pricing-card {% if is_sub %}featured{% endif %}" style="--accent: {{ plan.color }};">
       {% if plan.badge %}<div class="badge">{{ plan.badge if is_ar else (plan.badge_en or plan.badge) }}</div>{% endif %}
-      <div class="card-icon">{{ plan.icon }}</div>
+      <div class="card-icon">{{ nxicon(plan.icon,40) }}</div>
       <h2 class="card-title">{{ plan.name if is_ar else (plan.name_en or plan.name) }}</h2>
       <p class="card-desc">{{ plan.description if is_ar else (plan.description_en or plan.description) }}</p>
       <div class="card-price" data-prices='{"EGP":{{ plan.prices.EGP }},"AED":{{ plan.prices.AED }},"USD":{{ plan.prices.USD }},"SAR":{{ plan.prices.SAR }}}'>
@@ -96,21 +97,21 @@
       </ul>
       {% set plan_label = plan.name if is_ar else (plan.name_en or plan.name) %}
       <a class="whatsapp-cta wa-egypt" data-wa-egypt data-plan-name="{{ plan_label }}" href="#" target="_blank">
-        🇪🇬 {{ t('اشترك من مصر (واتساب)','Subscribe from Egypt (WhatsApp)') }}
+        {{ t('اشترك من مصر (واتساب)','Subscribe from Egypt (WhatsApp)') }}
       </a>
       <div class="or-divider">{{ t('أو','or') }}</div>
       <a class="whatsapp-cta wa-uae" data-wa-uae data-plan-name="{{ plan_label }}" href="#" target="_blank">
-        🇦🇪 {{ t('اشترك من الخليج (واتساب)','Subscribe from the Gulf (WhatsApp)') }}
+        {{ t('اشترك من الخليج (واتساب)','Subscribe from the Gulf (WhatsApp)') }}
       </a>
     </div>
     {% endfor %}
   </div>
 
   <div class="trust-strip">
-    <div class="trust-item"><div class="trust-icon">📱</div><div class="trust-text">{{ t('تواصل مباشر','Direct contact') }}<br/>{{ t('مع د. محمد','with Dr. Mohamed') }}</div></div>
-    <div class="trust-item"><div class="trust-icon">💳</div><div class="trust-text">{{ t('طرق دفع متعددة','Multiple payment methods') }}<br/>{{ t('فودافون / تحويل / InstaPay','Vodafone / transfer / InstaPay') }}</div></div>
-    <div class="trust-item"><div class="trust-icon">🌍</div><div class="trust-text">{{ t('عملاء من كل العالم','Clients worldwide') }}<br/>{{ t('مصر + الخليج','Egypt + the Gulf') }}</div></div>
-    <div class="trust-item"><div class="trust-icon">🛡️</div><div class="trust-text">{{ t('آمن ومضمون','Safe and guaranteed') }}<br/>{{ t('تأكيد قبل التفعيل','Confirmation before activation') }}</div></div>
+    <div class="trust-item"><div class="trust-icon">{{ nxicon('phone',22) }}</div><div class="trust-text">{{ t('تواصل مباشر','Direct contact') }}<br/>{{ t('مع د. محمد','with Dr. Mohamed') }}</div></div>
+    <div class="trust-item"><div class="trust-icon">{{ nxicon('file-text',22) }}</div><div class="trust-text">{{ t('طرق دفع متعددة','Multiple payment methods') }}<br/>{{ t('فودافون / تحويل / InstaPay','Vodafone / transfer / InstaPay') }}</div></div>
+    <div class="trust-item"><div class="trust-icon">{{ nxicon('globe',22) }}</div><div class="trust-text">{{ t('عملاء من كل العالم','Clients worldwide') }}<br/>{{ t('مصر + الخليج','Egypt + the Gulf') }}</div></div>
+    <div class="trust-item"><div class="trust-icon">{{ nxicon('circle-check',22) }}</div><div class="trust-text">{{ t('آمن ومضمون','Safe and guaranteed') }}<br/>{{ t('تأكيد قبل التفعيل','Confirmation before activation') }}</div></div>
   </div>
 </div>
 
@@ -123,8 +124,8 @@
                      else {'EGP':'EGP','AED':'AED','USD':'$','SAR':'SAR'})|tojson }};
 
   // The client sends this themselves, so it follows their own language.
-  const MSG_TEMPLATE = {{ t('السلام عليكم د. محمد 👋\n\nعاوز أشترك في خطة "{plan}" بـ {amount}.\n\nممكن نتفق على طريقة الدفع؟',
-                            'Hello Dr. Mohamed 👋\n\nI would like to subscribe to the "{plan}" plan for {amount}.\n\nCould we arrange payment?')|tojson }};
+  const MSG_TEMPLATE = {{ t('السلام عليكم د. محمد\n\nعاوز أشترك في خطة "{plan}" بـ {amount}.\n\nممكن نتفق على طريقة الدفع؟',
+                            'Hello Dr. Mohamed\n\nI would like to subscribe to the "{plan}" plan for {amount}.\n\nCould we arrange payment?')|tojson }};
 
   function buildMessage(planName, currency, amount) {
     const msg = MSG_TEMPLATE
