@@ -124,6 +124,23 @@ def filter_carbs(meals, keto=False):
     res = [m for m in meals if not any(w in _meal_text(m) for w in words)]
     return res if len(res) >= 3 else meals
 
+def _with_extra(keto, extra, symptoms, exclusions, least):
+    """‏قايمة الكيتو، ومعاها extra لو اللي ينفع الحساسية منها أقل من least.
+
+    ‏باقي عملاء الكيتو قايمتهم زي ما هي. واللاكتوز بيتقرا من الحالات كمان: ليه
+    مربع هناك، واللي معلّم عليه كان بياخد بطاطس وتفاح بدل الكيتو.
+    """
+    from meal_database import _contains_unsafe, unsafe_keys_for
+    lactose = "لاكتوز" in unsafe_keys_for(symptoms or [])
+
+    def fits(meal):
+        text = _meal_text(meal)
+        return not (any(ex in text for ex in exclusions)
+                    or lactose and _contains_unsafe(text, "لاكتوز"))
+    keto = list(keto)
+    return keto + extra if sum(map(fits, keto)) < least else keto
+
+
 def keto_meals(slot, ordinary, symptoms, exclusions):
     """‏وجبات خانة لعميل كيتو: من وجبات الكيتو اللي تنفع حالاته وحساسياته.
 
@@ -132,19 +149,20 @@ def keto_meals(slot, ordinary, symptoms, exclusions):
     الكيتو كلها من غير فلترة. صاحب المشروع (٢٥ ديسمبر): "اديله وجبات عادية آمنة".
     """
     from meal_database import SAFE_BY_SLOT
-    from meal_extra import KETO_BREAKFAST_NO_EGG_DAIRY, KETO_MEALS
+    from meal_extra import (
+        KETO_BREAKFAST_NO_EGG_DAIRY, KETO_DINNER_NO_FISH_DAIRY, KETO_MEALS)
 
     def allowed(meals):
         return [m for m in filter_by_conditions(list(meals), symptoms, slot)
                 if not any(ex in _meal_text(m) for ex in exclusions)]
-    keto = KETO_MEALS[slot]
-    # ‏أقل من ٣ فطارات تنفع الحساسية = نفس الفطار طول الأسبوع. المكسرات لوحدها
-    # بتسيب ٧، فاللي بيوصل هنا عميل البيض أو اللاكتوز (أو رافضهم).
-    if slot == "breakfast" and sum(
-            not any(ex in _meal_text(m) for ex in exclusions) for m in keto) < 3:
-        keto = keto + KETO_BREAKFAST_NO_EGG_DAIRY
+    # ‏أقل من ٣ وجبات تنفع الحساسية = نفس الوجبة طول الأسبوع. اللي بيوصل هنا في
+    # الفطار عميل البيض أو اللاكتوز، وفي العشا عميل اللاكتوز (أو رافضهم)؛ باقي
+    # الحساسيات لوحدها بتسيب ٥ أو أكتر.
+    extra = {"breakfast": KETO_BREAKFAST_NO_EGG_DAIRY,
+             "dinner": KETO_DINNER_NO_FISH_DAIRY}.get(slot, [])
+    keto = _with_extra(KETO_MEALS[slot], extra, symptoms, exclusions, least=3)
     return (allowed(keto) or filter_carbs(allowed(ordinary), True)
-            or allowed(SAFE_BY_SLOT[slot]) or list(keto))
+            or allowed(SAFE_BY_SLOT[slot]) or keto)
 
 
 def _rank_by_condition(meals, cond_keys):
@@ -472,9 +490,11 @@ def snack_queue(data, pool=None):
     ordinary = snacks
     if diet_type == "keto":
         try:
-            from meal_extra import KETO_SNACKS
-            if KETO_SNACKS:
-                snacks = list(KETO_SNACKS)
+            from meal_extra import KETO_SNACKS, KETO_SNACKS_NO_NUTS_DAIRY
+            # ‏السناك بيملا لحد ١٤ خانة، فالحد هنا ٤: المكسرات لوحدها أو اللاكتوز
+            # لوحدها بتسيب ٣.
+            snacks = _with_extra(KETO_SNACKS, KETO_SNACKS_NO_NUTS_DAIRY,
+                                 symptoms, user_exclusions, least=4)
         except Exception:
             pass
     elif diet_type == "low_carb":

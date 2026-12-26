@@ -171,7 +171,9 @@ def test_every_meal_in_the_database_translates():
     # ترجع زي ما هي (translate_meal بترجّع العربي لو فضلت كلمة واحدة).
     for pool in ("WEIGHT_LOSS", "MUSCLE_GAIN", "BULKING", "MAINTENANCE",
                  "SAFE_ALTERNATIVES", "SAFE_BY_SLOT", "KETO_MEALS",
-                 "KETO_SNACKS", "KETO_BREAKFAST_NO_EGG_DAIRY", "CHILD_MEALS"):
+                 "KETO_SNACKS", "KETO_BREAKFAST_NO_EGG_DAIRY",
+                 "KETO_DINNER_NO_FISH_DAIRY", "KETO_SNACKS_NO_NUTS_DAIRY",
+                 "CHILD_MEALS"):
         node = getattr(md, pool, None)
         if node is None:
             for mod in ("meal_extra", "child_meals"):
