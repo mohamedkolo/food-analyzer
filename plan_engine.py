@@ -132,12 +132,17 @@ def keto_meals(slot, ordinary, symptoms, exclusions):
     الكيتو كلها من غير فلترة. صاحب المشروع (٢٥ ديسمبر): "اديله وجبات عادية آمنة".
     """
     from meal_database import SAFE_BY_SLOT
-    from meal_extra import KETO_MEALS
+    from meal_extra import KETO_BREAKFAST_NO_EGG_DAIRY, KETO_MEALS
 
     def allowed(meals):
         return [m for m in filter_by_conditions(list(meals), symptoms, slot)
                 if not any(ex in _meal_text(m) for ex in exclusions)]
     keto = KETO_MEALS[slot]
+    # ‏أقل من ٣ فطارات تنفع الحساسية = نفس الفطار طول الأسبوع. المكسرات لوحدها
+    # بتسيب ٧، فاللي بيوصل هنا عميل البيض أو اللاكتوز (أو رافضهم).
+    if slot == "breakfast" and sum(
+            not any(ex in _meal_text(m) for ex in exclusions) for m in keto) < 3:
+        keto = keto + KETO_BREAKFAST_NO_EGG_DAIRY
     return (allowed(keto) or filter_carbs(allowed(ordinary), True)
             or allowed(SAFE_BY_SLOT[slot]) or list(keto))
 
