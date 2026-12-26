@@ -173,6 +173,7 @@ def test_every_meal_in_the_database_translates():
                  "SAFE_ALTERNATIVES", "SAFE_BY_SLOT", "KETO_MEALS",
                  "KETO_SNACKS", "KETO_BREAKFAST_NO_EGG_DAIRY",
                  "KETO_DINNER_NO_FISH_DAIRY", "KETO_SNACKS_NO_NUTS_DAIRY",
+                 "KETO_LUNCH_NO_FISH_DAIRY",
                  "CHILD_MEALS"):
         node = getattr(md, pool, None)
         if node is None:
