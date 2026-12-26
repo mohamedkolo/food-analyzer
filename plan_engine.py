@@ -150,17 +150,20 @@ def keto_meals(slot, ordinary, symptoms, exclusions):
     """
     from meal_database import SAFE_BY_SLOT
     from meal_extra import (
-        KETO_BREAKFAST_NO_EGG_DAIRY, KETO_DINNER_NO_FISH_DAIRY, KETO_MEALS)
+        KETO_BREAKFAST_NO_EGG_DAIRY, KETO_DINNER_NO_FISH_DAIRY,
+        KETO_LUNCH_NO_FISH_DAIRY, KETO_MEALS)
 
     def allowed(meals):
         return [m for m in filter_by_conditions(list(meals), symptoms, slot)
                 if not any(ex in _meal_text(m) for ex in exclusions)]
     # ‏أقل من ٣ وجبات تنفع الحساسية = نفس الوجبة طول الأسبوع. اللي بيوصل هنا في
     # الفطار عميل البيض أو اللاكتوز، وفي العشا عميل اللاكتوز (أو رافضهم)؛ باقي
-    # الحساسيات لوحدها بتسيب ٥ أو أكتر.
-    extra = {"breakfast": KETO_BREAKFAST_NO_EGG_DAIRY,
-             "dinner": KETO_DINNER_NO_FISH_DAIRY}.get(slot, [])
-    keto = _with_extra(KETO_MEALS[slot], extra, symptoms, exclusions, least=3)
+    # الحساسيات لوحدها بتسيب ٥ أو أكتر. الغدا حدّه ٥: اللاكتوز والأسماك مع بعض
+    # بيسيبوا ٤، وأي حساسية لوحدها بتسيب ٦ أو أكتر.
+    extra, least = {"breakfast": (KETO_BREAKFAST_NO_EGG_DAIRY, 3),
+                    "lunch": (KETO_LUNCH_NO_FISH_DAIRY, 5),
+                    "dinner": (KETO_DINNER_NO_FISH_DAIRY, 3)}[slot]
+    keto = _with_extra(KETO_MEALS[slot], extra, symptoms, exclusions, least)
     return (allowed(keto) or filter_carbs(allowed(ordinary), True)
             or allowed(SAFE_BY_SLOT[slot]) or keto)
 
