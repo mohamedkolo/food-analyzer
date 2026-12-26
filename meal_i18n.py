@@ -586,6 +586,7 @@ if __name__ == "__main__":
 
     for pool in ("WEIGHT_LOSS", "MUSCLE_GAIN", "BULKING", "MAINTENANCE",
                  "SAFE_ALTERNATIVES", "KETO_MEALS", "KETO_SNACKS", "KETO_BREAKFAST_NO_EGG_DAIRY",
+                 "KETO_DINNER_NO_FISH_DAIRY",
                  "CHEMICAL_MEALS", "SLEEVE_MEALS"):
         for mod in (md, mx, cd, sl):
             walk(getattr(mod, pool, None))
