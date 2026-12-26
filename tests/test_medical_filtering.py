@@ -1661,6 +1661,56 @@ def test_lactose_and_fish_clients_get_seven_different_keto_lunches():
         assert (got["cal"], got["p"]) == (meal["cal"], meal["p"]), (meal, got["cal"], got["p"])
 
 
+def test_butter_is_blocked_for_lactose_clients_only_when_it_is_dairy():
+    """‏صاحب المشروع (٢٦ ديسمبر) وافق تتقفل: "ستيك + فطر بالزبدة" كانت بتطلع
+    لعميل حساسية اللاكتوز. وزبدة الفول السوداني واللوز والطحينة مش ألبان."""
+    import app as _A
+    import chemical_diet
+    import diet_programs
+    import plan_engine as PE
+    import plan_tools
+    import sleeve_diet
+    from meal_database import _contains_unsafe
+    dairy = ["🧈 زبدة 10جم", "🍞 توست + زبدة", "🍄 فطر بالزبدة 10جم", "🦐 جمبري بالثوم والزبدة 10جم",
+             "🥩 ستيك بزبدة", "🥜 زبدة فول سوداني 15جم + 🧈 زبدة 5جم"]
+    plant = ["🥜 زبدة فول 15جم", "🥜 زبدة فول سوداني 15جم", "🥜 زبدة الفول السوداني", "🥜 زبدة لوز 15جم",
+             "🥜 زبدة اللوز 15جم", "🥜 زبدة طحينة 1 ملعقة", "🥜 زبدة كاجو 15جم"]
+    allergy = {"allergies": ["اللاكتوز"]}
+    condition = {"symptoms": ["حساسية اللاكتوز"]}
+    words = PE.parse_user_exclusions("", "", ["اللاكتوز"])
+    for text in dairy + plant:
+        blocked = text in dairy
+        assert _contains_unsafe(text, "لاكتوز") == blocked, text
+        assert bool(plan_tools.meal_problems(allergy, text)) == blocked, text
+        assert bool(plan_tools.meal_problems(condition, text)) == blocked, text
+        assert (text not in PE.filter_meals_by_exclusions([text, "🍎 تفاح 1"], words)) == blocked, text
+        for module in (chemical_diet, diet_programs, sleeve_diet):
+            assert module._is_allowed(text, [], words) != blocked, (module.__name__, text)
+    # ‏العميل اللي كاتب "زبدة" في الأكل المرفوض زي ما هو: كل الزبدة
+    assert plan_tools.meal_problems({"disliked_foods": "زبدة"}, plant[0])
+    assert not plan_tools.meal_problems({}, dairy[0])
+    for allergies, symptoms in ((["اللاكتوز"], []), ([], ["حساسية اللاكتوز"]), (["اللاكتوز", "الأسماك"], [])):
+        with _A.app.test_request_context("/"):
+            plan = PE.generate_weekly_plan(_keto_client(allergies, symptoms=symptoms), seed="butter")
+        for slot in ("breakfast", "lunch", "dinner"):
+            texts = [PE._meal_text(d[slot]) for d in plan]
+            assert not [t for t in texts if "زبدة" in t], (allergies, symptoms, slot, texts)
+            assert len(set(texts)) >= 5, (allergies, symptoms, slot, set(texts))
+
+
+def test_trimming_protein_never_adds_bread_to_a_keto_meal():
+    """‏قص البروتين الزيادة بيرجّع سعراته عيش أسمر، وده كان بيقع على غداوات
+    الكيتو الجديدة (بروتينها عالي ومن غير نشويات)."""
+    import app as _A
+    import plan_engine as PE
+    for allergies in (["اللاكتوز"], ["اللاكتوز", "الأسماك", "البيض", "المكسرات"]):
+        for seed in ("b0", "b1", "b2", "b3"):
+            with _A.app.test_request_context("/"):
+                plan = PE.generate_weekly_plan(_keto_client(allergies), seed=seed)
+            texts = [PE._meal_text(d[k]) for d in plan for k in ("breakfast", "lunch", "dinner")]
+            assert not [t for t in texts if "خبز" in t], (allergies, seed, [t for t in texts if "خبز" in t])
+
+
 def test_lactose_and_nut_clients_get_enough_keto_snacks():
     """‏صاحب المشروع (٢٦ ديسمبر): "ضيف سناكات كيتو تنفع حساسية اللاكتوز والمكسرات".
     كان فاضلهم اتنين يتكرروا في ١٤ خانة."""

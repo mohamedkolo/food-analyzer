@@ -44,7 +44,7 @@ Public API:
     build_chemical_plan()  -> (days, warnings)
 """
 
-from meal_database import safe_for_all, unsafe_keys_for
+from meal_database import hits_exclusion, safe_for_all, unsafe_keys_for
 # الحد الأدنى الآمن للسعرات متعرّف في zigzag ومستخدم في حساب التدوير. بيتستورد
 # من هناك مش متكتوب هنا تاني -- رقم أمان بيتكرر في مكانين هو رقم بيختلف بينهم.
 from zigzag import _floor_for
@@ -313,7 +313,7 @@ def _is_allowed(item, cond_keys, exclusions):
     if cond_keys and not safe_for_all(item, cond_keys):
         return False
     text = item.get("meal", "") if isinstance(item, dict) else str(item)
-    return not any(ex in text for ex in exclusions)
+    return not hits_exclusion(text, exclusions)
 
 
 def _single_fruit_day(day, cond_keys, exclusions):

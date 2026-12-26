@@ -21,6 +21,7 @@ from flask import session
 
 import meal_extra
 from food_suggest import name_bare
+from meal_database import DAIRY_BUTTER, hits_exclusion
 from core import (
     ENGLISH_DAYS, WEIGHT_LOSS, _CULTURE_EN, _GENDER_EN, t,
     filter_by_conditions, get_diet_plan_info, get_meal_pool,
@@ -41,7 +42,7 @@ def _has(symptoms, keywords):
 # ═══════════════════════════════════════════════
 
 ALLERGY_KEYWORDS = {
-    "اللاكتوز": ["حليب", "لبن", "زبادي", "جبن", "قشدة", "كريمة", "لبنة", "حلوم", "فيتا", "موزاريلا", "بارميزان", "ايس كريم", "بوظة", "كاكاو بحليب"],
+    "اللاكتوز": ["حليب", "لبن", "زبادي", "جبن", "قشدة", "كريمة", "لبنة", "حلوم", "فيتا", "موزاريلا", "بارميزان", "ايس كريم", "بوظة", "كاكاو بحليب", DAIRY_BUTTER],
     "الجلوتين": ["قمح", "خبز", "مكرونة", "برغل", "كسكس", "سميد", "شعير", "فريكة", "بسكويت", "كرواسون", "توست", "فطير"],
     "المكسرات": ["لوز", "كاجو", "بندق", "فستق", "جوز", "مكسرات", "بقان"],
     "البيض": ["بيض", "اومليت", "عجة", "شكشوكة", "بيضة", "بيضتين"],
@@ -102,7 +103,7 @@ def filter_meals_by_exclusions(meals, exclusions):
     result = []
     for meal in meals:
         meal_text = _meal_text(meal)
-        if not any(ex in meal_text for ex in exclusions):
+        if not hits_exclusion(meal_text, exclusions):
             result.append(meal)
     return result if result else meals
 
@@ -135,7 +136,7 @@ def _with_extra(keto, extra, symptoms, exclusions, least):
 
     def fits(meal):
         text = _meal_text(meal)
-        return not (any(ex in text for ex in exclusions)
+        return not (hits_exclusion(text, exclusions)
                     or lactose and _contains_unsafe(text, "لاكتوز"))
     keto = list(keto)
     return keto + extra if sum(map(fits, keto)) < least else keto
@@ -155,11 +156,11 @@ def keto_meals(slot, ordinary, symptoms, exclusions):
 
     def allowed(meals):
         return [m for m in filter_by_conditions(list(meals), symptoms, slot)
-                if not any(ex in _meal_text(m) for ex in exclusions)]
+                if not hits_exclusion(_meal_text(m), exclusions)]
     # ‏أقل من ٣ وجبات تنفع الحساسية = نفس الوجبة طول الأسبوع. اللي بيوصل هنا في
     # الفطار عميل البيض أو اللاكتوز، وفي العشا عميل اللاكتوز (أو رافضهم)؛ باقي
-    # الحساسيات لوحدها بتسيب ٥ أو أكتر. الغدا حدّه ٥: اللاكتوز والأسماك مع بعض
-    # بيسيبوا ٤، وأي حساسية لوحدها بتسيب ٦ أو أكتر.
+    # الحساسيات لوحدها بتسيب ٥ أو أكتر. الغدا حدّه ٥: اللاكتوز لوحدها
+    # بتسيب ٢ (الباقي فيه زبدة)، وأي حساسية تانية لوحدها بتسيب ٦ أو أكتر.
     extra, least = {"breakfast": (KETO_BREAKFAST_NO_EGG_DAIRY, 3),
                     "lunch": (KETO_LUNCH_NO_FISH_DAIRY, 5),
                     "dinner": (KETO_DINNER_NO_FISH_DAIRY, 3)}[slot]
@@ -488,7 +489,7 @@ def snack_queue(data, pool=None):
     if pool_snacks: snacks = list(pool_snacks)
     while len(snacks) < 7: snacks.append("فاكهة + مكسرات (120 kcal)")
 
-    snacks = [s for s in snacks if not any(ex in _meal_text(s) for ex in user_exclusions)] or snacks
+    snacks = [s for s in snacks if not hits_exclusion(_meal_text(s), user_exclusions)] or snacks
 
     ordinary = snacks
     if diet_type == "keto":
@@ -512,7 +513,7 @@ def snack_queue(data, pool=None):
     # فوق، فعميل حساسية المكسرات كان بياخد "جبن + مكسرات". ولو ولا سناك كيتو
     # ينفعه، بياخد من العادي الآمن ليه: الحساسية أهم من الكيتو.
     def _allowed(queue):
-        return [s for s in queue if not any(ex in _meal_text(s) for ex in user_exclusions)]
+        return [s for s in queue if not hits_exclusion(_meal_text(s), user_exclusions)]
     snacks = (_allowed(snacks)
               or _allowed(filter_by_conditions(filter_carbs(ordinary, True), symptoms, "snack"))
               or snacks)
@@ -522,7 +523,7 @@ def snack_queue(data, pool=None):
             1.0, symptoms, data.get("age")) is not None:
         import kidney_meals
         ours = [s for s in kidney_meals.KIDNEY_SNACKS
-                if not any(ex in s for ex in user_exclusions)]
+                if not hits_exclusion(s, user_exclusions)]
         mine = [s for s in filter_by_conditions(ours, symptoms, "snack") if s in ours]
         if len(mine) >= 7:
             snacks = mine
@@ -937,9 +938,17 @@ def _generate_week(data, seed=None, _shifts=None):
     def _pf_safe(text):
         """‏الزيادة لازم تعدّي حالات العميل وممنوعاته زي أي أكل تاني."""
         from meal_database import safe_for_all, unsafe_keys_for
-        if any(ex and ex in name_bare(text) for ex in user_exclusions):
+        if hits_exclusion(name_bare(text), user_exclusions):
             return False
         return safe_for_all(text, unsafe_keys_for(symptoms))
+
+    def _trim_safe(text):
+        """‏وعميل الكيتو مايتزوّدلوش عيش مكان البروتين اللي اتقص: غداه الجديد كان
+        بيطلع "لحم + باذنجان + خبز أسمر ١٠٠جم" (٢٦ ديسمبر). بيبص على آخر صنف بس:
+        ده اللي لسه متزوّد، والوجبة العادية البديلة ممكن يكون فيها عيش أصلًا."""
+        if diet_type == "keto" and "خبز" in text.rsplit(" + ", 1)[-1]:
+            return False
+        return _pf_safe(text)
 
     def _pf_slot_for(info):
         """‏الزيادة بتتحط في أكبر وجبة -- هي اللي بتستحمل صنف زيادة."""
@@ -1326,7 +1335,7 @@ def _generate_week(data, seed=None, _shifts=None):
             # ‏الكبار كمان (٨ ديسمبر): عميل هدفه ١٢٤ جم خد ١٧٠-٢٦٩ جم و"صدر
             # دجاج ٣٩٠جم" في الغدا. (tests/test_adult_protein_portions.py)
             protein_fix.trim_protein(day_plan, day_plan.get("target_p") or _target_p,
-                                     is_safe=_pf_safe)
+                                     is_safe=_trim_safe)
         refresh_day_totals(day_plan, plan_info, data if _child else None,
                            data.get("weight"))
         plan.append(day_plan)

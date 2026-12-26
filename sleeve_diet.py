@@ -22,7 +22,7 @@
 في PERMANENT_RULES وبتطلع على كل أسبوع.
 """
 
-from meal_database import safe_for_all, unsafe_keys_for
+from meal_database import hits_exclusion, safe_for_all, unsafe_keys_for
 from zigzag import _floor_for
 
 SLOTS = ["breakfast", "lunch", "dinner", "snack"]
@@ -309,7 +309,7 @@ def _is_allowed(item, cond_keys, exclusions):
     if cond_keys and not safe_for_all(item, cond_keys):
         return False
     text = item.get("meal", "") if isinstance(item, dict) else str(item)
-    return not any(ex in text for ex in exclusions)
+    return not hits_exclusion(text, exclusions)
 
 
 def _phase_entry(phase, cond_keys):
