@@ -1637,6 +1637,30 @@ def test_lactose_and_fish_clients_get_a_real_keto_dinner():
         assert (got["cal"], got["p"]) == (meal["cal"], meal["p"]), (meal, got["cal"], got["p"])
 
 
+def test_lactose_and_fish_clients_get_seven_different_keto_lunches():
+    """‏صاحب المشروع (٢٦ ديسمبر): "ضيف غدا كيتو ينفع حساسية اللاكتوز والأسماك".
+    كان فاضلهم أربعة، تلاتة منهم فيهم زبدة، فالغدا كان بيتكرر."""
+    import app as _A
+    import meal_macros
+    import plan_engine as PE
+    for allergies, symptoms in ((("اللاكتوز", "الأسماك"), []),
+                                (("الأسماك",), ["حساسية اللاكتوز"]),
+                                (("اللاكتوز", "الأسماك", "البيض", "المكسرات"), [])):
+        words = PE.parse_user_exclusions("", "", list(allergies))
+        with _A.app.test_request_context("/"):
+            plan = PE.generate_weekly_plan(_keto_client(allergies, symptoms=symptoms), seed="keto-ln")
+        texts = [PE._meal_text(d["lunch"]) for d in plan]
+        banned = [*words, *PE.LOW_CARB_WORDS, *PE.KETO_EXTRA_WORDS]
+        for text in texts:
+            assert not [w for w in banned if w in text], (allergies, text)
+        assert len(set(texts)) == 7, (allergies, set(texts))
+    from meal_extra import KETO_LUNCH_NO_FISH_DAIRY
+    for meal in KETO_LUNCH_NO_FISH_DAIRY:
+        got = meal_macros.macros(meal["meal"])
+        assert "زبدة" not in meal["meal"] and got["covered"] == 1 and got["c"] <= 16, (meal, got["c"])
+        assert (got["cal"], got["p"]) == (meal["cal"], meal["p"]), (meal, got["cal"], got["p"])
+
+
 def test_lactose_and_nut_clients_get_enough_keto_snacks():
     """‏صاحب المشروع (٢٦ ديسمبر): "ضيف سناكات كيتو تنفع حساسية اللاكتوز والمكسرات".
     كان فاضلهم اتنين يتكرروا في ١٤ خانة."""
@@ -1675,18 +1699,20 @@ def test_other_keto_clients_keep_their_breakfasts():
     from meal_extra import KETO_MEALS, KETO_SNACKS
     for combo in ((), ("السمسم",), ("المحار",)):
         words = PE.parse_user_exclusions("", "", list(combo))
-        for slot in ("breakfast", "dinner"):
-            assert PE.keto_meals(slot, [], [], words) == KETO_MEALS[slot], (combo, slot)
+        for slot in ("breakfast", "lunch", "dinner"):
+            safe = [m for m in KETO_MEALS[slot] if not any(w in PE._meal_text(m) for w in words)]
+            assert PE.keto_meals(slot, [], [], words) == safe, (combo, slot)
         assert _snack_hits(combo)[0] == [s for s in KETO_SNACKS if not any(w in s for w in words)], combo
 
 
 def test_a_keto_client_with_one_keto_meal_left_stays_on_keto():
     """‏البديل العادي بس لما ولا وجبة كيتو تنفع."""
     import plan_engine as PE
-    from meal_extra import KETO_MEALS
-    words = PE.parse_user_exclusions("", "دجاج، سمك، سلمون، جمبري، كفتة", [])
+    from meal_extra import KETO_LUNCH_NO_FISH_DAIRY, KETO_MEALS
+    words = PE.parse_user_exclusions("", "دجاج، سمك، سلمون، جمبري، كفتة، مشوي", [])
     out = PE.keto_meals("lunch", ["🍎 تفاح 2"], [], words)
-    assert len(out) == 1 and out[0] in KETO_MEALS["lunch"], out
+    keto = KETO_MEALS["lunch"] + KETO_LUNCH_NO_FISH_DAIRY
+    assert len(out) == 1 and out[0] in keto, out
 
 
 if __name__ == "__main__":
