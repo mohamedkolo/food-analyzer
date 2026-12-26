@@ -1549,6 +1549,54 @@ def test_no_keto_snack_left_falls_back_to_safe_ordinary_ones():
     assert queue and not bad, bad[:3]
 
 
+_KETO_NO_MEAL_LEFT = [("اللاكتوز", "البيض"), ("اللاكتوز", "الأسماك"), ("المكسرات", "البيض")]
+
+
+def _keto_client(allergies, **more):
+    return dict({"name": "س", "goal_type": "weight_loss", "goal_cal": "1500", "tdee": "1900",
+                 "weight": "70", "height": "165", "age": "30", "gender": "أنثى", "symptoms": [],
+                 "allergies": list(allergies), "diet_plan_type": "keto", "culture": "مصري",
+                 "zigzag_mode": "off"}, **more)
+
+
+def test_no_keto_meal_left_gives_safe_ordinary_meals():
+    """‏صاحب المشروع (٢٥ ديسمبر): "اديله وجبات عادية آمنة". لما ولا وجبة كيتو كانت بتعدّي
+    حساسيات العميل، القايمة كانت بترجع زي ما هي: بيض وجبن لعميل لاكتوز + بيض."""
+    import app as _A
+    import plan_engine as PE
+    for combo in _KETO_NO_MEAL_LEFT:
+        words = PE.parse_user_exclusions("", "", list(combo))
+        with _A.app.test_request_context("/"):
+            plan = PE.generate_weekly_plan(_keto_client(combo), seed="keto-safe")
+        for day in plan:
+            for slot in ("breakfast", "lunch", "dinner"):
+                text = PE._meal_text(day.get(slot) or "")
+                assert text and not [w for w in words if w in text], (combo, slot, text)
+
+
+def test_the_swap_list_gives_the_same_safe_meals():
+    """‏زرار التبديل في المعاينة بيجيب من قايمة تانية، وكانت بترجع الممنوع برضه."""
+    import app as _A
+    import plan_engine as PE
+    import routes_plans as RP
+    for combo in _KETO_NO_MEAL_LEFT:
+        words = PE.parse_user_exclusions("", "", list(combo))
+        for slot in ("breakfast", "lunch", "dinner"):
+            with _A.app.test_request_context("/"):
+                meals = RP._filtered_meals(_keto_client(combo), slot)
+            bad = [PE._meal_text(m) for m in meals if any(w in PE._meal_text(m) for w in words)]
+            assert meals and not bad, (combo, slot, bad[:3])
+
+
+def test_a_keto_client_with_one_keto_meal_left_stays_on_keto():
+    """‏البديل العادي بس لما ولا وجبة كيتو تنفع."""
+    import plan_engine as PE
+    from meal_extra import KETO_MEALS
+    words = PE.parse_user_exclusions("", "", ["اللاكتوز"])
+    out = PE.keto_meals("breakfast", ["🍎 تفاح 2"], [], words)
+    assert out and all(m in KETO_MEALS["breakfast"] for m in out), out
+
+
 if __name__ == "__main__":
     passed = failed = 0
     for name, fn in sorted(globals().items()):

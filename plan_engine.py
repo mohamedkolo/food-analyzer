@@ -124,6 +124,24 @@ def filter_carbs(meals, keto=False):
     res = [m for m in meals if not any(w in _meal_text(m) for w in words)]
     return res if len(res) >= 3 else meals
 
+def keto_meals(slot, ordinary, symptoms, exclusions):
+    """‏وجبات خانة لعميل كيتو: من وجبات الكيتو اللي تنفع حالاته وحساسياته.
+
+    ‏ولو ولا واحدة نفعت (لاكتوز + بيض: كل فطار كيتو فيه بيض) بياخد من ordinary
+    -- وجبات الخانة العادية -- اللي ينفعه، والأقل نشويات الأول. كانت بترجع قايمة
+    الكيتو كلها من غير فلترة. صاحب المشروع (٢٥ ديسمبر): "اديله وجبات عادية آمنة".
+    """
+    from meal_database import SAFE_BY_SLOT
+    from meal_extra import KETO_MEALS
+
+    def allowed(meals):
+        return [m for m in filter_by_conditions(list(meals), symptoms, slot)
+                if not any(ex in _meal_text(m) for ex in exclusions)]
+    keto = KETO_MEALS[slot]
+    return (allowed(keto) or filter_carbs(allowed(ordinary), True)
+            or allowed(SAFE_BY_SLOT[slot]) or list(keto))
+
+
 def _rank_by_condition(meals, cond_keys):
     """يرتّب الوجبات: المفيد للحالة الأول، المحايد، والمتجنّب آخراً."""
     if not cond_keys:
@@ -737,18 +755,10 @@ def _generate_week(data, seed=None, _shifts=None):
     # كيتو: وجبات كيتو حقيقية | لو-كارب: تقليل النشويات
     if diet_type == "keto":
         try:
-            from meal_extra import KETO_MEALS
-            kb = list(KETO_MEALS.get("breakfast", []))
-            kl = list(KETO_MEALS.get("lunch", []))
-            kd = list(KETO_MEALS.get("dinner", []))
-            if kb and kl and kd:
-                breakfasts = filter_meals_by_exclusions(filter_by_conditions(kb, symptoms, "breakfast"), user_exclusions) or kb
-                lunches = filter_meals_by_exclusions(filter_by_conditions(kl, symptoms, "lunch"), user_exclusions) or kl
-                dinners = filter_meals_by_exclusions(filter_by_conditions(kd, symptoms, "dinner"), user_exclusions) or kd
-            else:
-                breakfasts = filter_carbs(breakfasts, True)
-                lunches = filter_carbs(lunches, True)
-                dinners = filter_carbs(dinners, True)
+            breakfasts, lunches, dinners = (
+                keto_meals("breakfast", breakfasts, symptoms, user_exclusions),
+                keto_meals("lunch", lunches, symptoms, user_exclusions),
+                keto_meals("dinner", dinners, symptoms, user_exclusions))
         except Exception as _e:
             print(f"keto meals error: {_e}")
             breakfasts = filter_carbs(breakfasts, True)

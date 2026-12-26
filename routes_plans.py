@@ -39,7 +39,7 @@ import portion_scale
 from core import meal_items as _items_for_page
 from plan_engine import (
     build_pdf, filter_carbs, filter_meals_by_exclusions,
-    generate_weekly_plan, parse_user_exclusions,
+    generate_weekly_plan, keto_meals, parse_user_exclusions,
 )
 from zigzag import ZIGZAG_MODES, zigzag_from_data
 
@@ -1010,13 +1010,9 @@ def _filtered_meals(data, pool_key, culture=None):
     exclusions = parse_user_exclusions(notes, disliked, allergies)
     pool = get_meal_pool(goal, culture)
     meals = list(pool.get(pool_key, []))
-    if diet_type == "keto":
-        try:
-            from meal_extra import KETO_MEALS
-            if pool_key in KETO_MEALS and KETO_MEALS[pool_key]:
-                meals = list(KETO_MEALS[pool_key])
-        except Exception:
-            pass
+    if diet_type == "keto" and pool_key in ("breakfast", "lunch", "dinner"):
+        # ‏نفس اختيار المولّد، عشان التبديل مايجيبش وجبة المولّد كان هيرفضها.
+        return filter_carbs(keto_meals(pool_key, meals, symptoms, exclusions), True)
     try:
         # pool_key هو اسم الخانة نفسه ("breakfast"/"lunch"/...)، فالبديل
         # لما الطابور يفضى بيتجاب من بدايل الخانة دي.
