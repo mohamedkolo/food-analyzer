@@ -27,7 +27,7 @@ Nothing here touches Flask or the database; the routes pass the data in.
 """
 
 import meal_macros
-from meal_database import CONDITION_MAP, _contains_unsafe
+from meal_database import CONDITION_MAP, _contains_unsafe, hits_exclusion
 from food_suggest import name_bare
 from plan_engine import parse_user_exclusions
 
@@ -62,7 +62,7 @@ def meal_problems(data, text):
         if key and _contains_unsafe(text, key):
             out.append({"kind": "condition", "what": condition})
     for word in _exclusions(data):
-        if word and word in name_bare(text):
+        if hits_exclusion(name_bare(text), [word]):
             out.append({"kind": "excluded", "what": word})
     return out
 

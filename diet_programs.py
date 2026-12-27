@@ -68,7 +68,7 @@
     build_program_plan()  -> (days, warnings)
 """
 
-from meal_database import safe_for_all, unsafe_keys_for
+from meal_database import hits_exclusion, safe_for_all, unsafe_keys_for
 from zigzag import _floor_for
 
 from diet_program_tables import LOW_CARB, LOW_FAT, DASH
@@ -320,7 +320,7 @@ def _is_allowed(item, cond_keys, exclusions):
     if cond_keys and not safe_for_all(item, cond_keys):
         return False
     text = item.get("meal", "") if isinstance(item, dict) else str(item)
-    return not any(ex in text for ex in exclusions)
+    return not hits_exclusion(text, exclusions)
 
 
 def _floor_for_program(program, gender):
