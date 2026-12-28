@@ -849,3 +849,57 @@ def _meal_trim(text, over_p, is_safe, min_density=_DENSE, lost_ok=_LOST_OK):
     out, rp, lost = _meal_trim_body(text[:len(text) - len(tail)], over_p, is_safe, min_density,
                                     lost_ok)
     return out + tail, rp, lost
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  اليوم اللي سعراته قليلة (٢٨ ديسمبر)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# ‏"بيض + جرجير + زيتون" مافيهاش صنف بيكبر، فالمعامل بيقف والباقي كان بيضيع: يوم
+# صيام هدفه ١٥٠٠ طلع ٨٢٤، ويوم من كل ٤٠ كان ناقص أكتر من ١٥٪. صاحب المشروع قال
+# صلّحه. فالناقص بيتحط بنفس اللي trim_protein بترجّع بيه السعرات: النشويات اللي
+# في الوجبة لسقفها، وبعدين صنف نشوي لوجبة مافيهاش، وبعدين زيت.
+_FILL_ITEMS = (("🍞 خبز أسمر %dجم", 100), ("🍚 أرز أبيض مطبوخ %dجم", 200))
+_FILL_BREAKFAST = ("breakfast", "suhoor")      # ‏مفيش رز في الفطار
+
+
+def _add_starch(text, cal, is_safe, slot):
+    """‏عيش أسمر، ولو مقفول على العميل (جلوتين) رز. (النص, اللي اتحط)."""
+    import portion_scale as ps
+    for item, cap in _FILL_ITEMS:
+        if item.split()[1] in text or ("أرز" in item and slot in _FILL_BREAKFAST):
+            continue
+        grams = min(cap, int(cal / (_item_macros(item % 100)[0] / 100.0) // 10) * 10)
+        if grams < 30:
+            continue
+        out = ps.add_item(text, item % grams)
+        if out and (not is_safe or is_safe(out)):
+            return out, _item_macros(item % grams)[0]
+    return text, 0.0
+
+
+def fill_short_day(day, missing, is_safe=None, starch=True):
+    """‏بيزوّد وجبات اليوم الرئيسية لحد missing سعرة. بيعدّل day ويرجّع اللي اتزوّد.
+    starch=False للكيتو واللو كارب: زيت بس."""
+    slots = [k for k in _SLOTS if isinstance(day.get(k), str) and day.get(k)]
+    given = 0.0
+
+    def grow(k, fn):
+        text = day[k]
+        body = strip_topup(text)      # ‏سطر الزيادة بيفضل آخر الوجبة (_meal_trim)
+        out, got = fn(body, missing - given)
+        day[k] = out + text[len(body):]
+        return got
+
+    steps = [lambda k: lambda t, c: _add_oil_adult(t, c, is_safe)]
+    if starch:
+        has = lambda t: any(w in t for words, _cap in _ADULT_STARCH for w in words)
+        steps = [lambda k: _give_back_adult,
+                 lambda k: lambda t, c: (t, 0.0) if has(t) else _add_starch(t, c, is_safe, k)
+                 ] + steps + [lambda k: lambda t, c: _add_starch(t, c, is_safe, k)]
+    for step in steps:
+        for k in slots:
+            if missing - given < _TSP_CAL / 2:
+                return given
+            given += grow(k, step(k))
+    return given
