@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Suggestions shown while the doctor types a food name.
 
-Only rows whose identity is source-qualified are offered: the named cooked options (meal_option_foods) and the library rows
-whose source was reviewed against USDA (food_provenance.REVIEWED). Each suggestion says what it is (USDA description and
-preparation) and its per-100 g values, so the choice is explicit. Choosing one only puts its name in the text box; the amount in
-grams (after cooking) is typed by the doctor, and nothing is replaced or saved until the doctor saves the line as usual.
+Source-qualified rows come first: the named cooked options (meal_option_foods) and the library rows whose source was reviewed
+against USDA (food_provenance.REVIEWED). Since 28 Dec 2026 (the owner's request: "اكتب توست يطلع اوبشن") the rest of the food
+table follows, labelled as not reviewed. A row the calculator would not count is never offered. Choosing one puts its name and
+the grams of one serving in the text box; nothing is saved until the doctor adds the line as usual.
 """
 import re
 
-MAX = 80   # the list scrolls. No Arabic food word matches more than 80 rows (tested); if a query ever does, the endpoint reports the total and the page says so
+MAX = 150  # the list scrolls. No Arabic food word matches more than MAX rows (tested); if a query ever does, the page says so
 
 # Arabic wording for each preparation note shown to the doctor (the English USDA text stays in "usda"/"basis" for the record).
 BASIS_AR = {
@@ -124,6 +124,71 @@ GRAMS_AR = {"raw": "اكتب الوزن بالجرام وهو نيّء (قبل �
 GRAMS_EN = {"raw": "Type the grams weighed RAW (before cooking)", "cooked": "Type the grams weighed AFTER cooking", "as_sold": "Type the grams as sold"}
 
 
+# ‏وزن الحصة الواحدة. من وحدات جدول الأكل نفسه (كف اليد ١٥٠ جم، رغيف ٩٥...). المعلقة
+# مش حصة غير للدهون والبهارات والمربى: "تونة: ملعقة ١٠ جم" كانت هتتكتب ١٠ جم تونة.
+_SPOONY = ("spice", "sweet", "supplement", "fat")
+# ‏صنف مالوش وحدة في الجدول بياخد الوحدة الشائعة لفئته فيه. الفاكهة ١٥٠: قرار صاحب
+# المشروع للحصة (portion_scale.FRUIT_MAX_G).
+_CAT_SERVING = {"poultry": 150, "meat": 150, "fish": 150, "egg": 50, "dairy": 30, "grain": 160, "legume": 150,
+                "veg": 100, "fruit": 150, "nut": 30, "fat": 14, "spice": 5, "drink": 240, "sweet": 40,
+                "fast": 200, "supplement": 30}
+# ‏أول الاسم بيغلب الفئة، واللي معاه True بيغلب وحدة الجدول كمان (فول سوداني: "طبق
+# صغير ١٥٠ جم" = ٨٥٠ سعرة).
+_WORD_SERVING = (
+    ("فول سوداني|فول سودانى", 30, True), ("زيتون", 20, True), ("تونه|سردين|سلمون معلب", 100, False),
+    ("لانشون|بسطرمه|سلامي|سلامى|مرتديلا|مارتيديلا|بيبروني|بيبرونى|لحم مقدد|لحم مجفف|سجق", 30, False), ("مرق|مكعب", 5, False),
+    ("كفته", 150, True), ("بطاطا شيبس", 30, True),
+    ("لبن بودره|حليب بودره", 30, False), ("زبده|سمن|سمنه|كريمه|قشطه|زيت", 14, False), ("بيض|بيضه", 50, False),
+    ("حليب|لبن", 240, False), ("زبادي|زبادى", 105, False), ("خبز|عيش|توست|بقسماط|بسكويت|دقيق", 30, False), ("شوربه", 240, False))
+# ‏فوقها الصنف بودرة أو ناشف، فحصته مش كوباية: "نسكافيه ٣ في ١" ٢٤٠ جم بودرة = ١٠٠١ سعرة.
+_DRY_KCAL = 200
+_DRY_SERVING = {"drink": 15.0, "dairy": 30.0, "grain": 40.0, "fruit": 30.0, "veg": 30.0}
+# ‏مش بتتعرض: وزن قبل الطبخ (الأوزان كلها بعد الطبخ، ٢٨ نوفمبر)، وكحول وخنزير.
+_NOT_FOR_LIST = re.compile(r"\b(uncooked|beer|vodka|whiske?y|pork|ham|bacon)\b|(?<!\S)(?:نئ|نيء|نيئ)(?!\S)", re.I)
+
+
+def serving(food):
+    """(grams, unit name or "") of one serving of a table row."""
+    grams, unit = _serving(food)
+    dry = _DRY_SERVING.get(food.get("cat"))
+    if dry and grams > 100 and float(food.get("cal") or 0) > _DRY_KCAL:
+        return dry, ""
+    return grams, unit
+
+
+def _serving(food):
+    from meal_macros import _norm
+    from portion_scale import FRUIT_MAX_G, WATERMELON_MAX_G
+    name, cat = _norm(food.get("n")), food.get("cat")
+    units = food.get("units") or []
+    whole = [u for u in units if "ملعقة" not in u[0]]
+    whole = [u for u in whole if "حفنة" in u[0]] or whole
+    for words, grams, always in _WORD_SERVING:
+        if (always or not whole) and re.match(r"(?:%s)(?:\s|$)" % "|".join(_norm(w) for w in words.split("|")), name):
+            return float(grams), ""
+    if whole:
+        grams, unit = float(whole[0][1]), re.sub(r"\s*\(.*?\)", "", whole[0][0])
+        cap = WATERMELON_MAX_G if name.startswith("بطيخ") else FRUIT_MAX_G
+        return (float(cap), "") if cat == "fruit" and grams > cap else (grams, unit)
+    if units and (cat in _SPOONY or cat in ("nut", "dairy")):
+        return float(units[0][1]), units[0][0]
+    return float(_CAT_SERVING.get(cat, 100)), ""
+
+
+def with_serving(item):
+    """An item typed with no amount gets the grams of one serving; anything the calculator does not know is left as typed."""
+    import meal_macros as M
+    text = str(item or "").strip()
+    if not text or "+" in text or re.search(r"\d|[\u0660-\u0669]", re.sub(r"\(USDA\s*\d+\)", "", text)):
+        return text
+    food = M.find_food(text)
+    if not food or M._names_spoon(text):
+        return text
+    out = "%s %gجم" % (text, serving(food)[0])
+    rows = M.macros(out)["items"]
+    return out if len(rows) == 1 and rows[0].get("food") and not rows[0].get("unresolved") else text
+
+
 def _catalog():
     import food_data
     import food_provenance as P
@@ -141,8 +206,16 @@ def _catalog():
         if r and f.get("n") not in P.NOT_OFFERED:
             rows.append({"text": f["n"], "also": [f.get("en", "")], "usda": r[1], "fdc": int(r[0]), "basis": r[2],
                          "kind": "verified", "per100": [r[3], r[4], r[5], r[6]]})
+    have = {r["text"] for r in rows}
+    for f in food_data.FOODS:
+        if f["n"] not in have and f["n"] not in P.NOT_OFFERED and f["n"] not in P.QUARANTINE \
+                and not _NOT_FOR_LIST.search(f["n"] + " " + f.get("en", "")):
+            rows.append({"text": f["n"], "also": [f.get("en", "")], "usda": f.get("en", ""), "fdc": None, "basis": "",
+                         "basis_ar": "الوزن وهو جاهز للأكل", "kind": "table", "cat": f["cat"], "per100": [f["cal"], f["p"], f["c"], f["f"]]})
     for r in rows:
         r["weigh"] = weigh_state(r["usda"], r["basis"])
+        if r["kind"] == "table":       # ‏النيّء اتشال، فاللي فاضل من الأكل المطبوخ وزنه بعد الطبخ
+            r["weigh"] = "cooked" if r["cat"] in ("poultry", "meat", "fish", "grain", "legume") else "as_sold"
     # 28 Nov 2026: foods that are cooked before eating are offered only as cooked rows (the user wants every weight after cooking).
     # Raw meat, poultry, fish, shellfish, rice, eggs and dry legumes are not offered; fruit, vegetables and as-sold items are untouched.
     import meal_macros as _M
@@ -150,29 +223,49 @@ def _catalog():
     def _cook_raw(r):
         f = _tb.get(r["text"]) or {}
         return r["weigh"] == "raw" and (_M.basis_of(f) == "raw" or f.get("cat") in ("legume", "egg"))
-    return [r for r in rows if not _cook_raw(r)]
+    out = []
+    for r in rows:
+        if _cook_raw(r) or r["text"] not in _tb:
+            continue
+        r["serving_g"], r["serving_unit"] = serving(_tb[r["text"]])
+        got = _M.macros("%s %gجم" % (r["text"], r["serving_g"]))["items"][0]
+        if r["kind"] == "table" and (got["food"] != r["text"] or got.get("unresolved") or got["grams"] != r["serving_g"]):
+            continue
+        out.append(r)
+    return out
+
+
+# ‏نفس الأكل باسمين: اللي بيكتب "رز" عايز الأرز، واللي بيكتب "فراخ" عايز الدجاج.
+_SAME = {"رز": "ارز", "خبز": "عيش", "عيش": "خبز", "فراخ": "دجاج", "دجاج": "فراخ", "جبنه": "جبن"}
 
 
 _CAT = None
+
+
+_LABEL = {"option": ("خيار مسمّى من USDA", "named USDA option"), "verified": ("مصدر USDA مراجَع", "reviewed USDA source"),
+          "table": ("من جدول الأكل، مصدره مش مراجَع", "from the food table, source not reviewed")}
 
 
 def suggest(text, limit=None):
     global _CAT
     from meal_macros import _norm
     q = _norm(split_query(text))
-    if len(q) < 2:
+    if len(q) < 2 or q == "ال":        # ‏أداة التعريف لوحدها مش أكل
         return []
     if _CAT is None:
         _CAT = _catalog()
+    first, _, rest = q.partition(" ")
+    qs = [q] + ([(_SAME[first] + " " + rest).strip()] if first in _SAME else [])
+    typed = "|".join(re.escape(x) for x in qs)
     out = []
     for r in _CAT:
         hay = [_norm(r["text"])] + [_norm(a) for a in r["also"] if a]
         # a word must START with what was typed ("بيض" must not match "أبيض")
-        pos = [m.start() for h in hay for m in [re.search(r"(?:^|[\s(\-/])" + re.escape(q), h)] if m]
+        pos = [m.start() for h in hay for m in [re.search(r"(?:^|[\s(\-/])(?:" + typed + ")", h)] if m]
         if pos:
             out.append((min(pos), len(r["text"]), r))
-    out.sort(key=lambda x: (x[0], x[1]))
-    return [dict(r, basis_ar=(r.get("basis_ar") or BASIS_AR.get(r["basis"], "")), grams_ar=GRAMS_AR[r["weigh"]], grams_en=GRAMS_EN[r["weigh"]], label_en=("named USDA option" if r["kind"] == "option" else "reviewed USDA source"), label=("خيار مسمّى من USDA" if r["kind"] == "option" else "مصدر USDA مراجَع"))
+    out.sort(key=lambda x: (x[2]["kind"] == "table", x[0], x[1]))
+    return [dict(r, basis_ar=(r.get("basis_ar") or BASIS_AR.get(r["basis"], "")), grams_ar=GRAMS_AR[r["weigh"]], grams_en=GRAMS_EN[r["weigh"]], label_en=_LABEL[r["kind"]][1], label=_LABEL[r["kind"]][0])
             for _, _, r in out[:(MAX if limit is None else limit)]]
 
 
