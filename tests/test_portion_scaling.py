@@ -247,7 +247,7 @@ def test_the_plan_of_an_advanced_kidney_client_has_little_potato():
     for stage in ("الفشل الكلوي المزمن", "غسيل كلوي", "مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)"):
         for seed in ("p1", "p2", "p3"):
             for d in _seeded(seed, goal_type="maintenance", tdee="2800", goal_cal="2800",
-                             diet_plan_type="two_meals", allergies=["البيض"], symptoms=[stage]):
+                             diet_plan_type="two_meals", allergies=["البيض", "اللاكتوز"], symptoms=[stage]):
                 for k in d["meal_labels"]:
                     for g in re.findall(r"(?:بطاطس|بطاطا)[^+]*? (\d+)جم", d.get(k) or ""):
                         seen += 1
@@ -266,7 +266,7 @@ def test_the_plan_of_a_kidney_client_uses_it():
     try:
         for seed in ("k1", "k2", "k3", "k4"):
             week = _seeded(seed, goal_type="weight_loss", tdee="2300", goal_cal="1800",
-                           diet_plan_type="intermittent_16_8", allergies=["البيض"],
+                           diet_plan_type="intermittent_16_8", allergies=["البيض", "اللاكتوز"],
                            symptoms=["كرون", "مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)"])
             assert len(week) == 7
     finally:

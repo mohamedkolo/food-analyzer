@@ -1022,7 +1022,8 @@ def _filtered_meals(data, pool_key, culture=None):
         # unfiltered list -- exactly the food the ban exists to prevent. It
         # must never pass unnoticed.
         log_error(f"safety filtering failed for symptoms={symptoms!r}", e, critical=True)
-    meals = filter_meals_by_exclusions(meals, exclusions) or meals
+    meals = filter_meals_by_exclusions(
+        meals, exclusions, pool_key if pool_key in ("breakfast", "lunch", "dinner") else None, symptoms)
     if diet_type == "keto":
         meals = filter_carbs(meals, True) or meals
     elif diet_type == "low_carb":

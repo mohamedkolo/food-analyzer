@@ -61,7 +61,7 @@ import re
 
 import food_data
 import meal_macros
-from meal_database import CONDITION_MAP, _contains_unsafe
+from meal_database import CONDITION_MAP, _contains_unsafe, word_hits
 
 # ‏المجموعات الست التبادلية -- [خ] ص ٢٩-٣٥. الصنف مايتبدّلش غير بصنف من
 # مجموعته. وهي **مش** فئات جدول الأكل، والفرق في تلات حتت:
@@ -377,7 +377,7 @@ def allowed_for(food, profile):
     words += [meal_macros._norm(k) for k in ("جلوتين", "لاكتوز")
               if k in profile["conditions"]]
     for word in words:
-        if word and word in plain:
+        if word and word_hits(plain, word):
             return False
     cat = food.get("cat")
     triggers = [meal_macros._norm(t) for t in CATEGORY_TRIGGERS.get(cat, ())]

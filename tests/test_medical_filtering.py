@@ -1506,6 +1506,62 @@ def test_the_doctors_own_meals_still_come_first():
     # ‏أول حاجة في النتيجة لازم تكون من طابور الدكتور
     assert _meal_text(out[0]) == survivors[0], [_meal_text(m) for m in out[:3]]
 
+def test_egg_allergy_closes_eggs_not_the_word_white():
+    """‏صاحب المشروع (٢٨ ديسمبر): "صلّح فلتر البيض". "أبيض" جواها "بيض"، فعميل
+    حساسية البيض كان مقفول عليه الرز والتوست الأبيض والجبنة البيضا."""
+    import plan_engine as PE, plan_tools, equivalents, chemical_diet, diet_programs, sleeve_diet
+    egg = ["🥚 بيض مسلوق 2", "🥚 بيضة كاملة 1", "🥚 بيضتين", "🥚 بياض بيض 60جم", "🥚 بياض البيض 60جم",
+           "🥚 صفار بيض", "🍞 توست أبيض 60جم + 🥚 بيض 1", "🥚 أبيض البيض", "🍳 اومليت", "🍳 عجة بالجبن",
+           "🍳 شكشوكة", "🧀 جبنة بيضاء 30جم وبيض", "🥪 ساندوتش بالبيض", "🥚 بيضات 3"]
+    white = ["🍚 أرز أبيض مطبوخ 150جم", "🍚 ارز ابيض 150جم", "🍞 توست أبيض 60جم", "🍞 الخبز الأبيض",
+             "🧀 جبنة بيضاء 30جم", "🧀 جبنة بيضا 30جم", "🐟 سمك أبيض مشوي 150جم", "🫘 فاصوليا بيضاء 100جم"]
+    words = PE.parse_user_exclusions("", "", ["البيض"])
+    for text in egg + white:
+        blocked = text in egg
+        assert bool(plan_tools.meal_problems({"allergies": ["البيض"]}, text)) == blocked, text
+        assert (text not in PE.filter_meals_by_exclusions([text, "🍎 تفاح 1"], words)) == blocked, text
+        for module in (chemical_diet, diet_programs, sleeve_diet):
+            assert module._is_allowed(text, [], words) != blocked, (module.__name__, text)
+    # ‏البدائل ليها مطابقة لوحدها
+    profile = equivalents.profile_from({"allergies": ["البيض"]})
+    import food_data
+    row = {f["n"]: f for f in food_data.FOODS}
+    for name in ("أرز أبيض مطبوخ", "توست أبيض"):
+        assert equivalents.allowed_for(row[name], profile), name
+    for name in ("بيضة كاملة", "بياض بيض", "صفار بيض", "بيض مقلي بالسمنة"):
+        assert not equivalents.allowed_for(row[name], profile), name
+    # ‏اللي كاتب "أبيض" بإيده في الأكل المرفوض زي ما هو
+    assert plan_tools.meal_problems({"disliked_foods": "أبيض"}, white[0])
+
+
+def test_an_emptied_meal_slot_never_brings_the_allergen_back():
+    """‏الحساسية مع الحالات كانت بتفضّي قايمة الوجبة، والفلتر كان بيرجّع القايمة
+    الأصلية: طفل حساسية بيض خد "بيض مسلوق 2" على الفطار سبع أيام."""
+    import app as _A
+    import plan_engine as PE
+    import routes_plans as RP
+    from meal_database import hits_exclusion, safe_for_all, unsafe_keys_for
+    clients = [("9", ["الفشل الكلوي المزمن", "التصلب اللويحي المتعدد"], ["البيض", "اللاكتوز"], "two_meals"),
+               ("9", ["كرون", "تكيس المبايض"], ["اللاكتوز", "البيض"], "intermittent_16_8"),
+               ("9", ["الصدفية", "غسيل كلوي"], ["البيض", "اللاكتوز"], "dash"),
+               ("45", ["فيروس الكبد بي", "التهاب الأمعاء"], ["اللاكتوز", "البيض"], "standard")]
+    for age, symptoms, allergies, diet in clients:
+        words = PE.parse_user_exclusions("", "", allergies)
+        keys = unsafe_keys_for(symptoms)
+        for culture in ("مصري", "شامي", "خليجي"):
+            data = _keto_client(allergies, age=age, symptoms=symptoms, diet_plan_type=diet, culture=culture)
+            with _A.app.test_request_context("/"):
+                week = PE.generate_weekly_plan(dict(data), seed="egg")
+                swaps = [m for slot in ("breakfast", "lunch", "dinner")
+                         for m in RP._filtered_meals(data, slot)]
+            served = [day[k] for day in week for k in
+                      ("breakfast", "lunch", "dinner", "meal1", "meal2", "snack1", "snack2") if day.get(k)]
+            for meal in served + swaps:
+                text = PE._meal_text(meal)
+                assert not hits_exclusion(text, words), (age, symptoms, culture, text)
+                assert safe_for_all(text, keys), (age, symptoms, culture, text)
+
+
 def _snack_hits(allergies, symptoms=(), diet="keto", disliked=""):
     """‏(الطابور، اللي فيه حاجة ممنوعة على العميل)."""
     import app as _A
@@ -1515,7 +1571,9 @@ def _snack_hits(allergies, symptoms=(), diet="keto", disliked=""):
                                 "diet_plan_type": diet, "symptoms": list(symptoms),
                                 "allergies": list(allergies), "disliked_foods": disliked})
     words = PE.parse_user_exclusions("", disliked, list(allergies))
-    return queue, [s for s in queue if any(w in PE._meal_text(s) for w in words)]
+    # ‏بنفس مطابقة الفلتر: "جبنة بيضاء" مش بيض
+    from meal_database import hits_exclusion
+    return queue, [s for s in queue if hits_exclusion(PE._meal_text(s), words)]
 
 
 def test_keto_snacks_respect_every_food_allergy():
