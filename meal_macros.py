@@ -422,6 +422,7 @@ def _by_raw_name():
     return _BY_RAW
 
 
+@lru_cache(maxsize=16384)
 def _match(clean):
     """‏أقرب صنف لأول النص، بين الجدول والجسر العام مع بعض."""
     best = None                       # ((المكان, -الطول), الصنف)
@@ -891,7 +892,27 @@ def _fried_egg(raw, food):
     return next((f for _n, f in _table() if f.get("n") == _FRIED_EGG), None)
 
 
+# ‏المفاتيح اللي بتغيّر الحساب (للمراجعة بس): جزء من مفتاح الحفظ.
+_FLAGS = ("NX_IDENTITY_STRICT", "NX_BASIS_STRICT", "NX_PROPOSED_VARIANTS", "NX_PROPOSED_LEVEL")
+
+
+@lru_cache(maxsize=8192)
+def _saved_macros(text, _flags):
+    return _compute_macros(text)
+
+
 def macros(text):
+    """The meal's macros (see _compute_macros), computed once per text.
+
+    ‏الأسبوع لعميل صعب (سكري + تكيس + حساسيات) بيتبني لحد ٣٨ مرة، ونفس الأصناف
+    كانت بتتحسب ٩٤ ألف مرة: أكتر من دقيقة على السيرفر، فصاحب المشروع (٢٨ ديسمبر)
+    داس "ولّد الخطة" وماحصلش حاجة. اللي بيرجع نسخة: اللي بيقراها ممكن يعدّل فيها.
+    """
+    got = _saved_macros(str(text or ""), tuple(os.environ.get(k) for k in _FLAGS))
+    return dict(got, items=[dict(r) for r in got["items"]], unresolved=list(got["unresolved"]))
+
+
+def _compute_macros(text):
     """‏ماكروز الوجبة كلها من أصنافها.
 
     ‏بترجّع ديكشنري: cal / p / c / f، ومعاهم items (كل صنف وتفاصيله)
