@@ -2203,10 +2203,23 @@ _DAIRY_BUTTER_RX = re.compile(r"زبد[ةه](?!\s+(?:ال)?(?:فول|سودان�
 DAIRY_BUTTER = "زبدة حيوانية"
 
 
+# ‏"أبيض" و"بيضاء" جواهم "بيض"، فعميل حساسية البيض كان مقفول عليه الرز والتوست
+# الأبيض والجبنة البيضا (صاحب المشروع، ٢٨ ديسمبر: "صلّح فلتر البيض").
+_EGG_RX = re.compile(r"(?<![اأ])بيض(?!ا(?:ء|(?![\u0600-\u06FF])))")
+
+
+def word_hits(text, word):
+    """‏الكلمة الممنوعة دي في النص؟ المطابقة بالحرف، ماعدا الزبدة والبيض."""
+    if word == DAIRY_BUTTER:
+        return bool(_DAIRY_BUTTER_RX.search(text))
+    if word == "بيض":
+        return bool(_EGG_RX.search(text))
+    return word in text
+
+
 def hits_exclusion(text, words):
     """Does this meal hold any of the words this client avoids?"""
-    return any(_DAIRY_BUTTER_RX.search(text) if w == DAIRY_BUTTER else w in text
-               for w in words if w)
+    return any(word_hits(text, w) for w in words if w)
 
 
 UNSAFE_PATTERNS = {

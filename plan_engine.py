@@ -96,8 +96,35 @@ def parse_user_exclusions(notes_text, disliked_foods, allergies):
     return list(exclusions)
 
 
-def filter_meals_by_exclusions(meals, exclusions):
-    """شيل أي وجبة فيها كلمة من الـ exclusions. لو شلنا كل الوجبات نرجّع الأصلية."""
+def _slot_rescue(slot, symptoms, exclusions):
+    """‏وجبات الخانة دي من كل المطابخ والأهداف، اللي تنفع الحالات والحساسية مع بعض.
+
+    ‏ولو ولا واحدة، من الخانات التانية: طبق غدا على الفطار أهون من بيض لعميل
+    حساسية بيض.
+    """
+    from meal_database import (
+        BULKING, MAINTENANCE, MUSCLE_GAIN, SAFE_BY_SLOT, WEIGHT_LOSS,
+        safe_for_all, unsafe_keys_for)
+    keys = unsafe_keys_for(symptoms or [])
+    for name in [slot] + [s for s in ("dinner", "lunch", "breakfast") if s != slot]:
+        found = {}
+        for pool in [SAFE_BY_SLOT] + [kitchen for goal in (WEIGHT_LOSS, MAINTENANCE, MUSCLE_GAIN, BULKING)
+                                      for kitchen in goal.values()]:
+            for meal in pool.get(name, []):
+                text = _meal_text(meal)
+                if not hits_exclusion(text, exclusions) and safe_for_all(text, keys):
+                    found.setdefault(text, meal)
+        if found:
+            return list(found.values())
+    return []
+
+
+def filter_meals_by_exclusions(meals, exclusions, slot=None, symptoms=None):
+    """شيل أي وجبة فيها كلمة من الـ exclusions.
+
+    ‏لو شلنا كل الوجبات والخانة معروفة، البديل من _slot_rescue. كان بيرجّع القايمة
+    الأصلية باللي فيها: طفل حساسية بيض وكلى خد بيض مسلوق سبع أيام (٢٨ ديسمبر).
+    """
     if not exclusions:
         return meals
     result = []
@@ -105,7 +132,7 @@ def filter_meals_by_exclusions(meals, exclusions):
         meal_text = _meal_text(meal)
         if not hits_exclusion(meal_text, exclusions):
             result.append(meal)
-    return result if result else meals
+    return result or (_slot_rescue(slot, symptoms, exclusions) if slot else []) or meals
 
 
 LOW_CARB_WORDS = ["ارز", "أرز", " رز", "خبز", "عيش", "رغيف", "مكرونة", "معكرونة",
@@ -762,9 +789,9 @@ def _generate_week(data, seed=None, _shifts=None):
     lunches = filter_by_conditions(lunches, symptoms, "lunch")
     dinners = filter_by_conditions(dinners, symptoms, "dinner")
 
-    breakfasts = filter_meals_by_exclusions(breakfasts, user_exclusions)
-    lunches = filter_meals_by_exclusions(lunches, user_exclusions)
-    dinners = filter_meals_by_exclusions(dinners, user_exclusions)
+    breakfasts = filter_meals_by_exclusions(breakfasts, user_exclusions, "breakfast", symptoms)
+    lunches = filter_meals_by_exclusions(lunches, user_exclusions, "lunch", symptoms)
+    dinners = filter_meals_by_exclusions(dinners, user_exclusions, "dinner", symptoms)
 
     # ‏ولو فضل منها ٧ أو أكتر بعد الفلترة، الخانة بتاخد منها بس -- زي جداول الأطفال.
     # من غير ده التنويع والترتيب الطبي كانوا بيرجّعوا أطباق المطبخ (حمص وعيش أسمر
@@ -1328,6 +1355,8 @@ def _generate_week(data, seed=None, _shifts=None):
             day_plan["target_f"] = zd["fat_g"]
         if _base_target:
             day_plan["goal_cal_day"] = int(round(float(_base_target)))
+        if "كلوي" in _uk(symptoms):     # ‏مرحلة ٣-٥ والغسيل
+            protein_fix.limit_potato(day_plan, is_safe=_pf_safe)
         if _kidney:
             protein_fix.trim_for_kidney(day_plan, day_plan.get("target_p") or _target_p,
                                         is_safe=_pf_safe)
@@ -3091,7 +3120,7 @@ def _ir_notes(symptoms, water_l=0, allergies=None, disliked=""):
     ‏والحساسية والأكل اللي مش بيحبه كمان: سطر "يمكن إستبدال (... السمك
     ...)" على ورقة عميل عنده حساسية سمك بيقوله يبدّل بالسمك.
     """
-    from meal_database import unsafe_keys_for, _contains_unsafe, normalize_ar
+    from meal_database import unsafe_keys_for, _contains_unsafe, normalize_ar, word_hits
     keys = unsafe_keys_for(symptoms or [])
     avoid = [normalize_ar(w) for w in parse_user_exclusions(
         "", disliked or "", allergies if isinstance(allergies, list) else [])]
@@ -3100,7 +3129,7 @@ def _ir_notes(symptoms, water_l=0, allergies=None, disliked=""):
     def _drop(item):
         n = normalize_ar(item)
         return (any(_contains_unsafe(item, k) for k in keys)
-                or any(w in n or n.replace("ال", "", 1) in w for w in avoid))
+                or any(word_hits(n, w) or n.replace("ال", "", 1) in w for w in avoid))
 
     out = []
     for kind, body in IR_NOTE_ROWS:
