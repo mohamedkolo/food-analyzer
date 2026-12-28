@@ -108,6 +108,34 @@ def test_the_reveal_runs_before_the_browser_gives_up():
     assert "reveal(" in PAGE[at:at + 160], PAGE[at:at + 160]
 
 
+# ── الدوسة التانية ──────────────────────────────────────────────────
+
+def _submit_code():
+    at = PAGE.index("form.addEventListener('submit'")
+    return PAGE[at:at + 1400]
+
+
+def test_a_second_press_does_not_start_a_second_plan():
+    """‏٢٨ ديسمبر: الخطة خدت وقت، الزرار مابيّنش حاجة، فصاحب المشروع داس كذا
+    مرة. كل دوسة بدأت خطة جديدة لحد ما الموقع وقف."""
+    code = _submit_code()
+    assert "if (sending)" in code, "‏الدوسة التانية بتتبعت"
+    assert "preventDefault" in code[code.index("if (sending)"):][:60], code[:300]
+    assert code.index("if (sending)") < code.index("working(true)")
+    # ‏الحقل المرفوض لازم يقف قبل القفل، وإلا الزرار يفضل "بيولّد" من غير إرسال
+    assert code.index(":invalid") < code.index("working(true)")
+
+
+def test_the_button_says_it_is_working_and_recovers():
+    assert "function working(" in PAGE, "‏الزرار مابيبيّنش إنه شغال"
+    at = PAGE.index("function working(")
+    body = PAGE[at:at + 900]
+    assert "aria-busy" in body and "بنولّد الخطة" in body and "Generating" in body, body
+    assert re.search(r'id="wzWait"[^>]*role="status"', PAGE), "‏قارئ الشاشة مش هيسمع"
+    # ‏زرار الرجوع بيرجّع الصفحة زي ما كانت، بالزرار المقفول
+    assert re.search(r"addEventListener\('pageshow'[^\n]*working\(false\)", PAGE)
+
+
 # ── السيرفر ─────────────────────────────────────────────────────────
 
 def test_the_server_takes_the_decimals_the_database_hands_back():
