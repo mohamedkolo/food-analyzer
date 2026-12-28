@@ -171,16 +171,16 @@ def test_filling_a_day_respects_the_client():
     assert "زيت زيتون" in keto["lunch"], keto
 
 
-def test_a_short_kidney_day_is_filled_with_oil_only():
-    """‏صاحب المشروع (٢٨ ديسمبر): أيام مرضى الكلى الناقصة "كمّلها بزيت بس".
-    الزيت مالوش بروتين ولا بوتاسيوم؛ العيش والرز فيهم بروتين."""
+def test_a_short_kidney_day_is_filled_with_oil_first():
+    """‏صاحب المشروع (٢٨ ديسمبر): أيام مرضى الكلى الناقصة "كمّلها بزيت بس"، واللي
+    الزيت مايكفيهوش في test_a_kidney_day_oil_cannot_fill."""
     import protein_fix as PF
     ok = lambda t: True
     # ‏"زيتون" مش زيت، ومعلقة واحدة بتكمل لحد السقف (معلقتين في الوجبة)
     day = {"breakfast": "🧀 جبن قريش 60جم + 🥒 خيار 100جم + 🫒 زيتون 15",
            "lunch": "🐟 سمك بلطي مشوي 60جم + 🥗 سلطة خضراء 150جم + 🫒 زيت زيتون 1 ملعقة",
            "dinner": "🥬 محشي كوسة 5 قطع قليل الزيت"}
-    given = PF.fill_short_day(day, 2000, is_safe=ok, kidney=True)
+    given = PF.fill_short_day(day, 370, is_safe=ok, kidney=True)
     assert day["breakfast"].endswith("🫒 زيت زيتون 2 ملعقة"), day
     assert day["lunch"].count("زيت زيتون") == 1 and "زيت زيتون 2 ملعقة" in day["lunch"], day
     assert day["dinner"] == "🥬 محشي كوسة 5 قطع قليل الزيت", day
@@ -190,7 +190,36 @@ def test_a_short_kidney_day_is_filled_with_oil_only():
     PF.fill_short_day(small, 90, is_safe=ok, kidney=True)
     assert small["lunch"].endswith("زيت زيتون 2 ملعقة صغيرة"), small
     shut = {"lunch": "🐟 سمك بلطي مشوي 60جم"}
-    assert PF.fill_short_day(shut, 900, is_safe=lambda t: "زيت" not in t, kidney=True) == 0 and "زيت" not in shut["lunch"]
+    PF.fill_short_day(shut, 900, is_safe=lambda t: "زيت" not in t, kidney=True)
+    assert "زيت" not in shut["lunch"], shut
+    none = {"lunch": "🐟 سمك بلطي مشوي 60جم"}
+    assert PF.fill_short_day(none, 900, is_safe=lambda t: False, kidney=True) == 0 and none == {"lunch": "🐟 سمك بلطي مشوي 60جم"}
+
+
+def test_a_kidney_day_oil_cannot_fill():
+    """‏صاحب المشروع (٢٨ ديسمبر): "صلّح أيام مرضى الكلى اللي لسه ناقصة". يوم وجبتين
+    بـ٢٨٠٠ كان بيقف عند ١٩٠٠: الزيت في سقفه والبروتين في حده."""
+    import protein_fix as PF
+    base = {"breakfast": "🧀 جبن قريش 110جم + 🥒 خيار 100جم + 🫒 زيت زيتون 2 ملعقة",
+            "lunch": "🐟 سمك بلطي مشوي 60جم + 🥗 سلطة خضراء 110جم + 🫒 زيت زيتون 2 ملعقة"}
+    p = lambda d: sum(PF._item_macros(v)[1] for v in d.values())
+    day = dict(base)
+    given = PF.fill_short_day(day, 900, is_safe=lambda t: True, kidney=True, protein_room=0)
+    assert given >= 600 and p(day) - p(base) <= 1.5, (given, day)
+    assert not any(w in v for v in day.values() for w in ("خبز", "أرز")), "مفيش مكان للبروتين"
+    assert all(v.count("تفاح") == 1 for v in day.values()), day
+    # ‏فيه مكان للبروتين: رز أبيض على قده
+    day = dict(base)
+    PF.fill_short_day(day, 900, is_safe=lambda t: True, kidney=True, protein_room=4)
+    assert "أرز أبيض مطبوخ" in day["lunch"] and "أرز" not in day["breakfast"], day
+    assert p(day) - p(base) <= 5.5, day
+    # ‏السكري: لا عسل ولا مربى ولا رز. والكيتو: زيت بس
+    for kw in (dict(is_safe=lambda t: not any(w in t for w in ("عسل", "مربى", "أرز"))),
+               dict(is_safe=lambda t: True, starch=False)):
+        day = dict(base)
+        PF.fill_short_day(day, 900, kidney=True, protein_room=30, **kw)
+        assert not any(w in v for v in day.values() for w in ("عسل", "مربى", "أرز", "خبز")), day
+    assert not any("تفاح" in v for v in day.values()), day
 
 
 def test_the_plan_of_a_kidney_client_uses_it():
@@ -212,8 +241,8 @@ def test_the_plan_of_a_kidney_client_uses_it():
     assert calls and any(got > 0 for *_x, got in calls), "الأيام الناقصة مابتتكمّلش"
     for kw, before, after, _got in calls:
         assert kw.get("kidney") is True, kw
-        for w in ("خبز", "أرز"):
-            assert sum(str(v).count(w) for v in after.values()) == sum(str(v).count(w) for v in before.values()), after
+        assert "protein_room" in kw, kw
+        assert sum(str(v).count("خبز") for v in after.values()) == sum(str(v).count("خبز") for v in before.values()), after
 
 
 def test_each_single_day_lands_on_its_own_target_with_cycling_on():

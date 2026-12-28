@@ -600,6 +600,13 @@ def _add_oil(text, cal, is_safe):
     return out, spoons * _OIL_CAL
 
 
+def day_protein(day):
+    """‏بروتين اليوم من الأكل المكتوب."""
+    import meal_macros
+    return sum(float(meal_macros.macros(day[k]).get("p") or 0) for k in day
+               if (k in _SLOTS or k.startswith("snack")) and isinstance(day[k], str))
+
+
 def trim_for_kidney(day, target_p, slack=0.10, is_safe=None):
     """‏بيوصّل بروتين اليوم لـ target_p (+١٠٪) ويحافظ على السعرات. بيعدّل day في مكانه.
     is_safe: الوجبة بعد إضافة الزيت لازم تعدّي حالات العميل وممنوعاته."""
@@ -881,7 +888,7 @@ def _add_starch(text, cal, is_safe, slot):
 _OIL_WRITTEN = re.compile(r"زيت زيتون (\d+) ملعقة( صغيرة)?")
 
 
-def _top_oil(text, cal, is_safe):
+def _top_oil(text, cal, is_safe, spoons=_OIL_MAX):
     """‏زيت لمريض الكلى لحد سقف الوجبة. _add_oil_adult بتسيب أي وجبة فيها كلمة
     "زيت"، فالوجبة اللي فيها زيتون أو معلقة واحدة كانت بتفضل ناقصة."""
     import portion_scale as ps
@@ -890,7 +897,7 @@ def _top_oil(text, cal, is_safe):
     if re.search(r"زيت(?!ون)", rest):
         return text, 0.0
     have = int(m.group(1)) * (1 if m.group(2) else 3) if m else 0
-    add = min(_OIL_MAX * 3 - have, int(round(cal / _TSP_CAL)))
+    add = min(spoons * 3 - have, int(round(cal / _TSP_CAL)))
     if add < 1:
         return text, 0.0
     tsp = have + add
@@ -901,10 +908,68 @@ def _top_oil(text, cal, is_safe):
     return out, _item_macros(item)[0] - (_item_macros("🫒 " + m.group(0))[0] if m else 0.0)
 
 
-def fill_short_day(day, missing, is_safe=None, starch=True, kidney=False):
+# ‏اللي الزيت مايكفيهوش عند مريض الكلى (صاحب المشروع، ٢٨ ديسمبر: "صلّح أيام مرضى
+# الكلى اللي لسه ناقصة"). سعرات من غير بروتين: National Kidney Foundation،
+# "How to Increase Calories in Your CKD Diet" و"Low Protein Diet and CKD" --
+# زيوت، عسل ومربى، ورز. والسكري والكبد الدهني العسل والمربى مقفولين عليهم في الفلتر.
+_KIDNEY_OIL_LAST = 3                    # ‏معالق في الوجبة، بعد ما الباقي مايكفيش
+_KIDNEY_SWEET = ("🍯 عسل نحل %d ملعقة", "🍓 مربى %d ملعقة")
+_KIDNEY_FRUIT = "🍎 تفاح 150جم"         # ‏حصة واحدة، بوتاسيومه قليل
+_RICE = "🍚 أرز أبيض مطبوخ %dجم"
+
+
+def _add_if_safe(text, item, is_safe):
+    import portion_scale as ps
+    out = ps.add_item(text, item)
+    if not out or (is_safe and not is_safe(out)):
+        return text, 0.0
+    return out, _item_macros(item)[0]
+
+
+def _kidney_steps(is_safe, carbs, protein_room):
+    """‏خطوات تكميل يوم الكلى بالترتيب. كل خطوة: وجبة ← دالة (نص، سعرات)."""
+    import portion_scale as ps
+    room = [float(protein_room or 0)]
+
+    def rice(k):
+        def fn(t, c):
+            if k in _FILL_BREAKFAST or any(w in t for words, _cap in _ADULT_STARCH for w in words):
+                return t, 0.0
+            cal, p = _item_macros(_RICE % 100)
+            grams = int(min(200, c / cal * 100, room[0] / p * 100) // 10) * 10
+            if grams < 50:
+                return t, 0.0
+            out, got = _add_if_safe(t, _RICE % grams, is_safe)
+            if got:
+                room[0] -= grams * p / 100
+            return out, got
+        return fn
+
+    def fruit(t, c):
+        if c < 60 or any(w in t for w in ps._FRUIT_WORDS):
+            return t, 0.0
+        return _add_if_safe(t, _KIDNEY_FRUIT, is_safe)
+
+    def sweet(t, c):
+        if any(w in t for w in ("عسل", "مربى", "مربي")):
+            return t, 0.0
+        for item in _KIDNEY_SWEET:
+            n = min(2, int(round(c / _item_macros(item % 1)[0])))
+            out, got = _add_if_safe(t, item % n, is_safe) if n else (t, 0.0)
+            if got:
+                return out, got
+        return t, 0.0
+
+    oil = lambda n: lambda k: lambda t, c: _top_oil(t, c, is_safe, n)
+    if not carbs:
+        return [oil(_OIL_MAX), oil(_KIDNEY_OIL_LAST)]
+    return [oil(_OIL_MAX), rice, lambda k: fruit, lambda k: sweet, oil(_KIDNEY_OIL_LAST)]
+
+
+def fill_short_day(day, missing, is_safe=None, starch=True, kidney=False, protein_room=0):
     """‏بيزوّد وجبات اليوم الرئيسية لحد missing سعرة. بيعدّل day ويرجّع اللي اتزوّد.
-    starch=False للكيتو واللو كارب: زيت بس. kidney=True: زيت بس، ولحد السقف في
-    كل وجبة (صاحب المشروع، ٢٨ ديسمبر: "كمّلها بزيت بس")."""
+    starch=False للكيتو واللو كارب: زيت بس. kidney=True: _kidney_steps، وprotein_room
+    جرامات البروتين اللي فاضلة لحد سقفه."""
     slots = [k for k in _SLOTS if isinstance(day.get(k), str) and day.get(k)]
     given = 0.0
 
@@ -917,7 +982,7 @@ def fill_short_day(day, missing, is_safe=None, starch=True, kidney=False):
 
     steps = [lambda k: lambda t, c: _add_oil_adult(t, c, is_safe)]
     if kidney:
-        steps = [lambda k: lambda t, c: _top_oil(t, c, is_safe)]
+        steps = _kidney_steps(is_safe, starch, protein_room)
     elif starch:
         has = lambda t: any(w in t for words, _cap in _ADULT_STARCH for w in words)
         steps = [lambda k: _give_back_adult,
