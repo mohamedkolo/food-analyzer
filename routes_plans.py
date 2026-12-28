@@ -39,7 +39,7 @@ import portion_scale
 from core import meal_items as _items_for_page
 from plan_engine import (
     build_pdf, filter_carbs, filter_meals_by_exclusions,
-    generate_weekly_plan, keto_meals, parse_user_exclusions,
+    generate_weekly_plan, keto_meals, low_carb_meals, parse_user_exclusions,
 )
 from zigzag import ZIGZAG_MODES, zigzag_from_data
 
@@ -1027,7 +1027,8 @@ def _filtered_meals(data, pool_key, culture=None):
     if diet_type == "keto":
         meals = filter_carbs(meals, True) or meals
     elif diet_type == "low_carb":
-        meals = filter_carbs(meals, False) or meals
+        meals = (low_carb_meals(pool_key, meals, symptoms, exclusions, data.get("age"))
+                 if pool_key in ("breakfast", "lunch", "dinner") else filter_carbs(meals, False))
     return meals
 
 SNACK_SLOTS = ("snack", "snack1", "snack2")

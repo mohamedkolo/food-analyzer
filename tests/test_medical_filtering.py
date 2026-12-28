@@ -1562,6 +1562,110 @@ def test_an_emptied_meal_slot_never_brings_the_allergen_back():
                 assert safe_for_all(text, keys), (age, symptoms, culture, text)
 
 
+def test_a_child_on_keto_with_a_condition_gets_a_week():
+    """‏بدايل سناك الحالات قواميس مش نص، فخطة طفل كيتو + كرون كانت بتقع بـTypeError."""
+    import app as _A
+    import plan_engine as PE
+    for symptoms in (["كرون"], ["حساسية اللاكتوز", "كرون"]):
+        for culture in ("مصري", "خليجي"):
+            with _A.app.test_request_context("/"):
+                week = PE.generate_weekly_plan(
+                    _keto_client(["البيض"], age="9", symptoms=symptoms, culture=culture), seed="kid")
+            assert len(week) == 7
+            for day in week:
+                assert all(isinstance(day[k], str) for k in day["meal_labels"]), day
+
+
+def test_low_carb_has_no_rice_or_bread_for_an_adult():
+    """‏غدا المطبخ المصري فيه وجبتين بس من غير نشا، والفلتر كان بيرجّع القايمة
+    كلها: عميل اللو كارب خد ٣٠٠ جم رز على الغدا."""
+    import app as _A
+    import plan_engine as PE
+    import routes_plans as RP
+    from meal_database import hits_exclusion, safe_for_all, unsafe_keys_for
+    for culture in ("مصري", "خليجي", "شامي"):
+        for goal in ("weight_loss", "maintenance", "muscle_gain"):
+            for symptoms, allergies in (([], []), (["سكري النوع الثاني"], ["البيض"]), (["حساسية اللاكتوز"], []),
+                                        ([], ["البيض", "اللاكتوز"])):
+                data = _keto_client(allergies, symptoms=symptoms, diet_plan_type="low_carb",
+                                    culture=culture, goal_type=goal)
+                words = PE.parse_user_exclusions("", "", allergies)
+                keys = unsafe_keys_for(symptoms)
+                with _A.app.test_request_context("/"):
+                    week = PE.generate_weekly_plan(dict(data), seed="lc")
+                    swaps = [PE._meal_text(m) for slot in ("breakfast", "lunch", "dinner")
+                             for m in RP._filtered_meals(data, slot)]
+                for text in [d[k] for d in week for k in d["meal_labels"]] + swaps:
+                    assert not PE.has_starch(text), (culture, goal, symptoms, text)
+                    assert not hits_exclusion(text, words) and safe_for_all(text, keys), text
+                assert len({d["lunch"].split(" + ")[0] for d in week}) >= 3, [d["lunch"] for d in week]
+    # ‏النشا اللي مش مكتوب باسمه
+    for text in ("🍝 Pasta 80جم", "🍠 Sweet potato 150جم", "🍆 مقلوبة باذنجان", "🥬 محشي كوسة 6 قطع", "كينوا 100جم"):
+        assert PE.has_starch(text), text
+
+
+def test_low_carb_leaves_the_kidney_client_his_starch():
+    """‏سعرات مريض الكلى من النشا لأن بروتينه محدود؛ من غيره البروتين بيعلى."""
+    import app as _A
+    import plan_engine as PE
+    with _A.app.test_request_context("/"):
+        week = PE.generate_weekly_plan(_keto_client(
+            [], symptoms=["الفشل الكلوي المزمن"], diet_plan_type="low_carb"), seed="lc")
+    assert any(PE.has_starch(d["lunch"]) for d in week)
+
+
+def test_an_allergen_is_caught_under_its_other_names():
+    """‏عميل حساسية بيض طلعله "Veggie Egg Muffins (بياض 5 ...)": الفلتر كان بيعرف
+    الاسم العربي المباشر بس. اتراجعت وجبات المكتبة كلها لكل حساسية (٢٨ ديسمبر)."""
+    import plan_engine as PE, plan_tools
+    from meal_database import _contains_unsafe
+    caught = {
+        "البيض": ["🥚 Veggie Egg Muffins (بياض 5 + 🌶️ فلفل)", "🍳 Frittata صغيرة", "🥞 Protein Pancakes 3",
+                  "🥞 بانكيك 4", "🥚 أومليت", "🥗 Caesar Salad", "مايونيز 10جم"],
+        "الأسماك": ["🐟 Grilled Salmon 150جم", "🐟 Baked Cod 150جم", "🐟 Lemon Tilapia 130جم",
+                    "🐟 Grilled Fish 150جم", "🥗 Kale Caesar Salad"],
+        "المكسرات": ["🌾 جرانولا 30جم"],
+        "اللاكتوز": ["💪 واي بروتين (سكوب) 30جم", "بروتين شيك 30جم", "💪 Protein Shake", "💪 Greek Protein Yogurt",
+                    "🍫 شوكولاتة دايت 30جم"],
+        "الجلوتين": ["🍞 عيش بلدي 50جم", "🫓 مسمن قطعة", "🥞 بغرير 2", "🍩 سفنج 3", "🫓 حرشة 60جم", "🫓 مناقيش زعتر 2",
+                     "🥗 تبولة 150جم", "🥗 فتوش 150جم", "🫔 كبة مشوية 6", "🌮 تورتيلا 1", "🍝 Pasta 80جم",
+                     "🍲 شوربة لسان عصفور 250مل", "🍲 شوربة شعرية 250مل", "🥣 شوفان 40جم", "🥙 ساندويتش دجاج",
+                     "🍗 رفيسة دجاج 130جم", "🌿 صلصة صويا خفيفة", "🥣 Overnight oats"],
+        "السمسم": ["🍆 بابا غنوج 150جم", "🧆 حمص 80جم", "🫓 فلافل 3", "🫓 مناقيش زعتر 2"],
+    }
+    free = {
+        "البيض": ["🍚 أرز أبيض مطبوخ 150جم", "🍆 باذنجان مشوي 100جم"], "الأسماك": ["🍗 صدر دجاج 150جم"],
+        "المكسرات": ["🥣 شوفان 40جم"], "اللاكتوز": ["🥜 زبدة فول سوداني 15جم", "🍗 صدر دجاج 150جم",
+                                                                 "🥛 بروتين شيك بالصويا 200مل", "🥜 Protein Peanut Butter Toast"],
+        "الجلوتين": ["🥩 كفتة مشوية 150جم", "🫓 رقاق أرز 3", "🍲 Zucchini Noodles", "🥬 كبدة 100جم",
+                     "🌯 Turkey Lettuce Wrap (ديك رومي 150جم)", "🍚 أرز أبيض مطبوخ 150جم"],
+        "السمسم": ["🧆 حمص مسلوق 100جم"],
+    }
+    for allergy, texts in caught.items():
+        words = PE.parse_user_exclusions("", "", [allergy])
+        for text in texts + free[allergy]:
+            blocked = text in texts
+            assert bool(plan_tools.meal_problems({"allergies": [allergy]}, text)) == blocked, (allergy, text)
+            assert (text not in PE.filter_meals_by_exclusions([text, "🍎 تفاح 1"], words)) == blocked, (allergy, text)
+            if allergy in ("الجلوتين", "اللاكتوز"):       # ‏ونفس الكلام لو متعلّمة كحالة
+                assert _contains_unsafe(text, allergy.replace("ال", "", 1)) == blocked, (allergy, text)
+
+
+def test_the_workout_snacks_respect_the_allergy():
+    """‏سناك قبل التمرين وبعده مكتوبين ثابتين: زبدة فول سوداني ولوز وواي لأي عميل."""
+    import app as _A
+    import plan_engine as PE
+    from meal_database import hits_exclusion
+    for allergies in ([], ["المكسرات"], ["الفول السوداني"], ["اللاكتوز"], ["المكسرات", "الفول السوداني", "اللاكتوز"]):
+        words = PE.parse_user_exclusions("", "", allergies)
+        with _A.app.test_request_context("/"):
+            week = PE.generate_weekly_plan(_keto_client(allergies, diet_plan_type="workout"), seed="w")
+        for day in week:
+            for key in ("pre_workout", "post_workout"):
+                assert day[key] and not hits_exclusion(day[key], words), (allergies, day[key])
+            assert allergies or ("سوداني" in day["pre_workout"] and "لوز" in day["post_workout"]), day
+
+
 def _snack_hits(allergies, symptoms=(), diet="keto", disliked=""):
     """‏(الطابور، اللي فيه حاجة ممنوعة على العميل)."""
     import app as _A

@@ -70,6 +70,7 @@ def parse_user_exclusions(notes_text, disliked_foods, allergies):
             for key, kws in ALLERGY_KEYWORDS.items():
                 if key in allergy:
                     exclusions.update(kws)
+                    exclusions.add("حساسية " + key)     # ‏أساميها التانية (ALLERGY_NAMES)
 
     if notes_text:
         text = notes_text.strip()
@@ -151,6 +152,38 @@ def filter_carbs(meals, keto=False):
     words = LOW_CARB_WORDS + (KETO_EXTRA_WORDS if keto else [])
     res = [m for m in meals if not any(w in _meal_text(m) for w in words)]
     return res if len(res) >= 3 else meals
+
+# ‏نشا مش مكتوب باسمه العربي: أسامي إنجليزي، وأطباق الرز أو العيش جواها.
+_HIDDEN_STARCH = re.compile(r"pasta|potato|(?<!cauliflower )rice|bread|toast|oat|(?<!zucchini )noodle|لسان عصفور|شعري[ةه]|ساندو|سندو|كينوا|مقلوبة|محشي|رفيسة|كبة|(?<!ك)فتة|كشري", re.I)
+
+
+def has_starch(text):
+    return any(w in text for w in LOW_CARB_WORDS) or bool(_HIDDEN_STARCH.search(text))
+
+
+def low_carb_meals(slot, meals, symptoms, exclusions, age=None):
+    """‏وجبات الخانة لعميل اللو كارب: من غير نشا.
+
+    ‏غدا المطبخ المصري فيه وجبتين بس كده، وfilter_carbs بيرجّع القايمة كلها لو
+    أقل من ٣، فالعميل كان بياخد ٣٠٠ جم رز. الناقص بيتكمّل من باقي المطابخ
+    والأهداف. الطفل ومريض الكلى لأ: بروتينهم محدود وسعراتهم من النشا.
+    """
+    import protein_need
+    if protein_need.is_child(age) or protein_need.kidney_rate(1.0, symptoms, age) is not None:
+        return filter_carbs(meals, False)
+    fits = [m for m in meals if not has_starch(_meal_text(m))]
+    if len(fits) < 7:
+        known = {_meal_text(m) for m in fits}
+        fits += [m for m in _slot_rescue(slot, symptoms, exclusions)
+                 if not has_starch(_meal_text(m)) and _meal_text(m) not in known]
+    if len(fits) < 3 and slot == "breakfast":
+        # ‏بيض + لاكتوز: فطار الكيتو اللي من غيرهم من غير نشا كمان
+        from meal_database import safe_for_all, unsafe_keys_for
+        fits += [m for m in meal_extra.KETO_BREAKFAST_NO_EGG_DAIRY
+                 if not hits_exclusion(_meal_text(m), exclusions)
+                 and safe_for_all(_meal_text(m), unsafe_keys_for(symptoms or []))]
+    return fits if len(fits) >= 3 else meals
+
 
 def _with_extra(keto, extra, symptoms, exclusions, least):
     """‏قايمة الكيتو، ومعاها extra لو اللي ينفع الحساسية منها أقل من least.
@@ -529,8 +562,12 @@ def snack_queue(data, pool=None):
         except Exception:
             pass
     elif diet_type == "low_carb":
-        _fs = [s for s in snacks if not any(w in _meal_text(s) for w in LOW_CARB_WORDS)]
-        snacks = _fs if _fs else snacks
+        _fs = [s for s in snacks if not has_starch(_meal_text(s))]
+        # ‏سناكات زيادة العضل كلها تقريبًا فيها خبز وشوفان
+        if len(_fs) < 4:
+            from meal_extra import KETO_SNACKS, KETO_SNACKS_NO_NUTS_DAIRY
+            _fs = _fs + KETO_SNACKS + KETO_SNACKS_NO_NUTS_DAIRY
+        snacks = _fs
 
     # ‏آخر خطوة عشان تمسك كمان أسناك الكيتو اللي بتستبدل الطابور كله.
     # ومن غير "or snacks": طابور فضي بعد الفلترة بيتملى من بدايل خانة
@@ -554,7 +591,9 @@ def snack_queue(data, pool=None):
         mine = [s for s in filter_by_conditions(ours, symptoms, "snack") if s in ours]
         if len(mine) >= 7:
             snacks = mine
-    return snacks
+    # ‏بدايل الحالات (SAFE_BY_SLOT) قواميس، والخانة بتشيل نص: طفل كيتو + كرون
+    # خطته كانت بتقع بـTypeError.
+    return [s["meal"] if isinstance(s, dict) else s for s in snacks]
 
 
 def _generate_week(data, seed=None, _shifts=None):
@@ -821,9 +860,9 @@ def _generate_week(data, seed=None, _shifts=None):
             lunches = filter_carbs(lunches, True)
             dinners = filter_carbs(dinners, True)
     elif diet_type == "low_carb":
-        breakfasts = filter_carbs(breakfasts, False)
-        lunches = filter_carbs(lunches, False)
-        dinners = filter_carbs(dinners, False)
+        breakfasts = low_carb_meals("breakfast", breakfasts, symptoms, user_exclusions, data.get("age"))
+        lunches = low_carb_meals("lunch", lunches, symptoms, user_exclusions, data.get("age"))
+        dinners = low_carb_meals("dinner", dinners, symptoms, user_exclusions, data.get("age"))
 
     snacks = snack_queue(data, pool)
     if avoid:
@@ -970,10 +1009,10 @@ def _generate_week(data, seed=None, _shifts=None):
         return safe_for_all(text, unsafe_keys_for(symptoms))
 
     def _trim_safe(text):
-        """‏وعميل الكيتو مايتزوّدلوش عيش مكان البروتين اللي اتقص: غداه الجديد كان
+        """‏وعميل الكيتو (واللو كارب) مايتزوّدلوش عيش مكان البروتين اللي اتقص: غداه الجديد كان
         بيطلع "لحم + باذنجان + خبز أسمر ١٠٠جم" (٢٦ ديسمبر). بيبص على آخر صنف بس:
         ده اللي لسه متزوّد، والوجبة العادية البديلة ممكن يكون فيها عيش أصلًا."""
-        if diet_type == "keto" and "خبز" in text.rsplit(" + ", 1)[-1]:
+        if diet_type in ("keto", "low_carb") and "خبز" in text.rsplit(" + ", 1)[-1]:
             return False
         return _pf_safe(text)
 
@@ -1114,9 +1153,13 @@ def _generate_week(data, seed=None, _shifts=None):
             b = breakfasts[(i + _sh) % len(breakfasts)]
             l = lunches[(i + _sh) % len(lunches)]
             d = dinners[(i + _sh) % len(dinners)]
-            day_plan["pre_workout"] = "موزة 1 + زبدة فول سوداني 15جم + قهوة"
+            # ‏مكتوبين ثابتين، فاللي مايناسبش العميل منهم بيتشال.
+            def _fit(text):
+                left = " + ".join(x for x in text.split(" + ") if _pf_safe(x))
+                return left if left not in ("", "قهوة") else snacks[(i + _sh) % len(snacks)]
+            day_plan["pre_workout"] = _fit("موزة 1 + زبدة فول سوداني 15جم + قهوة")
             day_plan["breakfast"] = b["meal"]
-            day_plan["post_workout"] = "بروتين شيك 30جم + موز 1 + لوز 15جم"
+            day_plan["post_workout"] = _fit("بروتين شيك 30جم + موز 1 + لوز 15جم")
             day_plan["lunch"] = l["meal"]
             day_plan["dinner"] = d["meal"]
             _slot_cals = {"pre_workout": 200, "breakfast": b.get("cal",300),

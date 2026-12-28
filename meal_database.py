@@ -2208,8 +2208,44 @@ DAIRY_BUTTER = "زبدة حيوانية"
 _EGG_RX = re.compile(r"(?<![اأ])بيض(?!ا(?:ء|(?![\u0600-\u06FF])))")
 
 
+# ‏الحساسية بأساميها التانية: وجبات المطبخ العالمي أساميها إنجليزي ("Baked Cod"،
+# "Egg Muffins (بياض 5)")، وفيه أطباق المكوّن جواها من غير ما يتكتب (التبولة برغل،
+# الجرانولا مكسرات). مفتاحها اسم بيتقري لأنه بيتكتب في تحذير الدكتور. كل وجبات
+# المكتبة اتراجعت عليها (٢٨ ديسمبر).
+def _names(arabic, english):
+    return re.compile(r"(?<![\u0600-\u06FF])(?:[وبلف])?(?:ال)?(?:%s)(?![\u0600-\u06FF])|\b(?:%s)" % (arabic, english), re.I)
+
+
+_GLUTEN_DISHES = _names(
+    r"تورتيلا|تبول[هة]|فتوش|كب[هة]|فت[هة]|مسمن|بغرير|سفنج|حرش[هة]|مناقيش|رفيس[هة]|لسان عصفور|شعري[هة]|رغيف"
+    r"|نودلز(?<!زوكيني نودلز)|ساندو?يتش|سندو?يتش|كرواسون|فطير[هة]?|معجنات|وافل|صلص[هة] (?:ال)?صويا|صويا صوص",
+    r"pasta|bread|toast|tortilla|burrito|pancake|waffle|oat|granola|sandwich|burger|noodles?(?<!zucchini noodle)(?<!zucchini noodles)")
+_DAIRY_NAMES = _names(r"واي|بروتين شيك(?! *بالصويا)|رايب|موتزاريلا|شوكولات[هة]",
+                      r"cheese|milk|yogh?urt|whey|cream|shake|parfait|latte|(?<!nut )(?<!almond )butter")
+ALLERGY_NAMES = {
+    "حساسية البيض": _names(r"[اأ]ومليت|بياض|صفار|فريتاتا|مايونيز|بان ?كيك|وافل|كيك", r"eggs?|omelet|frittata|pancake|waffle|mayo|caesar"),
+    # ‏صوص السيزر فيه أنشوجة وبيض
+    "حساسية الأسماك": _names(r"[اأ]نشوج[هة]|رنج[هة]|فسيخ|بوري|دنيس|قاروص|ماكاريل", r"fish|salmon|tuna|cod\b|tilapia|sardine|caesar"),
+    "حساسية المحار": _names(r"كابوريا|استاكوزا|كاليماري|سبيط|حبار|سي ?فود", r"shrimp|prawn|crab|lobster|seafood"),
+    "حساسية المكسرات": _names(r"جرانولا|عين جمل|بيستو", r"nuts?\b|almond|walnut|cashew|pistachio|hazelnut|pecan|granola|pesto"),
+    "حساسية الفول السوداني": _names(r"سوداني", r"peanut"),
+    "حساسية اللاكتوز": _DAIRY_NAMES,
+    "حساسية الصويا": _names(r"[اأ]دامامي", r"soy|tofu|edamame|tempeh"),
+    # ‏الحمص المسلوق حبوب؛ "حمص" لوحدها هي الطحينة. والزعتر خلطته فيها سمسم.
+    "حساسية السمسم": _names(r"حمص(?! *(?:مسلوق|حب))|بابا غنوج|متبل|زعتر|فلافل|طعمي[هة]|دق[هة]", r"sesame|tahini|hummus|falafel"),
+    "حساسية الجلوتين": None,         # ‏نفس قايمة السيلياك (_contains_unsafe)
+}
+# ‏بدايل الأصناف بتطبّع الكلمات قبل ما تسأل
+_ALLERGY_KEYS = {k.replace("ة", "ه").replace("أ", "ا"): k for k in ALLERGY_NAMES}
+
+
 def word_hits(text, word):
-    """‏الكلمة الممنوعة دي في النص؟ المطابقة بالحرف، ماعدا الزبدة والبيض."""
+    """‏الكلمة الممنوعة دي في النص؟ المطابقة بالحرف، ماعدا الزبدة والبيض وALLERGY_NAMES."""
+    name = _ALLERGY_KEYS.get(word.replace("ة", "ه").replace("أ", "ا"))
+    if name == "حساسية الجلوتين":
+        return _contains_unsafe(text, "جلوتين")
+    if name:
+        return bool(ALLERGY_NAMES[name].search(text))
     if word == DAIRY_BUTTER:
         return bool(_DAIRY_BUTTER_RX.search(text))
     if word == "بيض":
@@ -2223,13 +2259,14 @@ def hits_exclusion(text, words):
 
 
 UNSAFE_PATTERNS = {
-    "لاكتوز": [_DAIRY_BUTTER_RX],
+    "لاكتوز": [_DAIRY_BUTTER_RX, _DAIRY_NAMES],
     # ‏السيلياك: القايمة كان فيها "خبز" و"توست" بس، فالعيش (بلدي/شامي/محمص)
     # والقمح والبليلة والشوفان والكورن فليكس كانوا بيوصلوا لمريض الجلوتين --
     # ١٩ وجبة طفل فيها عيش. صاحب المشروع قرر تتقفل (١ ديسمبر). المصدر NIDDK:
     # القمح والشعير والجاودار ممنوعين؛ الشوفان بس لو مكتوب عليه خالي من
     # الجلوتين (التلوّث في المصنع)، والكورن فليكس العادي فيه مالت الشعير.
     "جلوتين": [
+        _GLUTEN_DISHES,
         # ‏ومعاهم أكلات القمح بأسمائها: هريس وجريش وشعرية وكسكس وسميد ومرقوق
         # وثريد -- كلها قمح، وكانت في جداول الأطفال الخليجي والمصري.
         re.compile(r"(?<![\u0600-\u06FF])(?:[وبلف])?(?:ال)?(?:عيش|قمح|بليله|هريس|جريش|شعريه|كسكس|سميد|مرقوق|ثريد)"

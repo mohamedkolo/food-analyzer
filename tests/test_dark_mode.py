@@ -182,6 +182,11 @@ def test_text_on_solid_buttons_stays_readable():
         for bg in ("--nx-solid", "--nx-solid-2"):
             r = _ratio(tok["--nx-on-solid"], tok[bg])
             assert r >= 4.5, (mode, bg, round(r, 2))
+    # ‏ولما الماوس يقف عليه: لون مكتوب بالإيد كان بيسيب نص غامق على رمادي غامق
+    base = _read("base.html")
+    for name in ("btn-success", "btn-primary"):
+        hover = re.search(r"\.%s:hover\{background:([^;}]+)" % name, base).group(1)
+        assert hover in ("var(--nx-solid)", "var(--nx-solid-2)"), (name, hover)
 
 
 # ‏خلفية فاتحة مكتوبة بالإيد = كارت أبيض في نص الصفحة الغامقة، ولو الكلام
