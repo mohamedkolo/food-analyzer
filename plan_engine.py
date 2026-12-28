@@ -1339,12 +1339,16 @@ def _generate_week(data, seed=None, _shifts=None):
         refresh_day_totals(day_plan, plan_info, data if _child else None,
                            data.get("weight"))
         # ‏يوم وجباته مابتكبرش كان بيطلع ناقص لحد ٤٥٪ (protein_fix.fill_short_day).
-        # الأطفال لأ، والكلى زيت بس: بروتينهم محدد والعيش والرز فيهم بروتين.
+        # الأطفال لأ، والكلى سعرات من غير بروتين (protein_fix._kidney_steps).
         _short = float(day_plan.get("target_cal") or day_plan.get("goal_cal_day") or 0) - day_plan["total_cal"]
         if not _child and _short > 0.05 * (day_plan["total_cal"] + _short):
+            _room_p = 0
+            if _kidney:       # ‏نفس سقف trim_for_kidney: الهدف +١٠٪
+                _room_p = (day_plan.get("target_p") or _target_p) * 1.10 - protein_fix.day_protein(day_plan)
             _given = protein_fix.fill_short_day(day_plan, _short, is_safe=_trim_safe,
                                                 starch=diet_type not in ("keto", "low_carb"),
-                                                kidney=_kidney)
+                                                kidney=_kidney,
+                                                protein_room=_room_p)
             if _given:
                 day_plan["total_cal"] = int(round(day_plan["total_cal"] + _given))
                 refresh_day_totals(day_plan, plan_info, None, data.get("weight"))
