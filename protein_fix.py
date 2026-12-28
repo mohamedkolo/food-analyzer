@@ -878,9 +878,33 @@ def _add_starch(text, cal, is_safe, slot):
     return text, 0.0
 
 
-def fill_short_day(day, missing, is_safe=None, starch=True):
+_OIL_WRITTEN = re.compile(r"زيت زيتون (\d+) ملعقة( صغيرة)?")
+
+
+def _top_oil(text, cal, is_safe):
+    """‏زيت لمريض الكلى لحد سقف الوجبة. _add_oil_adult بتسيب أي وجبة فيها كلمة
+    "زيت"، فالوجبة اللي فيها زيتون أو معلقة واحدة كانت بتفضل ناقصة."""
+    import portion_scale as ps
+    m = _OIL_WRITTEN.search(text)
+    rest = text.replace(m.group(0), "") if m else text
+    if re.search(r"زيت(?!ون)", rest):
+        return text, 0.0
+    have = int(m.group(1)) * (1 if m.group(2) else 3) if m else 0
+    add = min(_OIL_MAX * 3 - have, int(round(cal / _TSP_CAL)))
+    if add < 1:
+        return text, 0.0
+    tsp = have + add
+    item = _OIL % (tsp // 3) if tsp % 3 == 0 else "🫒 زيت زيتون %d ملعقة صغيرة" % tsp
+    out = text.replace(m.group(0), item.split(" ", 1)[1]) if m else ps.add_item(text, item)
+    if not out or (is_safe and not is_safe(out)):
+        return text, 0.0
+    return out, _item_macros(item)[0] - (_item_macros("🫒 " + m.group(0))[0] if m else 0.0)
+
+
+def fill_short_day(day, missing, is_safe=None, starch=True, kidney=False):
     """‏بيزوّد وجبات اليوم الرئيسية لحد missing سعرة. بيعدّل day ويرجّع اللي اتزوّد.
-    starch=False للكيتو واللو كارب: زيت بس."""
+    starch=False للكيتو واللو كارب: زيت بس. kidney=True: زيت بس، ولحد السقف في
+    كل وجبة (صاحب المشروع، ٢٨ ديسمبر: "كمّلها بزيت بس")."""
     slots = [k for k in _SLOTS if isinstance(day.get(k), str) and day.get(k)]
     given = 0.0
 
@@ -892,7 +916,9 @@ def fill_short_day(day, missing, is_safe=None, starch=True):
         return got
 
     steps = [lambda k: lambda t, c: _add_oil_adult(t, c, is_safe)]
-    if starch:
+    if kidney:
+        steps = [lambda k: lambda t, c: _top_oil(t, c, is_safe)]
+    elif starch:
         has = lambda t: any(w in t for words, _cap in _ADULT_STARCH for w in words)
         steps = [lambda k: _give_back_adult,
                  lambda k: lambda t, c: (t, 0.0) if has(t) else _add_starch(t, c, is_safe, k)

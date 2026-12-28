@@ -171,6 +171,51 @@ def test_filling_a_day_respects_the_client():
     assert "زيت زيتون" in keto["lunch"], keto
 
 
+def test_a_short_kidney_day_is_filled_with_oil_only():
+    """‏صاحب المشروع (٢٨ ديسمبر): أيام مرضى الكلى الناقصة "كمّلها بزيت بس".
+    الزيت مالوش بروتين ولا بوتاسيوم؛ العيش والرز فيهم بروتين."""
+    import protein_fix as PF
+    ok = lambda t: True
+    # ‏"زيتون" مش زيت، ومعلقة واحدة بتكمل لحد السقف (معلقتين في الوجبة)
+    day = {"breakfast": "🧀 جبن قريش 60جم + 🥒 خيار 100جم + 🫒 زيتون 15",
+           "lunch": "🐟 سمك بلطي مشوي 60جم + 🥗 سلطة خضراء 150جم + 🫒 زيت زيتون 1 ملعقة",
+           "dinner": "🥬 محشي كوسة 5 قطع قليل الزيت"}
+    given = PF.fill_short_day(day, 2000, is_safe=ok, kidney=True)
+    assert day["breakfast"].endswith("🫒 زيت زيتون 2 ملعقة"), day
+    assert day["lunch"].count("زيت زيتون") == 1 and "زيت زيتون 2 ملعقة" in day["lunch"], day
+    assert day["dinner"] == "🥬 محشي كوسة 5 قطع قليل الزيت", day
+    assert 330 <= given <= 400, given
+    assert not any(w in v for v in day.values() for w in ("خبز", "أرز")), day
+    small = {"lunch": "🐟 سمك بلطي مشوي 60جم + 🥗 سلطة خضراء 150جم"}
+    PF.fill_short_day(small, 90, is_safe=ok, kidney=True)
+    assert small["lunch"].endswith("زيت زيتون 2 ملعقة صغيرة"), small
+    shut = {"lunch": "🐟 سمك بلطي مشوي 60جم"}
+    assert PF.fill_short_day(shut, 900, is_safe=lambda t: "زيت" not in t, kidney=True) == 0 and "زيت" not in shut["lunch"]
+
+
+def test_the_plan_of_a_kidney_client_uses_it():
+    """‏أي يوم كلى لسه ناقص لازم تكون كل وجباته اللي تقبل زيت وصلت لسقفها."""
+    import protein_fix as PF
+    calls, real = [], PF.fill_short_day
+    def spy(day, missing, **kw):
+        before = dict(day); got = real(day, missing, **kw)
+        calls.append((kw, before, dict(day), got)); return got
+    PF.fill_short_day = spy
+    try:
+        for seed in ("k1", "k2", "k3", "k4"):
+            week = _seeded(seed, goal_type="weight_loss", tdee="2300", goal_cal="1800",
+                           diet_plan_type="intermittent_16_8", allergies=["البيض"],
+                           symptoms=["كرون", "مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)"])
+            assert len(week) == 7
+    finally:
+        PF.fill_short_day = real
+    assert calls and any(got > 0 for *_x, got in calls), "الأيام الناقصة مابتتكمّلش"
+    for kw, before, after, _got in calls:
+        assert kw.get("kidney") is True, kw
+        for w in ("خبز", "أرز"):
+            assert sum(str(v).count(w) for v in after.values()) == sum(str(v).count(w) for v in before.values()), after
+
+
 def test_each_single_day_lands_on_its_own_target_with_cycling_on():
     """‏التدوير بيخلي لكل يوم هدف مختلف، فالحصص لازم تتحرك مع اليوم مش مع
     المتوسط الأسبوعي. يوم +٢٠٪ لازم حصصه تكون أكبر فعلاً.
