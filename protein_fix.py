@@ -600,6 +600,42 @@ def _add_oil(text, cal, is_safe):
     return out, spoons * _OIL_CAL
 
 
+# ‏البطاطس والبطاطا في الكلى المتقدمة والغسيل (صاحب المشروع، ٢٨ ديسمبر: "قلّل
+# البطاطس والبطاطا لمرضى الكلى"). National Kidney Foundation، "Potassium in Your CKD
+# Diet": الحصة نص كوب (~١٠٠ جم)، وأكتر من ٢٠٠ مجم بوتاسيوم في الحصة يبقى عالي.
+_POTATO_MAX = 100
+_POTATO_SWAP = ("🍚 أرز أبيض مطبوخ %dجم", "🍚 أرز بني مطبوخ %dجم")
+
+
+def limit_potato(day, is_safe=None):
+    """‏بيقصّر البطاطس لحصة صغيرة، ويحط رز مكانها في الغدا والعشا. بيعدّل day."""
+    import portion_scale as ps
+    for k in [k for k in day if (k in _SLOTS or k.startswith("snack")) and isinstance(day[k], str)]:
+        text, cut = strip_topup(day[k]), 0.0
+        tail = day[k][len(text):]
+        for it in ps.meal_items(text):
+            # ‏أول الاسم بس: "طاجن بطاطس باللحمة" طبق مش بطاطس
+            if not re.match(r"\W*(?:ال)?(?:بطاطس|بطاطا|بطاطة)", it["name"]) or \
+                    it["unit"] not in ("جم", "جرام") or not it["qty"] or float(it["qty"]) <= _POTATO_MAX:
+                continue
+            out = ps.set_item_qty(text, it["index"], _POTATO_MAX)
+            if out:
+                text = out
+                cut += _item_macros(it["text"])[0] * (1 - _POTATO_MAX / float(it["qty"]))
+        if not cut:
+            continue
+        text, back = _give_back(text, cut)
+        for item in _POTATO_SWAP if k in _SLOTS and k not in _FILL_BREAKFAST and "أرز" not in text else ():
+            grams = min(300, int(round((cut - back) / _item_macros(item % 100)[0] * 10)) * 10)
+            if grams < 50:
+                break
+            out = ps.add_item(text, item % grams)
+            if out and (not is_safe or is_safe(out)):
+                text = out
+                break
+        day[k] = text + tail
+
+
 def day_protein(day):
     """‏بروتين اليوم من الأكل المكتوب."""
     import meal_macros

@@ -222,6 +222,39 @@ def test_a_kidney_day_oil_cannot_fill():
     assert not any("تفاح" in v for v in day.values()), day
 
 
+def test_potato_is_kept_small_in_advanced_kidney_disease():
+    """‏صاحب المشروع (٢٨ ديسمبر): "قلّل البطاطس والبطاطا لمرضى الكلى". يوم فشل كلوي
+    كان بيطلع فيه "بطاطا حلوة ٦٠٠جم": بوتاسيوم عالي."""
+    import protein_fix as PF, meal_macros as M
+    cal = lambda t: M.macros(t)["cal"]
+    was = "🐟 سمك بلطي مشوي 60جم + 🍠 بطاطا حلوة 600جم + 🫒 زيت زيتون 2 ملعقة"
+    day = {"lunch": was, "breakfast": "🥚 بيض مسلوق 1 + 🥔 بطاطس مسلوقة 450جم",
+           "dinner": "🍗 صدر دجاج مشوي 60جم + 🥔 بطاطس مسلوقة 80جم", "snack": "🍎 تفاح 150جم"}
+    PF.limit_potato(day, is_safe=lambda t: True)
+    assert "بطاطا حلوة 100جم" in day["lunch"] and "أرز أبيض مطبوخ" in day["lunch"], day
+    assert abs(cal(day["lunch"]) - cal(was)) <= 60, (cal(was), cal(day["lunch"]))
+    assert "بطاطس مسلوقة 100جم" in day["breakfast"] and "أرز" not in day["breakfast"], day
+    assert day["dinner"].endswith("بطاطس مسلوقة 80جم") and day["snack"] == "🍎 تفاح 150جم", day
+    # ‏السكري: الأبيض مقفول فبياخد البني
+    day = {"lunch": was}
+    PF.limit_potato(day, is_safe=lambda t: "أرز أبيض" not in t)
+    assert "أرز بني مطبوخ" in day["lunch"], day
+
+
+def test_the_plan_of_an_advanced_kidney_client_has_little_potato():
+    import re
+    seen = 0
+    for stage in ("الفشل الكلوي المزمن", "غسيل كلوي", "مرض الكلى المزمن - مرحلة 3-5 (قبل الغسيل)"):
+        for seed in ("p1", "p2", "p3"):
+            for d in _seeded(seed, goal_type="maintenance", tdee="2800", goal_cal="2800",
+                             diet_plan_type="two_meals", allergies=["البيض"], symptoms=[stage]):
+                for k in d["meal_labels"]:
+                    for g in re.findall(r"(?:بطاطس|بطاطا)[^+]*? (\d+)جم", d.get(k) or ""):
+                        seen += 1
+                        assert int(g) <= 100, (stage, seed, d["day"], d[k])
+    assert seen, "العيّنة مافيهاش بطاطس، فالاختبار مابيختبرش حاجة"
+
+
 def test_the_plan_of_a_kidney_client_uses_it():
     """‏أي يوم كلى لسه ناقص لازم تكون كل وجباته اللي تقبل زيت وصلت لسقفها."""
     import protein_fix as PF

@@ -1328,6 +1328,8 @@ def _generate_week(data, seed=None, _shifts=None):
             day_plan["target_f"] = zd["fat_g"]
         if _base_target:
             day_plan["goal_cal_day"] = int(round(float(_base_target)))
+        if "كلوي" in _uk(symptoms):     # ‏مرحلة ٣-٥ والغسيل
+            protein_fix.limit_potato(day_plan, is_safe=_pf_safe)
         if _kidney:
             protein_fix.trim_for_kidney(day_plan, day_plan.get("target_p") or _target_p,
                                         is_safe=_pf_safe)
