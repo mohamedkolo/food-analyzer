@@ -732,6 +732,7 @@
         {{ nxicon('sparkles',16) }}
         {{ 'ولّد الخطة' if is_ar else 'Generate plan' }}
       </button>
+      <p id="wzWait" role="status"></p>
     </div>
   </aside>
   </div>{# gen-wrap #}
@@ -782,6 +783,13 @@
   .gen-jump .wz-tab { text-decoration:none; padding:8px 10px; font-size:13px; font-weight:700 }
   .gen-jump .wz-num { flex:0 0 22px; height:22px; font-size:11.5px }
   #wzSubmit { inline-size:100%; justify-content:center; font-size:15.5px; padding:13px 20px }
+  /* ‏الماوس لسه فوق الزرار بعد الدوسة، ولون الـhover في الغامق كان بيخفي الكلام. */
+  #wzSubmit[aria-busy="true"] { cursor:progress; background:var(--nx-solid); color:var(--nx-on-solid) }
+  .wz-spin { flex:none; inline-size:16px; block-size:16px; border:2px solid currentColor; border-block-start-color:transparent;
+    border-radius:50%; animation:ac-sp .8s linear infinite }
+  #wzWait { margin:8px 0 0; font-size:13px; color:var(--nx-ink-2); text-align:center }
+  #wzWait:empty { display:none }
+  @media (prefers-reduced-motion: reduce) { .wz-spin { animation:none } }
   .gen-seg { border:0; margin:14px 0 0; padding:0 }
   .gen-seg legend { padding:0; margin-bottom:6px }
   .gen-seg-row { display:inline-flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:12px; background:var(--nx-surface-2) }
@@ -1447,10 +1455,31 @@
     reveal(ev.target);
   }, true);
 
+  // ‏الخطة ممكن تاخد وقت، والزرار ماكانش بيبيّن حاجة: كل دوسة زيادة كانت
+  // بتبدأ خطة جديدة، لحد ما الموقع وقف (٢٨ ديسمبر). aria-disabled مش
+  // disabled عشان التركيز مايضيعش من الزرار.
+  const go = document.getElementById('wzSubmit'), goLabel = go.innerHTML;
+  const wait = document.getElementById('wzWait');
+  let sending = false, giveUp;
+  function working(on){
+    sending = on;
+    clearTimeout(giveUp);
+    go.setAttribute('aria-busy', on);
+    go.setAttribute('aria-disabled', on);
+    go.innerHTML = on ? '<span class="wz-spin" aria-hidden="true"></span> {{ "بنولّد الخطة…" if is_ar else "Generating…" }}' : goLabel;
+    wait.textContent = on ? '{{ "ممكن تاخد شوية. الخطة هتفتح لوحدها." if is_ar else "This can take a moment. The plan will open by itself." }}' : '';
+    // ‏السيرفر بيقفل الطلب بعد ١٢٠ ثانية، والدكتور ممكن يوقف التحميل بإيده:
+    // من غير دي الزرار يفضل مقفول واللي اتكتب في الفورم يضيع.
+    if (on) giveUp = setTimeout(working, 125000, false);
+  }
+  // ‏الرجوع من المعاينة بيرجّع الصفحة زي ما كانت، بالزرار المقفول.
+  window.addEventListener('pageshow', function(e){ if (e.persisted) working(false); });
+
   // ‏ولو الإرسال اتنادى بالكود (requestSubmit) الحدث ده بيحصل عادي.
   if (form) form.addEventListener('submit', function(ev){
+    if (sending) { ev.preventDefault(); return; }
     const bad = form.querySelector(':invalid');
-    if (!bad) return;
+    if (!bad) { working(true); return; }
     ev.preventDefault();
     reveal(bad);
     bad.focus();

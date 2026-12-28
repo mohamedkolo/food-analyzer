@@ -1309,8 +1309,8 @@ function showSaveIndicator() {
 }
 
 // ═══════ Suggestions while typing a food name ═══════
-// Only source-qualified, named foods are offered (see food_suggest.py). Choosing one writes its NAME into the line; the doctor
-// types the amount in grams after cooking and saves as usual. Nothing is saved or replaced by choosing.
+// Reviewed foods first, then the rest of the food table (see food_suggest.py). Choosing one writes its name and the grams of ONE
+// serving, with the number selected so typing replaces it; an amount already typed is kept. Nothing is saved by choosing.
 const NXN = {{ nx_ref_names()|tojson }};
 const NXN_FULLS = Object.values(NXN).sort((a, b) => b.length - a.length);
 const NXN_CLEAN = Object.fromEntries(Object.entries(NXN).map(([c, f]) => [f, c]));
@@ -1340,7 +1340,8 @@ function attachSuggest(el) {
   let items = [], active = -1, timer = null, seq = 0, total = 0;
   const FS = {ar: {{ t('true','false') }}, per100: {{ t('لكل 100 جم','per 100 g')|tojson }}, kcal: 'kcal', p: {{ t('بروتين','protein')|tojson }}, c: {{ t('كارب','carbs')|tojson }}, f: {{ t('دهون','fat')|tojson }},
               more: {{ t(' (عرض {n} من {m}، اكتب حروفًا أكثر)',' (showing {n} of {m}, type more letters)')|tojson }},
-              hint: {{ t('اكتب الوزن بالجرام قبل اسم الصنف أو بعده، حسب التحضير المكتوب تحت كل خيار','Type the amount in grams before or after the name, as the preparation under each choice says')|tojson }}};
+              one: {{ t('الحصة','Serving')|tojson }}, g: {{ t('جم','g')|tojson }},
+              hint: {{ t('اختار الصنف وهينزل بجرامات حصة واحدة، حسب التحضير المكتوب تحت كل خيار. غيّر الرقم لو عايز.','Choose a food and it comes with the grams of one serving, weighed as the preparation under each choice says. Change the number if you want.')|tojson }}};
   const close = () => { list.hidden = true; list.innerHTML = ''; items = []; active = -1; };
   const mark = () => list.querySelectorAll('.fs-item').forEach((n, i) => n.setAttribute('aria-selected', i === active ? 'true' : 'false'));
   const segStart = () => { const v = el.value.slice(0, el.selectionStart); return Math.max(v.lastIndexOf('+'), v.lastIndexOf('\n'), v.lastIndexOf('،')) + 1; };
@@ -1352,10 +1353,12 @@ function attachSuggest(el) {
     const lead = (seg.match(/^\s*/) || [''])[0];
     const amt = (seg.slice(lead.length).match(AMT) || [''])[0];
     (el._nxAllowed = el._nxAllowed || new Set()).add(it.text);
-    const out = before + lead + amt + (NXN_CLEAN[it.text] || it.text);
+    const has = /[\d\u0660-\u0669]/.test(amt), name = before + lead + amt + (NXN_CLEAN[it.text] || it.text);
+    const out = has ? name : name + ' ' + it.serving_g + 'جم';
     el.value = out + after;
-    el.setSelectionRange(out.length, out.length);
     close(); el.focus();
+    if (has) el.setSelectionRange(out.length, out.length);
+    else el.setSelectionRange(name.length + 1, out.length - 2);
   };
   const render = () => {
     list.innerHTML = '';
@@ -1363,10 +1366,13 @@ function attachSuggest(el) {
       const d = document.createElement('div'); d.className = 'fs-item'; d.setAttribute('role', 'option');
       const n = document.createElement('div'); n.className = 'fs-name'; n.textContent = it.text.replace(/\s*[(\uFF08]\s*USDA\s*\d+\s*[)\uFF09]/g, '');
       const m = document.createElement('div'); m.className = 'fs-meta';
-      m.textContent = FS.ar ? ((it.basis_ar || '') + (it.basis_ar ? ' · ' : '') + it.label + ' · USDA ' + it.fdc) : (it.basis + ' · ' + it.label_en + ' · USDA ' + it.fdc);
+      const src = it.fdc ? 'USDA ' + it.fdc : '';
+      m.textContent = (FS.ar ? [it.basis_ar, it.label, src] : [it.basis, it.label_en, src]).filter(Boolean).join(' · ');
       const v = document.createElement('div'); v.className = 'fs-meta';
       v.textContent = FS.per100 + ': ' + Math.round(it.per100[0]) + ' ' + FS.kcal + ' · ' + FS.p + ' ' + it.per100[1] + ' · ' + FS.c + ' ' + it.per100[2] + ' · ' + FS.f + ' ' + it.per100[3];
-      const g = document.createElement('div'); g.className = 'fs-meta'; g.style.fontWeight = '600'; g.textContent = FS.ar ? it.grams_ar : it.grams_en;
+      const g = document.createElement('div'); g.className = 'fs-meta'; g.style.fontWeight = '600'; 
+      g.textContent = FS.one + ': ' + it.serving_g + ' ' + FS.g + (FS.ar && it.serving_unit ? ' (' + it.serving_unit + ')' : '');
+      if (it.kind !== 'table') g.title = FS.ar ? it.grams_ar : it.grams_en;
       d.append(n, m, v, g);
       d.addEventListener('mousedown', (e) => { e.preventDefault(); choose(i); });   // keeps focus: no blur-save before the choice
       list.appendChild(d);

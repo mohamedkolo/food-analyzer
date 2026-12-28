@@ -267,6 +267,50 @@ def test_a_clients_profile_keeps_the_admins_own_menu():
     assert "alice@d.test" in page
 
 
+def test_a_hard_plan_does_not_price_the_same_food_thousands_of_times():
+    """‏صاحب المشروع (٢٨ ديسمبر): "مش عايز يدوس توليد الخطه ليه". الأسبوع لعميل
+    صعب بيتبني لحد ٣٨ مرة، وكل مرة بتحسب نفس الأصناف من الأول: أكتر من دقيقة
+    على السيرفر، فالزرار كان شكله مابيعملش حاجة. العدد مش الوقت: الوقت بيتغيّر
+    من جهاز لجهاز."""
+    import plan_engine as PE
+    seen, real = {}, MM.item_grams
+
+    def counting(item, food=None):
+        seen[item] = seen.get(item, 0) + 1
+        return real(item, food)
+    MM.item_grams = counting
+    try:
+        with A.app.test_request_context("/"):
+            PE.generate_weekly_plan({
+                "name": "س", "goal_type": "weight_loss", "goal_cal": "2200", "tdee": "2300",
+                "weight": "95", "height": "170", "age": "30", "gender": "ذكر", "allergies": ["الجلوتين", "السمسم", "المكسرات"],
+                "symptoms": ["سكري النوع الثاني", "تكيس المبايض (PCOS/PMOS)"], "diet_plan_type": "ramadan",
+                "culture": "مصري", "zigzag_mode": "off", "protein_per_kg": "1.6"}, seed="a")
+    finally:
+        MM.item_grams = real
+    assert sum(seen.values()) < 20000, sum(seen.values())
+
+
+def test_a_saved_calculation_cannot_be_changed_by_its_reader():
+    """‏الحسبة المحفوظة بتتقري من كذا مكان: اللي يعدّل نسخته مايغيّرش اللي بعده."""
+    text = "🍗 صدر دجاج مشوي 150جم + 🍚 أرز أبيض مطبوخ 100جم"
+    first = MM.macros(text)
+    want = json.dumps(first, ensure_ascii=False, sort_keys=True, default=str)
+    first["cal"] = 1
+    first["items"][0]["cal"] = 1
+    first["items"].pop()
+    assert json.dumps(MM.macros(text), ensure_ascii=False, sort_keys=True, default=str) == want
+    # ‏مفاتيح المراجعة بتغيّر الحساب، فليها حسبة لوحدها
+    egg = "🍗 دجاج مشوي 150جم"
+    before = MM.macros(egg)
+    os.environ["NX_BASIS_STRICT"] = os.environ["NX_IDENTITY_STRICT"] = "0"
+    try:
+        assert MM.macros(egg) == MM._compute_macros(egg)
+    finally:
+        del os.environ["NX_BASIS_STRICT"], os.environ["NX_IDENTITY_STRICT"]
+    assert MM.macros(egg) == before
+
+
 if __name__ == "__main__":
     passed = failed = 0
     for name, fn in sorted(globals().items()):

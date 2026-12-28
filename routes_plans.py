@@ -1380,8 +1380,11 @@ def add_item():
     slot = _slot_from_form(plan) if plan else None
     if not slot:
         return jsonify({"ok": False, "error": "missing data"}), 400
+    # ‏صنف من غير كمية بيتكتب بحصة واحدة (صاحب المشروع، ٢٨ ديسمبر)، والدكتور
+    # بيغيّر الرقم من الشريحة لو عايز.
+    from food_suggest import with_serving
     new_text = portion_scale.add_item(plan[slot[0]].get(slot[1]) or "",
-                                      request.form.get("text", ""))
+                                      with_serving(request.form.get("text", "")))
     if new_text is None:
         return jsonify({"ok": False, "error": "empty"}), 400
     return _item_change(plan, slot[0], slot[1], new_text)
@@ -1390,7 +1393,7 @@ def add_item():
 @bp.route("/api/food_suggest")
 @staff_required
 def food_suggest_api():
-    """Source-qualified food names offered while the doctor types (see food_suggest.py). Read-only."""
+    """Food names offered while the doctor types (see food_suggest.py). Read-only."""
     import food_suggest
     return jsonify({"ok": True, "q": food_suggest.split_query(request.args.get("q", "")),
                     "items": food_suggest.suggest(request.args.get("q", "")),

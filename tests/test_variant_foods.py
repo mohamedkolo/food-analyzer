@@ -74,10 +74,11 @@ def test_each_variant_is_suggested_when_its_family_word_is_typed_and_resolves_to
 
 
 def test_typing_yogurt_offers_all_documented_variants_and_nothing_unverified():
-    got = {i["fdc"] for i in F.suggest("زبادي")}
+    # ‏من ٢٨ ديسمبر باقي الجدول بيتعرض بعدهم من غير رقم USDA (test_food_suggest)
+    got = {i["fdc"] for i in F.suggest("زبادي") if i["kind"] != "table"}
     assert got == {171284, 170886, 170887, 171304, 170903, 170894}, got
     for bad in ("زبادى يونانى كامل الدسم", "زبادى كامل الدسم", "زبادي بالفواكه"):
-        assert bad not in {i["text"] for i in F.suggest("زبادى")} | {i["text"] for i in F.suggest("زبادي")}
+        assert bad not in {i["text"] for q in ("زبادى", "زبادي") for i in F.suggest(q) if i["kind"] != "table"}
 
 
 def test_the_result_cap_never_hides_a_match_for_any_arabic_food_word_prefix():
@@ -94,7 +95,11 @@ def test_the_result_cap_never_hides_a_match_for_any_arabic_food_word_prefix():
     assert worst[0] <= F.MAX, ("the cap would hide matches for", worst)
     for w in ("دجاج", "سمك", "حليب", "بيض", "ارز", "زبادي", "زيت", "لوز", "طماطم", "تفاح", "سلمون", "جمبري"):
         assert F.total(w) == len(F.suggest(w)), w
-    assert len(F.suggest("USDA")) == F.MAX and F.total("USDA") > F.MAX, "English filler words are cut, and total() says so"
+    old, F.MAX = F.MAX, 20
+    try:
+        assert len(F.suggest("USDA")) == F.MAX and F.total("USDA") > F.MAX, "a cut list, and total() says so"
+    finally:
+        F.MAX = old
 
 
 def test_cooked_variants_are_offered_and_raw_cooked_weight_rows_are_not():
@@ -110,7 +115,7 @@ def test_cooked_variants_are_offered_and_raw_cooked_weight_rows_are_not():
 
 def test_the_grams_guidance_follows_the_selected_preparation_not_a_blanket_rule():
     import re
-    rows = {r["fdc"]: r for r in F._catalog()}
+    rows = {r["fdc"]: r for r in F._catalog() if r["kind"] != "table"}
     pins = {170393: "raw", 171477: "cooked", 168878: "cooked", 173424: "cooked",
             171998: "cooked", 173928: "cooked", 172421: "cooked", 171413: "as_sold", 170886: "as_sold", 173712: "as_sold", 168567: "as_sold"}
     for fdc, want in pins.items():
@@ -126,7 +131,8 @@ def test_the_grams_guidance_follows_the_selected_preparation_not_a_blanket_rule(
                 assert "بعد الطبخ" in i["grams_ar"] and "AFTER cooking" in i["grams_en"], i["text"]
             else:
                 assert "كما يُباع" in i["grams_ar"] and i["grams_en"] == "Type the grams as sold" and "غير مطبوخ" not in i["grams_ar"], i["text"]
-    assert {i["weigh"] for i in F.suggest("ارز")} == {"cooked"}, "only cooked rice is offered (28 Nov 2026)"
+    assert not any(w in i["text"] for i in F.suggest("ارز") for w in (" نئ", " نيء", "uncooked"))
+    assert {i["weigh"] for i in F.suggest("ارز") if i["kind"] != "table"} == {"cooked"}, "only cooked rice is offered (28 Nov 2026)"
 
 
 def test_the_page_shows_the_guidance_per_choice_and_the_endpoint_carries_it():

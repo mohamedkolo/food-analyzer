@@ -129,6 +129,48 @@ def test_every_system_lands_on_its_calorie_target():
     assert not off, "‏أنظمة بعيدة عن هدفها:\n   %s" % "\n   ".join(off)
 
 
+def _seeded(seed, **over):
+    data = dict(BASE, zigzag_mode="off", **over)
+    data["zigzag"] = zigzag.zigzag_from_data(data)
+    with A.app.test_request_context("/"):
+        return plan_engine.generate_weekly_plan(data, seed=seed)
+
+
+def test_a_day_whose_meals_cannot_grow_is_filled_not_left_short():
+    """‏٢٨ ديسمبر: صيام ١٦/٨ هدفه ١٥٠٠ طلع فيه يوم ٨٢٤ سعرة ("جبن + خيار + طماطم"
+    مرتين: مفيش صنف بيكبر). القياس قبل التصليح: يوم من كل ٤٠ ناقص أكتر من ١٥٪.
+    بذور ثابتة، فالاختبار بيشوف نفس الخطط كل مرة."""
+    week = _seeded("h4-10", goal_type="weight_loss", tdee="2000", goal_cal="1500",
+                   diet_plan_type="intermittent_16_8")
+    assert min(d["total_cal"] for d in week) >= 1500 * 0.92, [d["total_cal"] for d in week]
+    bad = []
+    for system in ("intermittent_16_8", "intermittent_18_6", "two_meals", "ramadan"):
+        for goal, gcal in (("weight_loss", "1500"), ("maintenance", "2200")):
+            for seed in ("s1", "s2", "s3"):
+                for d in _seeded(seed, goal_type=goal, tdee="2200", goal_cal=gcal,
+                                 diet_plan_type=system):
+                    if d["total_cal"] < float(gcal) * 0.85:
+                        bad.append((system, gcal, seed, d["day"], d["total_cal"]))
+    assert not bad, bad
+
+
+def test_filling_a_day_respects_the_client():
+    """‏اللي بيتزوّد لازم يعدّي نفس فلتر الأكل، والكيتو مايدخلوش عيش ولا رز."""
+    import protein_fix as PF
+    short = {"breakfast": "🥚 بيض مسلوق 2 + 🥗 سلطة خضراء 150جم", "lunch": "🍗 صدر دجاج مشوي 150جم + 🥒 خيار 100جم",
+             "total_cal": 450, "goal_cal_day": 1500}
+    day = dict(short)
+    assert PF.fill_short_day(day, 1050, is_safe=lambda t: True) > 500
+    assert "خبز أسمر" in day["breakfast"], day
+    closed = dict(short)
+    PF.fill_short_day(closed, 1050, is_safe=lambda t: "خبز" not in t)
+    assert not any("خبز" in str(v) for v in closed.values()), closed
+    keto = dict(short)
+    PF.fill_short_day(keto, 1050, is_safe=lambda t: True, starch=False)
+    assert not any(w in str(v) for v in keto.values() for w in ("خبز", "أرز")), keto
+    assert "زيت زيتون" in keto["lunch"], keto
+
+
 def test_each_single_day_lands_on_its_own_target_with_cycling_on():
     """‏التدوير بيخلي لكل يوم هدف مختلف، فالحصص لازم تتحرك مع اليوم مش مع
     المتوسط الأسبوعي. يوم +٢٠٪ لازم حصصه تكون أكبر فعلاً.
